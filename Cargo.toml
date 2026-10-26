@@ -89,7 +89,7 @@ rev = "3ca15900bef3c9a2fd83003f71480a738411f35e"
 
 [workspace.dependencies.cusf-enforcer-mempool]
 git = "https://github.com/LayerTwo-Labs/cusf-enforcer-mempool.git"
-rev = "2bbd11b041cf17f3f4cc620b646303ebf6a0ce48"
+rev = "0150caafb9491703a227dc48d527b73b2defdc46"
 
 [workspace.lints.clippy]
 all = { level = "deny", priority = -1 }
