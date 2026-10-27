@@ -12,6 +12,18 @@ pub type OwnedGenerateToAddressResponseView = ::buffa::view::OwnedView<
         'static,
     >,
 >;
+///Shorthand for `OwnedView<SubmitTapscriptSpendRequestView<'static>>`.
+pub type OwnedSubmitTapscriptSpendRequestView = ::buffa::view::OwnedView<
+    crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SubmitTapscriptSpendRequestView<
+        'static,
+    >,
+>;
+///Shorthand for `OwnedView<SubmitTapscriptSpendResponseView<'static>>`.
+pub type OwnedSubmitTapscriptSpendResponseView = ::buffa::view::OwnedView<
+    crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SubmitTapscriptSpendResponseView<
+        'static,
+    >,
+>;
 impl ::connectrpc::Encodable<
     crate::proto::generated::buffa::cusf::mainchain::v1::GenerateToAddressResponse,
 >
@@ -54,6 +66,48 @@ for ::buffa::view::OwnedView<
         )
     }
 }
+impl ::connectrpc::Encodable<
+    crate::proto::generated::buffa::cusf::mainchain::v1::SubmitTapscriptSpendResponse,
+>
+for crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SubmitTapscriptSpendResponseView<
+    '_,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self, codec)
+    }
+}
+impl ::connectrpc::Encodable<
+    crate::proto::generated::buffa::cusf::mainchain::v1::SubmitTapscriptSpendResponse,
+>
+for ::buffa::view::OwnedView<
+    crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SubmitTapscriptSpendResponseView<
+        'static,
+    >,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
+    }
+    /// An `OwnedView` still holds the buffer it was decoded from, so
+    /// its large fields can be handed to the response body by
+    /// reference count instead of copied. The bare view impl above
+    /// cannot do this: it has borrows but no buffer to name.
+    fn encode_segments(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body_segments(
+            self.reborrow(),
+            self.bytes(),
+            codec,
+        )
+    }
+}
 /// Full service name for this service.
 pub const MINING_SERVICE_SERVICE_NAME: &str = "cusf.mainchain.v1.MiningService";
 /// Static [`Spec`](::connectrpc::Spec) for the `GenerateToAddress` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
@@ -62,7 +116,14 @@ pub const MINING_SERVICE_GENERATE_TO_ADDRESS_SPEC: ::connectrpc::Spec = ::connec
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// Server trait for MiningService.
+/// Static [`Spec`](::connectrpc::Spec) for the `SubmitTapscriptSpend` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const MINING_SERVICE_SUBMIT_TAPSCRIPT_SPEND_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/cusf.mainchain.v1.MiningService/SubmitTapscriptSpend",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
+/// Block generation on regtest and signet, and tapscript-spend submission
+/// wherever the enforcer serves block templates.
 ///
 /// # Implementing handlers
 ///
@@ -117,10 +178,9 @@ pub trait MiningService: Send + Sync + 'static {
     /// the mined blocks. Analogous to Bitcoin Core's `generatetoaddress` RPC.
     ///
     /// Requires the enforcer's own block template server
-    /// (`--enable-mempool --enable-block-template-server`).
-    ///
-    /// On signet, the Bitcoin Core node's wallet signs each block, so it must be
-    /// able to solve the signet challenge.
+    /// (`--enable-mempool --enable-block-template-server`), and a regtest or
+    /// signet chain. On signet, the Bitcoin Core node's wallet signs each block,
+    /// so it must be able to solve the signet challenge.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -140,6 +200,50 @@ pub trait MiningService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::GenerateToAddressResponse,
+            > + Send + use<'a, Self>,
+        >,
+    > + Send;
+    /// Validate a BIP360+ tapscript spend as block-connect does, under policy
+    /// rules, have the node check a block carrying it, and queue it for the block
+    /// templates this enforcer serves. Requires `--enable-block-template-server`.
+    /// Submitting a transaction that is already queued returns at once. The
+    /// queue's limits, fees and eviction are in docs/MEMPOOL_RELAY_POLICY.md.
+    ///
+    /// INVALID_ARGUMENT: the spend breaks a BIP360+ rule, no input reveals a
+    /// BIP360+ leaf, outputs exceed inputs, the transaction is too heavy or has
+    /// more than 256 inputs, or the node would reject a block with it.
+    /// FAILED_PRECONDITION: templates are not served, the validator is not synced,
+    /// BIP360+ is inactive at the next height, a prevout is unknown, spent,
+    /// unconfirmed or an immature coinbase, an input conflicts with a spend
+    /// already queued, the spend would join a package of more than 25, or the
+    /// feerate is below the queue's minimum.
+    /// RESOURCE_EXHAUSTED: the queue is full and the spend does not outbid it.
+    /// UNAVAILABLE: the queue or the chain changed while the spend was being
+    /// checked (a block connected or disconnected, a queued spend was evicted or
+    /// dropped, or the node is on another tip), or the queue awaits the node's
+    /// check after a disconnect; submit it again.
+    ///
+    /// Lives on MiningService so a template-serving miner without a wallet can
+    /// accept spends built by another enforcer's wallet.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn submit_tapscript_spend<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::proto::generated::buffa::cusf::mainchain::v1::SubmitTapscriptSpendRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::proto::generated::buffa::cusf::mainchain::v1::SubmitTapscriptSpendResponse,
             > + Send + use<'a, Self>,
         >,
     > + Send;
@@ -204,6 +308,35 @@ impl<S: MiningService> MiningServiceExt for S {
                 },
             )
             .with_spec(MINING_SERVICE_GENERATE_TO_ADDRESS_SPEC)
+            .route_view(
+                MINING_SERVICE_SERVICE_NAME,
+                "SubmitTapscriptSpend",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SubmitTapscriptSpendRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::proto::generated::buffa::cusf::mainchain::v1::SubmitTapscriptSpendRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.submit_tapscript_spend(ctx, sreq)
+                                .await?
+                                .encode::<
+                                    crate::proto::generated::buffa::cusf::mainchain::v1::SubmitTapscriptSpendResponse,
+                                >(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(MINING_SERVICE_SUBMIT_TAPSCRIPT_SPEND_SPEC)
     }
 }
 /// Type-inference marker used by [`Router::add_service`](::connectrpc::Router::add_service).
@@ -264,6 +397,12 @@ impl<T: MiningService> ::connectrpc::Dispatcher for MiningServiceServer<T> {
                         .with_spec(MINING_SERVICE_GENERATE_TO_ADDRESS_SPEC),
                 )
             }
+            "SubmitTapscriptSpend" => {
+                Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(MINING_SERVICE_SUBMIT_TAPSCRIPT_SPEND_SPEC),
+                )
+            }
             _ => None,
         }
     }
@@ -298,6 +437,28 @@ impl<T: MiningService> ::connectrpc::Dispatcher for MiningServiceServer<T> {
                         .await?
                         .encode::<
                             crate::proto::generated::buffa::cusf::mainchain::v1::GenerateToAddressResponse,
+                        >(format)
+                })
+            }
+            "SubmitTapscriptSpend" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::proto::generated::buffa::cusf::mainchain::v1::SubmitTapscriptSpendRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SubmitTapscriptSpendRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::proto::generated::buffa::cusf::mainchain::v1::SubmitTapscriptSpendRequest,
+                    >::from_parts(&req, &body);
+                    svc.submit_tapscript_spend(ctx, req)
+                        .await?
+                        .encode::<
+                            crate::proto::generated::buffa::cusf::mainchain::v1::SubmitTapscriptSpendResponse,
                         >(format)
                 })
             }
@@ -468,6 +629,51 @@ where
                 &self.transport,
                 &self.config,
                 MINING_SERVICE_GENERATE_TO_ADDRESS_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the SubmitTapscriptSpend RPC. Sends a request to /cusf.mainchain.v1.MiningService/SubmitTapscriptSpend.
+    pub async fn submit_tapscript_spend(
+        &self,
+        request: crate::proto::generated::buffa::cusf::mainchain::v1::SubmitTapscriptSpendRequest,
+    ) -> Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SubmitTapscriptSpendResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.submit_tapscript_spend_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the SubmitTapscriptSpend RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn submit_tapscript_spend_with_options(
+        &self,
+        request: crate::proto::generated::buffa::cusf::mainchain::v1::SubmitTapscriptSpendRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SubmitTapscriptSpendResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                MINING_SERVICE_SUBMIT_TAPSCRIPT_SPEND_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

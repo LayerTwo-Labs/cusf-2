@@ -420,6 +420,19 @@ pub async fn wait_for_bitcoind_ready(bitcoind_client: &BitcoindClient) -> anyhow
         .map_err(|_| anyhow!("Timeout waiting for bitcoind to become ready after {TIMEOUT:?}"))
 }
 
+/// `on_exit`, unless `stopping` says the exit was asked for.
+fn unless_stopping(
+    stopping: &std::sync::Arc<std::sync::atomic::AtomicBool>,
+    on_exit: impl FnOnce(anyhow::Error) + Send + 'static,
+) -> impl FnOnce(anyhow::Error) + Send + 'static {
+    let stopping = stopping.clone();
+    move |err| {
+        if !stopping.load(std::sync::atomic::Ordering::SeqCst) {
+            on_exit(err)
+        }
+    }
+}
+
 /// Watches a spawned process for exiting, so that waiting for it to become
 /// ready fails with the process's own error as soon as it dies, rather than
 /// running into the wait's timeout.
@@ -964,7 +977,9 @@ pub struct Tasks {
     // known to panic on some reorgs; an unrelated, pre-existing limitation
     // of the pinned binary, not the enforcer).
     _electrs: Option<AbortOnDrop<()>>,
-    _bitcoind: AbortOnDrop<()>,
+    // `Option` so that [`PostSetup::restart_bitcoind`] can await the old
+    // process before it starts the new one on the same ports.
+    _bitcoind: Option<AbortOnDrop<()>>,
 }
 
 type Transport = HttpClient;
@@ -1067,6 +1082,43 @@ pub struct SetupOpts<
     pub wallet_mnemonic: Option<String>,
 }
 
+/// A validator-only enforcer beside the harness's own, from
+/// [`PostSetup::spawn_second_enforcer`]. Dropping it stops the process.
+pub struct SecondEnforcer {
+    pub validator_service_client: ValidatorServiceClient<Transport>,
+    pub data_dir: PathBuf,
+    // MUST be dropped before the ports are freed.
+    _task: AbortOnDrop<()>,
+    _ports: (ReservedPort, ReservedPort),
+}
+
+impl SecondEnforcer {
+    /// The hash of its validated chain tip.
+    pub async fn tip(&self) -> anyhow::Result<BlockHash> {
+        Ok(self
+            .validator_service_client
+            .get_chain_tip(GetChainTipRequest::default())
+            .await?
+            .into_owned()
+            .block_header_info
+            .into_option()
+            .ok_or_else(|| anyhow!("get_chain_tip: missing block_header_info"))?
+            .block_hash
+            .into_option()
+            .ok_or_else(|| anyhow!("get_chain_tip: missing block_hash"))?
+            .decode::<proto::mainchain::BlockHeaderInfo, BlockHash>("block_hash")?)
+    }
+
+    /// Wait until its validated tip is `tip_hash`.
+    pub async fn wait_for_tip(&self, tip_hash: BlockHash) -> anyhow::Result<()> {
+        wait_until(
+            &format!("the second enforcer's tip to be {tip_hash}"),
+            || async { Ok(self.tip().await? == tip_hash) },
+        )
+        .await
+    }
+}
+
 pub struct PostSetup {
     pub network: Network,
     pub mode: Mode,
@@ -1076,6 +1128,12 @@ pub struct PostSetup {
     pub rpc_pass: String,
     pub rpc_port: u16,
     pub bitcoind_client: BitcoindClient,
+    /// How the node was started, so [`Self::restart_bitcoind`] starts it the
+    /// same way.
+    bitcoind: Bitcoind,
+    bitcoind_args: Vec<std::ffi::OsString>,
+    /// Set while a restart stops the node, so its exit is not a failure.
+    bitcoind_stopping: std::sync::Arc<std::sync::atomic::AtomicBool>,
     // MUST occur before temp dirs and reserved ports in order to ensure that processes are dropped
     // before reserved ports are freed and temp dirs are cleared
     pub tasks: Tasks,
@@ -1146,9 +1204,18 @@ impl PostSetup {
             signet_setup.as_ref(),
         )?;
         bitcoind.txindex = enable_wallet;
+        let bitcoind_args: Vec<std::ffi::OsString> = opts
+            .bitcoind_args
+            .into_iter()
+            .map(|arg| arg.as_ref().to_owned())
+            .collect();
+        let bitcoind_stopping = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let (mut bitcoind_exit, on_exit) = ExitWatch::new("bitcoind", res_tx.clone());
-        let bitcoind_task =
-            bitcoind.spawn_command_with_args::<String, _, _, _, _>([], opts.bitcoind_args, on_exit);
+        let bitcoind_task = bitcoind.spawn_command_with_args::<String, _, _, _, _>(
+            [],
+            bitcoind_args.clone(),
+            unless_stopping(&bitcoind_stopping, on_exit),
+        );
         // wait for startup
         let bitcoind_client = bitcoind.rpc_client()?;
         bitcoind_exit
@@ -1304,7 +1371,7 @@ impl PostSetup {
         let tasks = Tasks {
             _enforcer: Some(enforcer_task),
             _electrs: Some(electrs_task),
-            _bitcoind: bitcoind_task,
+            _bitcoind: Some(bitcoind_task),
         };
         // Wait for enforcer gRPC port to open
         enforcer_exit
@@ -1365,6 +1432,9 @@ impl PostSetup {
             rpc_pass: bitcoind.rpc_pass.clone(),
             rpc_port: bitcoind.rpc_port,
             bitcoind_client,
+            bitcoind,
+            bitcoind_args,
+            bitcoind_stopping,
             tasks,
             signet_miner,
             gbt_client,
@@ -1376,6 +1446,120 @@ impl PostSetup {
             receive_address,
             directories: dirs.clone(),
             reserved_ports,
+        })
+    }
+
+    /// Stop the node cleanly and start it again on the same data dir and
+    /// ports, with its wallet loaded. The enforcer keeps running: it loses
+    /// its ZMQ stream and RPC connection and has to sync again.
+    pub async fn restart_bitcoind(
+        &mut self,
+        res_tx: mpsc::UnboundedSender<anyhow::Result<()>>,
+    ) -> anyhow::Result<()> {
+        use std::sync::atomic::Ordering;
+
+        const WALLET_NAME: &str = "integration-test";
+        self.bitcoind_stopping.store(true, Ordering::SeqCst);
+        let _stopping: String = self.bitcoind_client.request("stop", rpc_params![]).await?;
+        if let Some(old) = self.tasks._bitcoind.take() {
+            // The exit handler swallows this exit; the task then ends.
+            old.into_inner().await?;
+        }
+        wait_for_port_free("127.0.0.1", self.rpc_port, Duration::from_secs(30)).await?;
+        self.bitcoind_stopping.store(false, Ordering::SeqCst);
+
+        let (mut bitcoind_exit, on_exit) = ExitWatch::new("bitcoind", res_tx);
+        let task = self.bitcoind.spawn_command_with_args::<String, _, _, _, _>(
+            [],
+            self.bitcoind_args.clone(),
+            unless_stopping(&self.bitcoind_stopping, on_exit),
+        );
+        self.tasks._bitcoind = Some(task);
+        // A fresh client: the old one's pooled connections are dead.
+        self.bitcoind_client = self.bitcoind.rpc_client()?;
+        bitcoind_exit
+            .unless_exited(wait_for_bitcoind_ready(&self.bitcoind_client))
+            .await?;
+        let loaded: Vec<String> = self
+            .bitcoind_client
+            .request("listwallets", rpc_params![])
+            .await?;
+        if !loaded.iter().any(|wallet| wallet == WALLET_NAME) {
+            let _loaded: serde_json::Value = self
+                .bitcoind_client
+                .request("loadwallet", rpc_params![WALLET_NAME])
+                .await?;
+        }
+        Ok(())
+    }
+
+    /// A validator-only enforcer for this node (no wallet, mempool or template
+    /// server), not yet started.
+    pub fn validator_only_enforcer(
+        &self,
+        bin_paths: &BinPaths,
+        data_dir: PathBuf,
+        serve_grpc_port: u16,
+        serve_rpc_port: u16,
+    ) -> anyhow::Result<Enforcer> {
+        Ok(Enforcer {
+            path: bin_paths.bip360p_enforcer()?.clone(),
+            data_dir,
+            enable_mempool: false,
+            enable_wallet: false,
+            enable_block_template_server: false,
+            coinbase_recipient: None,
+            node_blocks_dir: None,
+            node_mempool_dat: None,
+            node_rpc_user: self.rpc_user.clone(),
+            node_rpc_pass: self.rpc_pass.clone(),
+            node_rpc_port: self.rpc_port,
+            serve_grpc_port,
+            serve_rpc_port,
+            wallet_electrum_rpc_port: 0,
+            wallet_electrum_http_port: 0,
+            wallet_seed_file: None,
+        })
+    }
+
+    /// Start a second enforcer against the same node: validator only, on its
+    /// own data dir and ports, as another party running the same rules would.
+    /// Returns once it has synced.
+    pub async fn spawn_second_enforcer(
+        &self,
+        bin_paths: &BinPaths,
+        res_tx: mpsc::UnboundedSender<anyhow::Result<()>>,
+    ) -> anyhow::Result<SecondEnforcer> {
+        let grpc_port = reserve_unshadowed_port()?;
+        let rpc_port = reserve_unshadowed_port()?;
+        let data_dir = self.directories.base_dir.path().join("enforcer-2");
+        std::fs::create_dir_all(&data_dir)?;
+        let enforcer = self.validator_only_enforcer(
+            bin_paths,
+            data_dir.clone(),
+            grpc_port.port(),
+            rpc_port.port(),
+        )?;
+        let (mut exit, on_exit) = ExitWatch::new("second enforcer", res_tx);
+        let task = enforcer.spawn_command_with_args::<String, String, _, _, _>([], [], on_exit);
+        exit.unless_exited(async {
+            wait_for_port("127.0.0.1", grpc_port.port(), Duration::from_secs(60))
+                .await
+                .map_err(|err| anyhow!("Failed waiting for the second enforcer's gRPC port: {err}"))
+        })
+        .await?;
+        let validator_service_client = ValidatorServiceClient::new(
+            HttpClient::plaintext_http2_only(),
+            client_config(grpc_port.port())?,
+        );
+        let _tip = exit
+            .unless_exited(wait_for_validator_synced(&validator_service_client))
+            .await?;
+        Ok(SecondEnforcer {
+            validator_service_client,
+            data_dir,
+            _task: task,
+            _ports: (grpc_port, rpc_port),
         })
     }
 
@@ -1559,35 +1743,6 @@ impl PostSetup {
             .await?;
 
         Ok(())
-    }
-
-    /// A validator-only enforcer for this node (no wallet, mempool or template
-    /// server), not yet started.
-    pub fn validator_only_enforcer(
-        &self,
-        bin_paths: &BinPaths,
-        data_dir: PathBuf,
-        serve_grpc_port: u16,
-        serve_rpc_port: u16,
-    ) -> anyhow::Result<Enforcer> {
-        Ok(Enforcer {
-            path: bin_paths.bip360p_enforcer()?.clone(),
-            data_dir,
-            enable_mempool: false,
-            enable_wallet: false,
-            enable_block_template_server: false,
-            coinbase_recipient: None,
-            node_blocks_dir: None,
-            node_mempool_dat: None,
-            node_rpc_user: self.rpc_user.clone(),
-            node_rpc_pass: self.rpc_pass.clone(),
-            node_rpc_port: self.rpc_port,
-            serve_grpc_port,
-            serve_rpc_port,
-            wallet_electrum_rpc_port: 0,
-            wallet_electrum_http_port: 0,
-            wallet_seed_file: None,
-        })
     }
 }
 

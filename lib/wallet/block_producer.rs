@@ -476,6 +476,7 @@ impl CusfEnforcer for Wallet {
         let res = self.inner.validator().clone().accept_tx(tx)?;
         match res {
             TxAcceptAction::Accept { .. } => {
+                self.inner.producer.drop_conflicting(tx);
                 // TODO: Ideally we could push these updates to a channel, and
                 // a wallet task could apply the updates
                 tokio::spawn({

@@ -489,6 +489,7 @@ dependencies = [
  "bip360p_enforcer_lib",
  "bitcoin",
  "bitcoin-jsonrpsee",
+ "buffa",
  "clap",
  "connectrpc",
  "cusf-enforcer-mempool",
@@ -543,6 +544,7 @@ dependencies = [
  "libcrux-ml-dsa",
  "miette",
  "nonempty",
+ "ordermap",
  "parking_lot 0.13.0",
  "rand 0.10.3",
  "reqwest 0.13.5",
@@ -3070,6 +3072,17 @@ dependencies = [
  "libc",
  "pkg-config",
  "vcpkg",
+]
+
+[[package]]
+name = "ordermap"
+version = "1.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "16a756ddcdeb6c0efc8927bdf0ed112885815a35ba350472a467be5104f01ca1"
+dependencies = [
+ "indexmap",
+ "serde",
+ "serde_core",
 ]
 
 [[package]]

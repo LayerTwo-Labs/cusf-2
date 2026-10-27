@@ -11,7 +11,7 @@ use miette::IntoDiagnostic as _;
 use super::{Validator, dbs::Dbs, main_rest_client::MainRestClient};
 use crate::types::NetworkParams;
 
-pub fn create_test_dbs() -> miette::Result<(temp_dir::TempDir, Dbs)> {
+pub(in crate::validator) fn create_test_dbs() -> miette::Result<(temp_dir::TempDir, Dbs)> {
     let dir = temp_dir::TempDir::new().into_diagnostic()?;
     let dbs = Dbs::new(dir.path(), bitcoin::Network::Regtest).into_diagnostic()?;
     Ok((dir, dbs))

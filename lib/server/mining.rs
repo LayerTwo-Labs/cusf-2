@@ -1,5 +1,6 @@
-//! `MiningService`: on-demand block generation for regtest and signet.
+//! `MiningService`: on-demand block generation and tapscript-spend submission.
 
+use buffa::MessageField;
 use connectrpc::{ConnectError, RequestContext, Response, ServiceRequest, ServiceResult};
 
 use crate::{
@@ -8,7 +9,10 @@ use crate::{
     proto::{
         ToStatus,
         common::ReverseHex,
-        mainchain::{GenerateToAddressRequest, GenerateToAddressResponse},
+        mainchain::{
+            GenerateToAddressRequest, GenerateToAddressResponse, SubmitTapscriptSpendRequest,
+            SubmitTapscriptSpendResponse,
+        },
         mainchain_service::MiningService,
         unwrap_u32,
     },
@@ -67,5 +71,30 @@ impl MiningService for BlockProducer {
             block_hashes.push(ReverseHex::encode(&block_hash));
         }
         Ok(Response::new(GenerateToAddressResponse { block_hashes }))
+    }
+
+    async fn submit_tapscript_spend(
+        &self,
+        _ctx: RequestContext,
+        request: ServiceRequest<'_, SubmitTapscriptSpendRequest>,
+    ) -> ServiceResult<SubmitTapscriptSpendResponse> {
+        let SubmitTapscriptSpendRequest {
+            raw_transaction, ..
+        } = request.to_owned_message();
+        let tx: bitcoin::Transaction = raw_transaction
+            .into_option()
+            .ok_or_else(|| missing_field::<SubmitTapscriptSpendRequest>("raw_transaction"))?
+            .decode_status::<SubmitTapscriptSpendRequest, _>("raw_transaction")?;
+        let (txid, fee) = self.submit_tapscript_spend(tx).await.map_err(|err| {
+            tracing::warn!(
+                "rejected submitted tapscript spend: {:#}",
+                ErrorChain::new(&err)
+            );
+            err.builder().to_connect_error()
+        })?;
+        Ok(Response::new(SubmitTapscriptSpendResponse {
+            txid: MessageField::some(ReverseHex::encode(&txid)),
+            fee_sats: fee.to_sat(),
+        }))
     }
 }

@@ -1,6 +1,7 @@
 //! Errors of the block producer.
 
 use bitcoin_jsonrpsee::jsonrpsee::core::client::Error as JsonRpcError;
+use connectrpc::ErrorCode;
 use cusf_enforcer_mempool::cusf_enforcer::CusfEnforcer;
 use miette::Diagnostic;
 use thiserror::Error;
@@ -18,6 +19,16 @@ pub struct BitcoinCoreRPC {
     pub method: String,
     #[source]
     pub error: JsonRpcError,
+}
+
+impl BitcoinCoreRPC {
+    /// Wraps the error of a failed call to `method`; for `map_err`.
+    pub(super) fn of(method: &'static str) -> impl FnOnce(JsonRpcError) -> Self {
+        move |error| Self {
+            method: method.to_string(),
+            error,
+        }
+    }
 }
 
 impl ToStatus for BitcoinCoreRPC {
@@ -350,5 +361,144 @@ where
 {
     fn from(err: Err) -> Self {
         Self(err.into())
+    }
+}
+
+/// Getting a checked spend into the block-template queue.
+#[derive(Debug, Diagnostic, Error)]
+pub enum QueueSpend {
+    #[error(transparent)]
+    BitcoinCoreRPC(#[from] BitcoinCoreRPC),
+    #[error("input `{outpoint}` is already spent by a queued spend")]
+    Conflict { outpoint: bitcoin::OutPoint },
+    #[error("feerate {fee_rate} is below the queue's minimum of {min}")]
+    FeeTooLow {
+        fee_rate: bitcoin::FeeRate,
+        min: bitcoin::FeeRate,
+    },
+    #[error(transparent)]
+    FinalizeBlock(#[from] FinalizeBlock),
+    #[error("the spend queue is full and feerate {fee_rate} does not outbid enough of it")]
+    QueueFull { fee_rate: bitcoin::FeeRate },
+    #[error("the node would reject a block with this spend: `{reason}`")]
+    RejectedByNode { reason: String },
+    #[error("the queue or the chain changed while the spend was being checked; submit it again")]
+    TipMoved,
+    #[error("the spend would join a queued package of more than {limit} spends")]
+    TooManyQueuedRelatives { limit: usize },
+}
+
+impl ToStatus for QueueSpend {
+    fn builder(&self) -> StatusBuilder<'_> {
+        match self {
+            Self::BitcoinCoreRPC(err) => err.builder(),
+            Self::FinalizeBlock(err) => err.builder(),
+            Self::Conflict { .. }
+            | Self::FeeTooLow { .. }
+            | Self::TooManyQueuedRelatives { .. } => {
+                StatusBuilder::new(self).code(ErrorCode::FailedPrecondition)
+            }
+            Self::QueueFull { .. } => StatusBuilder::new(self).code(ErrorCode::ResourceExhausted),
+            Self::RejectedByNode { .. } => {
+                StatusBuilder::new(self).code(ErrorCode::InvalidArgument)
+            }
+            Self::TipMoved => StatusBuilder::new(self).code(ErrorCode::Unavailable),
+        }
+    }
+}
+
+/// Submitting a tapscript spend for block-template injection.
+#[derive(Debug, Diagnostic, Error)]
+pub enum SubmitTapscriptSpend {
+    #[error(transparent)]
+    BitcoinCoreRPC(#[from] BitcoinCoreRPC),
+    #[error("prevout `{outpoint}` from the node could not be decoded: {reason}")]
+    DecodePrevout {
+        outpoint: bitcoin::OutPoint,
+        reason: String,
+    },
+    #[error(transparent)]
+    GetP2qhUtxos(#[from] crate::validator::GetP2qhUtxosError),
+    #[error(
+        "input {input_index} prevout `{outpoint}` is an immature coinbase \
+         ({confirmations} confirmations)"
+    )]
+    ImmatureCoinbase {
+        input_index: usize,
+        outpoint: bitcoin::OutPoint,
+        confirmations: u32,
+    },
+    #[error("the spend breaks a BIP360+ rule")]
+    Invalid(#[source] crate::validator::rules::RuleError),
+    #[error("outputs ({outputs}) exceed inputs ({inputs})")]
+    NegativeFee {
+        inputs: bitcoin::Amount,
+        outputs: bitcoin::Amount,
+    },
+    #[error(
+        "this enforcer is not serving block templates \
+         (`--enable-mempool --enable-block-template-server`); a queued spend would never be mined"
+    )]
+    NoBlockTemplateServer,
+    #[error("BIP360+ rules are not active at height {height} (activation height {activation})")]
+    NotActive { height: u32, activation: u32 },
+    #[error("the validator is not synced yet")]
+    NotSynced,
+    #[error(
+        "no input reveals a BIP360+ tapscript leaf; P2QH spends use WalletService.SpendP2qh, \
+         anything else `sendrawtransaction`"
+    )]
+    NotTapscriptSpend,
+    #[error("input {input_index} prevout `{outpoint}` is unknown to the node or already spent")]
+    PrevoutUnavailable {
+        input_index: usize,
+        outpoint: bitcoin::OutPoint,
+    },
+    #[error("input {input_index} prevout `{outpoint}` is unconfirmed; confirm it first")]
+    PrevoutUnconfirmed {
+        input_index: usize,
+        outpoint: bitcoin::OutPoint,
+    },
+    #[error(transparent)]
+    QueueSpend(#[from] QueueSpend),
+    #[error("transaction has {inputs} inputs; the limit is {max}")]
+    TooManyInputs { inputs: usize, max: usize },
+    #[error("transaction weight {weight} exceeds the limit of {max}")]
+    TooHeavy {
+        weight: bitcoin::Weight,
+        max: bitcoin::Weight,
+    },
+    #[error(transparent)]
+    TryGetHeight(#[from] crate::validator::TryGetMainchainTipHeightError),
+    #[error("input or output values overflow")]
+    ValueOverflow,
+}
+
+impl ToStatus for SubmitTapscriptSpend {
+    fn builder(&self) -> StatusBuilder<'_> {
+        match self {
+            Self::BitcoinCoreRPC(err) => err.builder(),
+            Self::GetP2qhUtxos(err) => err.builder(),
+            Self::QueueSpend(err) => err.builder(),
+            Self::TryGetHeight(err) => err.builder(),
+            Self::ImmatureCoinbase { .. }
+            | Self::NoBlockTemplateServer
+            | Self::NotActive { .. }
+            | Self::NotSynced
+            | Self::PrevoutUnavailable { .. }
+            | Self::PrevoutUnconfirmed { .. } => {
+                StatusBuilder::new(self).code(ErrorCode::FailedPrecondition)
+            }
+            // The full chain (tx → input → opcode) is what the submitter needs.
+            err @ Self::Invalid(_) => StatusBuilder::new(err)
+                .code(ErrorCode::InvalidArgument)
+                .message(move |f| write!(f, "{}", ErrorChain::new(err))),
+            Self::NegativeFee { .. }
+            | Self::NotTapscriptSpend
+            | Self::TooHeavy { .. }
+            | Self::TooManyInputs { .. }
+            | Self::ValueOverflow => StatusBuilder::new(self).code(ErrorCode::InvalidArgument),
+            Self::DecodePrevout { .. } => StatusBuilder::new(self).code(ErrorCode::Internal),
+        }
     }
 }

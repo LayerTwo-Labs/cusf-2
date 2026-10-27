@@ -732,7 +732,7 @@ struct ConnectServices {
     /// Backs `MiningService`
     producer: BlockProducer,
 
-    /// Register `MiningService`
+    /// Register `MiningService`.
     mining: bool,
 
     /// Register `WalletService`.
@@ -1444,6 +1444,9 @@ async fn run_wallet_mempool_task(
                 miette::Report::from_err(err).wrap_err("failed to get mining reward address")
             })?,
         };
+        wallet
+            .producer()
+            .set_coinbase_script_pubkey(mining_reward_address.script_pubkey());
         Some(GbtConfig {
             mining_reward_address,
             network,
@@ -1957,10 +1960,13 @@ async fn main() -> Result<()> {
         signet_challenge.clone(),
     );
 
+    // `GenerateToAddress` only works on regtest and signet (and says so on any
+    // other network); `SubmitTapscriptSpend` needs the block template server,
+    // on any network.
     let mining_enabled = matches!(
         info.chain,
         bitcoin::Network::Regtest | bitcoin::Network::Signet
-    );
+    ) || cli.enable_block_template_server;
     // Shares the `Arc` inner with the copy the wallet takes ownership of below,
     // so both see the same mining semaphore.
     let rpc_producer = producer.clone();
@@ -2097,6 +2103,7 @@ async fn main() -> Result<()> {
                         "serving block templates without a wallet requires `--coinbase-recipient`"
                     )
                 })?;
+                producer.set_coinbase_script_pubkey(mining_reward_address.script_pubkey());
                 let gbt = GbtConfig {
                     mining_reward_address,
                     network,

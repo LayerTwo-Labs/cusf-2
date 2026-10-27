@@ -334,6 +334,12 @@ pub(crate) mod test_helpers {
         }
     }
 
+    /// The P2TR scriptPubKey committing to `leaf` alone, matching
+    /// [`taproot_script_path_witness`].
+    pub(crate) fn p2tr_script_pubkey(leaf: &ScriptBuf) -> ScriptBuf {
+        ScriptBuf::new_p2tr_tweaked(single_leaf_spend_info(leaf).output_key())
+    }
+
     /// `<hash> OP_CHECKTEMPLATEVERIFY`.
     pub(crate) fn ctv_leaf(hash: &[u8]) -> ScriptBuf {
         Builder::new()

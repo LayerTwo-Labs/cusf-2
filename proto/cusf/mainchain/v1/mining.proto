@@ -19,14 +19,54 @@ message GenerateToAddressResponse {
   repeated cusf.common.v1.ReverseHex block_hashes = 1;
 }
 
+message SubmitTapscriptSpendRequest {
+  // Consensus-encoded, fully-signed transaction with at least one input that
+  // spends a Taproot v1 leaf using a BIP360+ opcode (OP_CAT,
+  // OP_CHECKTEMPLATEVERIFY, OP_VAULT, OP_VAULT_RECOVER). Stock Core will not
+  // relay such spends. P2QH spends are built and queued by
+  // WalletService.SpendP2qh instead.
+  cusf.common.v1.ConsensusHex raw_transaction = 1;
+}
+
+message SubmitTapscriptSpendResponse {
+  cusf.common.v1.ReverseHex txid = 1;
+  // Absolute fee: sum of the resolved prevouts minus the sum of the outputs.
+  uint64 fee_sats = 2;
+}
+
+// Block generation on regtest and signet, and tapscript-spend submission
+// wherever the enforcer serves block templates.
 service MiningService {
   // Mine blocks immediately to a specified address, returning the hashes of
   // the mined blocks. Analogous to Bitcoin Core's `generatetoaddress` RPC.
   //
   // Requires the enforcer's own block template server
-  // (`--enable-mempool --enable-block-template-server`).
-  //
-  // On signet, the Bitcoin Core node's wallet signs each block, so it must be
-  // able to solve the signet challenge.
+  // (`--enable-mempool --enable-block-template-server`), and a regtest or
+  // signet chain. On signet, the Bitcoin Core node's wallet signs each block,
+  // so it must be able to solve the signet challenge.
   rpc GenerateToAddress(GenerateToAddressRequest) returns (GenerateToAddressResponse);
+
+  // Validate a BIP360+ tapscript spend as block-connect does, under policy
+  // rules, have the node check a block carrying it, and queue it for the block
+  // templates this enforcer serves. Requires `--enable-block-template-server`.
+  // Submitting a transaction that is already queued returns at once. The
+  // queue's limits, fees and eviction are in docs/MEMPOOL_RELAY_POLICY.md.
+  //
+  // INVALID_ARGUMENT: the spend breaks a BIP360+ rule, no input reveals a
+  // BIP360+ leaf, outputs exceed inputs, the transaction is too heavy or has
+  // more than 256 inputs, or the node would reject a block with it.
+  // FAILED_PRECONDITION: templates are not served, the validator is not synced,
+  // BIP360+ is inactive at the next height, a prevout is unknown, spent,
+  // unconfirmed or an immature coinbase, an input conflicts with a spend
+  // already queued, the spend would join a package of more than 25, or the
+  // feerate is below the queue's minimum.
+  // RESOURCE_EXHAUSTED: the queue is full and the spend does not outbid it.
+  // UNAVAILABLE: the queue or the chain changed while the spend was being
+  // checked (a block connected or disconnected, a queued spend was evicted or
+  // dropped, or the node is on another tip), or the queue awaits the node's
+  // check after a disconnect; submit it again.
+  //
+  // Lives on MiningService so a template-serving miner without a wallet can
+  // accept spends built by another enforcer's wallet.
+  rpc SubmitTapscriptSpend(SubmitTapscriptSpendRequest) returns (SubmitTapscriptSpendResponse);
 }

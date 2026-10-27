@@ -4,17 +4,33 @@
 
 use std::time::Duration;
 
-use bitcoin::{BlockHash, Transaction};
+use bitcoin::{BlockHash, OutPoint, Transaction, Txid};
+use buffa::MessageField;
+use connectrpc::ConnectError;
+use cusf_enforcer_mempool::server::RpcClient as _;
 use futures::channel::mpsc;
 
 use crate::{
     bip360_enforce,
     block_verdict::{Expect, assert_enforcer_verdict},
+    mine::{mine, wait_for_tx_in_block_template},
     setup::{EnforcerWallet, Mode, PostSetup, PreSetup, SetupOpts},
 };
 
 /// How long the enforcer gets to reach a verdict on a block.
 pub const VERDICT_TIMEOUT: Duration = Duration::from_secs(20);
+
+/// Setup for a template server without a wallet. The node gets `-txindex`:
+/// the enforcer's mempool sync needs it to price a spend of a confirmed
+/// output, and the harness only sets it for a wallet-enabled enforcer.
+#[must_use]
+pub fn wallet_less_setup_opts() -> SetupOpts {
+    SetupOpts {
+        bitcoind_args: vec!["-txindex".to_owned()],
+        enforcer_wallet: EnforcerWallet::Disabled,
+        ..Default::default()
+    }
+}
 
 /// A validator-only enforcer (no wallet, [`Mode::NoMempool`]) started with
 /// `enforcer_args` and synced to a chain of `blocks` blocks mined to the
@@ -35,6 +51,20 @@ pub async fn validator_only_setup(
     bip360_enforce::generate_blocks(&post_setup, blocks).await?;
     bip360_enforce::wait_for_enforcer_synced(&post_setup).await?;
     Ok(post_setup)
+}
+
+/// The transactions the enforcer's block template carries now.
+pub async fn template_transactions(post_setup: &PostSetup) -> anyhow::Result<Vec<Transaction>> {
+    let mut request = bitcoin_jsonrpsee::client::BlockTemplateRequest::default();
+    request.capabilities.insert("coinbasetxn".to_owned());
+    let template = crate::util::expect_block_template(
+        post_setup.gbt_client.get_block_template(request).await?,
+    )?;
+    template
+        .transactions
+        .iter()
+        .map(|tx| Ok(bitcoin::consensus::deserialize(&tx.data)?))
+        .collect()
 }
 
 /// A block of `txs` built on the node's own template, not yet submitted.
@@ -71,4 +101,103 @@ pub async fn submit_and_expect(
     assert_enforcer_verdict(post_setup, block_hash, expect, timeout).await?;
     bip360_enforce::wait_for_enforcer_synced(post_setup).await?;
     Ok(block_hash)
+}
+
+/// The txids of the block `hash`, in block order.
+pub async fn block_txids(post_setup: &PostSetup, hash: BlockHash) -> anyhow::Result<Vec<Txid>> {
+    let json = crate::util::node_rpc(
+        &post_setup.bitcoind_client,
+        "getblock",
+        [hash.to_string(), "1".to_owned()],
+    )
+    .await?;
+    #[derive(serde::Deserialize)]
+    struct Block {
+        tx: Vec<Txid>,
+    }
+    Ok(serde_json::from_str::<Block>(&json)?.tx)
+}
+
+/// The block on the active chain that `txid` is confirmed in, if any.
+pub async fn confirmed_in(post_setup: &PostSetup, txid: Txid) -> anyhow::Result<Option<BlockHash>> {
+    // Unknown to the node, or known only from a block no longer on the active
+    // chain, which the transaction index still names with no confirmations.
+    let Ok(raw) = crate::util::node_rpc(
+        &post_setup.bitcoind_client,
+        "getrawtransaction",
+        [txid.to_string(), "true".to_owned()],
+    )
+    .await
+    else {
+        return Ok(None);
+    };
+    let tx: serde_json::Value = serde_json::from_str(&raw)?;
+    if tx["confirmations"].as_u64().unwrap_or(0) == 0 {
+        return Ok(None);
+    }
+    Ok(tx["blockhash"].as_str().map(str::parse).transpose()?)
+}
+
+/// Pay `sats` to each of `count` outputs of the OP_CAT leaf anyone can
+/// satisfy, from the coinbase at `coinbase_height` (mature, and the node
+/// wallet's), in one confirmed transaction; returns the outputs.
+pub async fn fund_cat_outputs(
+    post_setup: &mut PostSetup,
+    coinbase_height: u32,
+    count: u32,
+    sats: u64,
+) -> anyhow::Result<Vec<OutPoint>> {
+    use bitcoin::{Amount, TxOut};
+
+    let (cat_spk, _address) =
+        crate::tapscript_build::leaf_output(&crate::tapscript_build::cat_leaf());
+    let fee = Amount::from_sat(10_000);
+    let mut outputs = vec![
+        TxOut {
+            value: Amount::from_sat(sats),
+            script_pubkey: cat_spk,
+        };
+        count as usize
+    ];
+    outputs.push(TxOut {
+        value: Amount::from_btc(50.0)? - Amount::from_sat(sats * u64::from(count)) - fee,
+        script_pubkey: post_setup.mining_address.script_pubkey(),
+    });
+    let funding = bip360_enforce::coinbase_funding_tx(post_setup, coinbase_height, outputs).await?;
+    let txid = funding.compute_txid();
+    crate::util::node_rpc(
+        &post_setup.bitcoind_client,
+        "sendrawtransaction",
+        [bitcoin::consensus::encode::serialize_hex(&funding)],
+    )
+    .await?;
+    wait_for_tx_in_block_template(post_setup, &txid).await?;
+    mine(post_setup, 1).await?;
+    bip360_enforce::wait_for_enforcer_synced(post_setup).await?;
+    Ok((0..count).map(|vout| OutPoint { txid, vout }).collect())
+}
+
+/// Hand `tx` to the enforcer's `SubmitTapscriptSpend`.
+pub async fn submit_tapscript_spend(
+    post_setup: &mut PostSetup,
+    tx: &Transaction,
+) -> Result<Txid, ConnectError> {
+    use bip360p_enforcer_lib::proto::{
+        common::ConsensusHex,
+        mainchain::{SubmitTapscriptSpendRequest, SubmitTapscriptSpendResponse},
+    };
+
+    let response = post_setup
+        .mining_service_client
+        .submit_tapscript_spend(SubmitTapscriptSpendRequest {
+            raw_transaction: MessageField::some(ConsensusHex::encode(tx)),
+        })
+        .await?
+        .into_owned();
+    response
+        .txid
+        .into_option()
+        .ok_or_else(|| ConnectError::internal("SubmitTapscriptSpend returned no txid"))?
+        .decode::<SubmitTapscriptSpendResponse, _>("txid")
+        .map_err(|err| ConnectError::internal(err.to_string()))
 }

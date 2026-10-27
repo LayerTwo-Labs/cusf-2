@@ -9,8 +9,8 @@ use std::{
 };
 
 use bitcoin::{
-    Amount, Block, BlockHash, CompactTarget, Network, Script, ScriptBuf, Sequence, Transaction,
-    TxIn, TxOut, Txid, Witness,
+    Amount, Block, BlockHash, CompactTarget, FeeRate, Network, OutPoint, Script, ScriptBuf,
+    Sequence, Transaction, TxIn, TxOut, Txid, Witness,
     absolute::{Height, LockTime},
     block::Version as BlockVersion,
     consensus::{
@@ -25,7 +25,7 @@ use bitcoin::{
 };
 use bitcoin_jsonrpsee::{
     MainClient as _,
-    client::{BlockTemplate, BlockTemplateRequest},
+    client::{BlockTemplate, BlockTemplateRequest, MODE_PROPOSAL},
     jsonrpsee::{core::client::ClientT as _, http_client::HttpClient, rpc_params},
 };
 use serde::Deserialize;
@@ -53,6 +53,31 @@ fn signet_block_time(tip_time: u64, now: u64, interval: Duration) -> u64 {
     }
 }
 
+/// The `getblocktemplate` rules for `network`. eCash nodes refuse a template
+/// request without their rule; Bitcoin Core ignores rules it does not know.
+fn gbt_rules(network: Network) -> Vec<String> {
+    let mut rules = vec![
+        "segwit".to_string(),
+        crate::rpc_client::ECASH_TEMPLATE_RULE.to_string(),
+    ];
+    if network == Network::Signet {
+        rules.push("signet".to_string());
+    }
+    rules
+}
+
+/// A block proposal's answer: a refusal is
+/// [`error::QueueSpend::RejectedByNode`], except an `inconclusive` one (the
+/// node is on another tip), which says nothing about the block and is
+/// [`error::QueueSpend::TipMoved`].
+fn proposal_verdict(verdict: Option<String>) -> Result<(), error::QueueSpend> {
+    match verdict {
+        None => Ok(()),
+        Some(reason) if reason.starts_with("inconclusive") => Err(error::QueueSpend::TipMoved),
+        Some(reason) => Err(error::QueueSpend::RejectedByNode { reason }),
+    }
+}
+
 fn get_block_value(height: u32, fees: Amount, network: Network) -> Amount {
     let subsidy_sats = 50 * Amount::ONE_BTC.to_sat();
     let subsidy_halving_interval = match network {
@@ -68,7 +93,8 @@ fn get_block_value(height: u32, fees: Amount, network: Network) -> Amount {
 }
 
 /// What a block's header takes from its template.
-struct TemplateHeader {
+#[derive(Clone, Copy)]
+pub(super) struct TemplateHeader {
     bits: CompactTarget,
     mintime: u64,
 }
@@ -94,15 +120,106 @@ impl BlockProducer {
             })
     }
 
+    /// The `getblocktemplate` rules this chain needs.
+    fn gbt_rules(&self) -> Vec<String> {
+        gbt_rules(self.validator().network())
+    }
+
+    /// Ask the node whether a block of the queued spends plus `tx` on the
+    /// validator's tip would be valid (`getblocktemplate` proposal mode,
+    /// BIP23). That covers what the BIP360+ rules leave to the node: the
+    /// taproot commitment, lock times, sequence locks, and every other
+    /// input's own script.
+    pub(super) async fn check_with_node(&self, tx: &Transaction) -> Result<(), error::QueueSpend> {
+        // A queued spend of the same input (`tx` itself, or a conflict the
+        // queue refuses afterwards) and its queued descendants stay out of
+        // the proposal.
+        let spends: HashSet<OutPoint> =
+            tx.input.iter().map(|input| input.previous_output).collect();
+        let snapshot = self.inner.pending.lock().snapshot();
+        let mut txs: Vec<Transaction> = super::without_conflicts(snapshot, &spends)
+            .into_iter()
+            .map(|(queued, _)| queued)
+            .collect();
+        txs.push(tx.clone());
+        self.propose(txs).await
+    }
+
+    /// Ask the node whether a block of `txs`, in order, on its tip would be
+    /// valid; [`proposal_verdict`] reads its answer.
+    pub(super) async fn propose(&self, txs: Vec<Transaction>) -> Result<(), error::QueueSpend> {
+        let rules = self.gbt_rules();
+        let (header, _) = self.node_view().await?;
+        let block = self.finalize_block(ScriptBuf::new(), &[], txs, Amount::ZERO, &header)?;
+        let verdict: Option<String> = self
+            .main_client()
+            .request(
+                "getblocktemplate",
+                rpc_params![BlockTemplateRequest {
+                    mode: Some(MODE_PROPOSAL.into()),
+                    data: Some(serialize_hex(&block).into()),
+                    rules,
+                    capabilities: HashSet::new(),
+                    long_poll_id: None,
+                }],
+            )
+            .await
+            .map_err(error::BitcoinCoreRPC::of("getblocktemplate"))?;
+        proposal_verdict(verdict)
+    }
+
+    /// The node's header fields for the next block, and
+    /// [`Self::min_queue_fee_rate`]. Cached until the validator's tip moves,
+    /// so a submission costs no full template.
+    pub(super) async fn node_view(
+        &self,
+    ) -> Result<(TemplateHeader, FeeRate), error::BitcoinCoreRPC> {
+        #[derive(serde::Deserialize)]
+        struct MempoolInfo {
+            /// BTC per kvB.
+            mempoolminfee: f64,
+        }
+        let tip = self.validator().try_get_mainchain_tip().ok().flatten();
+        if let Some((cached_tip, header, fee_rate)) = *self.inner.node_view.lock()
+            && Some(cached_tip) == tip
+        {
+            return Ok((header, fee_rate));
+        }
+        let template = self
+            .main_client()
+            .get_block_template(BlockTemplateRequest {
+                mode: None,
+                data: None,
+                rules: self.gbt_rules(),
+                capabilities: HashSet::new(),
+                long_poll_id: None,
+            })
+            .await
+            .map_err(error::BitcoinCoreRPC::of("getblocktemplate"))?;
+        let header = TemplateHeader {
+            bits: template.compact_target,
+            mintime: template.mintime,
+        };
+        let info: MempoolInfo = self
+            .main_client()
+            .request("getmempoolinfo", rpc_params![])
+            .await
+            .map_err(error::BitcoinCoreRPC::of("getmempoolinfo"))?;
+        let sat_per_kvb = (info.mempoolminfee * 100_000_000.0).round() as u64;
+        let fee_rate =
+            FeeRate::from_sat_per_kwu(sat_per_kvb.div_ceil(4)).max(FeeRate::BROADCAST_MIN);
+        if let Some(tip) = tip {
+            *self.inner.node_view.lock() = Some((tip, header, fee_rate));
+        }
+        Ok((header, fee_rate))
+    }
+
     /// The served template's txs with their fees, and its header fields.
     async fn select_block_txs(
         &self,
         mainchain_tip: BlockHash,
     ) -> Result<(Vec<(Transaction, Amount)>, TemplateHeader), error::SelectBlockTxs> {
-        let mut rules = vec!["segwit".to_string()];
-        if self.validator().network() == Network::Signet {
-            rules.push("signet".to_string());
-        }
+        let rules = self.gbt_rules();
         let gbt_client = self
             .gbt_client()
             .ok_or(error::SelectBlockTxs::NoBlockTemplateServer)?;
@@ -256,10 +373,7 @@ impl BlockProducer {
                 rpc_params![serialize_hex(&to_sign), prevtxs],
             )
             .await
-            .map_err(|err| error::BitcoinCoreRPC {
-                method: "signrawtransactionwithwallet".to_string(),
-                error: err,
-            })?;
+            .map_err(error::BitcoinCoreRPC::of("signrawtransactionwithwallet"))?;
         if !signed.complete {
             return Err(error::SignSignetBlock::Unsolved);
         }
@@ -300,11 +414,17 @@ impl BlockProducer {
             .main_client()
             .submit_block(hex::encode(block_bytes))
             .await
-            .map_err(|err| error::BitcoinCoreRPC {
-                method: "submitblock".to_string(),
-                error: err,
-            })?
+            .map_err(error::BitcoinCoreRPC::of("submitblock"))?
         {
+            // A queued spend the node refuses would spoil every later
+            // template too. Keep the queue out of templates until the node
+            // has been asked about it, which drops only what it refuses: the
+            // block may have been refused for another reason.
+            if transaction_count > 0 {
+                tracing::warn!(%reason, "block rejected; rechecking the queued spends");
+                self.inner.pending.lock().mark_for_recheck();
+                self.inner.template_snapshots.lock().clear();
+            }
             return Err(error::Mine::BlockRejected { reason });
         }
         let block_hash = block.header.block_hash();
@@ -370,10 +490,7 @@ impl BlockProducer {
             .main_client()
             .get_address_info(address.as_unchecked())
             .await
-            .map_err(|err| error::BitcoinCoreRPC {
-                method: "getaddressinfo".to_string(),
-                error: err,
-            })?;
+            .map_err(error::BitcoinCoreRPC::of("getaddressinfo"))?;
 
         if !address_info.is_mine {
             return Err(error::VerifyCanMine::SignetChallengeAddressMissing(address));
@@ -408,5 +525,43 @@ impl BlockProducer {
             .mine(coinbase_spk, &[], transactions, fees, &template)
             .await?;
         Ok(block_hash)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// eCash nodes refuse a template request without their rule, on every
+    /// chain; signet also needs its own.
+    #[test]
+    fn template_requests_name_the_ecash_rule() {
+        for network in [Network::Bitcoin, Network::Regtest, Network::Signet] {
+            let rules = gbt_rules(network);
+            assert!(rules.iter().any(|rule| rule == "segwit"));
+            assert!(
+                rules
+                    .iter()
+                    .any(|rule| rule == crate::rpc_client::ECASH_TEMPLATE_RULE)
+            );
+            assert_eq!(
+                rules.iter().any(|rule| rule == "signet"),
+                network == Network::Signet
+            );
+        }
+    }
+
+    /// An inconclusive proposal says nothing about the spends.
+    #[test]
+    fn inconclusive_proposals_mean_the_tip_moved() {
+        assert!(proposal_verdict(None).is_ok());
+        assert!(matches!(
+            proposal_verdict(Some("inconclusive-not-best-prevblk".into())),
+            Err(error::QueueSpend::TipMoved)
+        ));
+        assert!(matches!(
+            proposal_verdict(Some("bad-txns-inputs-missingorspent".into())),
+            Err(error::QueueSpend::RejectedByNode { .. })
+        ));
     }
 }

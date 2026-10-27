@@ -301,6 +301,7 @@ it-all auto='':
     trials=(
         bip360_activation_height
         bip360_enforcement
+        bip360_tapscript_submit
         bip360_vault_enforcement
         file_based_block_parser
         gbt_during_initial_sync
@@ -435,7 +436,8 @@ verify-reflection:
     # ListServices advertises what this process actually mounted, not
     # everything in the descriptor pool. The enforcer above runs on regtest
     # with neither --enable-wallet nor --enable-block-template-server, so
-    # WalletService is absent while MiningService (regtest) is present.
+    # WalletService is absent while MiningService (regtest, so block
+    # generation; it also carries SubmitTapscriptSpend) is present.
     EXPECTED_SERVICES="$(printf '%s\n' \
         'cusf.crypto.v1.CryptoService' \
         'cusf.mainchain.v1.MiningService' \

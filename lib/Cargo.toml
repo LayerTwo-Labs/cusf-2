@@ -33,6 +33,7 @@ jsonrpsee = { workspace = true, features = ["client"] }
 libcrux-ml-dsa = { workspace = true }
 miette = { workspace = true, features = ["derive"] }
 nonempty = { workspace = true }
+ordermap = { workspace = true, features = ["serde"] }
 parking_lot = { workspace = true, features = ["send_guard"] }
 rand = { workspace = true }
 reqwest = { workspace = true, features = ["json"] }
