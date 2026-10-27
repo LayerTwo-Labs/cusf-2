@@ -448,7 +448,7 @@ dependencies = [
 
 [[package]]
 name = "bip360p_enforcer"
-version = "0.3.4"
+version = "1.0.0"
 dependencies = [
  "axum",
  "bdk_wallet",
@@ -482,7 +482,7 @@ dependencies = [
 
 [[package]]
 name = "bip360p_enforcer_integration_tests"
-version = "0.3.4"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "bdk_wallet",
@@ -516,7 +516,7 @@ dependencies = [
 
 [[package]]
 name = "bip360p_enforcer_lib"
-version = "0.3.4"
+version = "1.0.0"
 dependencies = [
  "aes-gcm",
  "argon2",

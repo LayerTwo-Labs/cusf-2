@@ -177,6 +177,22 @@ jobs:
       - name: Check for unused dependencies
         run: cargo shear --deny-warnings
 
+  # RustSec advisories against Cargo.lock; `deny.toml` lists the accepted ones.
+  check-advisories:
+    name: Check advisories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install cargo-binstall
+        uses: cargo-bins/cargo-binstall@main
+
+      - name: Install cargo-deny
+        run: cargo binstall --no-confirm cargo-deny
+
+      - name: Check advisories
+        run: cargo deny check advisories
+
   # Parses `CI_BITCOIN_CORE_VERSIONS` out of `lib/version.rs` and emits the
   # integration-test matrix. Keeping the list of stock versions in source
   # means the Rust-side `SUPPORTED_BITCOIN_CORE_MAJORS` and the CI matrix
@@ -539,7 +555,7 @@ jobs:
 
       - name: Build
         run: |
-          cargo build --release --target ${{ matrix.name }} \
+          cargo build --locked --release --target ${{ matrix.name }} \
             --package bip360p_enforcer --bin bip360p_enforcer
         env:
           RUSTFLAGS: ${{ matrix.rustflags }}
