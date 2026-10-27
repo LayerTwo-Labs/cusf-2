@@ -301,6 +301,7 @@ it-all auto='':
     trials=(
         bip360_activation_height
         bip360_enforcement
+        bip360_vault_enforcement
         file_based_block_parser
         gbt_during_initial_sync
         gbt_rule_ack

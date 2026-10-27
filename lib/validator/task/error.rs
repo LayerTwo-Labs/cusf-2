@@ -251,6 +251,9 @@ pub(in crate::validator) enum Sync {
     ParseBlockFiles(#[from] parse_block_files::ParseBlockFileError),
     #[error(transparent)]
     #[fatal(true)]
+    PrefetchPrevouts(#[from] PrefetchPrevouts),
+    #[error(transparent)]
+    #[fatal(true)]
     Rest(#[from] MainRestClientError),
     #[error("Shutdown signal received")]
     #[fatal(true)]
@@ -271,11 +274,51 @@ impl From<ConnectBlock> for Sync {
     }
 }
 
+/// Failure to obtain, from the node, prevouts that a block's enforced spends
+/// need (`getblock` verbosity 3, see `task::prevouts`). Never evidence about
+/// the block's validity: the node has already connected the block, so every
+/// prevout exists. These are therefore fatal (the sync aborts and is
+/// retried), and never an invalid-block verdict that would drive
+/// `invalidateblock`.
+#[derive(Debug, Error)]
+pub enum PrefetchPrevouts {
+    #[error("JSON RPC error fetching the prevouts of block `{block_hash}`")]
+    JsonRpc {
+        block_hash: bitcoin::BlockHash,
+        #[source]
+        source: jsonrpsee::core::ClientError,
+    },
+    #[error("undecodable prevout in the `getblock` response for block `{block_hash}`: {reason}")]
+    Decode {
+        block_hash: bitcoin::BlockHash,
+        reason: String,
+    },
+    #[error(
+        "prevout `{outpoint}` spent by block `{block_hash}` is missing from the node's `getblock` \
+         response"
+    )]
+    Missing {
+        block_hash: bitcoin::BlockHash,
+        outpoint: bitcoin::OutPoint,
+    },
+}
+
 #[cfg(test)]
 mod tests {
     use bitcoin::hashes::Hash as _;
 
     use super::*;
+
+    /// A failure to fetch a block's prevouts says nothing about the block, so
+    /// it must abort the sync (fatal), never become an invalid-block verdict.
+    #[test]
+    fn prefetch_failure_is_fatal() {
+        let err = Sync::from(PrefetchPrevouts::Missing {
+            block_hash: bitcoin::BlockHash::all_zeros(),
+            outpoint: bitcoin::OutPoint::null(),
+        });
+        assert!(err.is_fatal());
+    }
 
     /// A P2QH spend the enforcer cannot verify for want of a prevout it
     /// should have fetched halts it; a bad signature is a verdict.

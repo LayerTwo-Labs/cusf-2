@@ -6,6 +6,7 @@ use std::{
 };
 
 use bitcoin::{Block, BlockHash, hashes::Hash as _};
+use jsonrpsee::core::client::ClientT;
 use tokio::sync::broadcast;
 use tokio_util::sync::CancellationToken;
 
@@ -93,20 +94,27 @@ fn restore_pending_blocks(missing_blocks: &mut Vec<BlockHash>, pending_blocks: &
 
 /// Connect a batch of pending blocks. Returns `true` if the whole batch
 /// connected and file sync may continue.
-fn connect_pending_blocks(
+fn connect_pending_blocks<C>(
     handler: &BlockHandler<'_>,
+    main_rpc_client: &C,
     event_tx: &broadcast::Sender<Event>,
     missing_blocks: &mut Vec<BlockHash>,
     pending_blocks: &mut Vec<Block>,
     total_handled_blocks: &mut usize,
-) -> Result<bool, error::Sync> {
+) -> Result<bool, error::Sync>
+where
+    C: ClientT + Sync,
+{
+    // The prevouts the batch needs from the node (see `task::prevouts`). File
+    // sync already runs synchronously on a runtime worker, so run the async
+    // fetch to completion here, before the write txn.
+    let extra_prevouts = tokio::task::block_in_place(|| {
+        tokio::runtime::Handle::current()
+            .block_on(handler.prefetch_for_batch(main_rpc_client, pending_blocks))
+    })?;
     let rwtxn = handler.dbs.write_txn()?;
-    let invalid_block = handler.handle_block_batch_and_commit(
-        rwtxn,
-        pending_blocks,
-        &std::collections::HashMap::new(),
-        event_tx,
-    )?;
+    let invalid_block =
+        handler.handle_block_batch_and_commit(rwtxn, pending_blocks, &extra_prevouts, event_tx)?;
     let Some(invalid_block) = invalid_block else {
         *total_handled_blocks += pending_blocks.len();
         pending_blocks.clear();
@@ -129,14 +137,18 @@ fn connect_pending_blocks(
 /// This function iteratively looks for the next expected block in the cache
 /// and processes it until no more consecutive blocks are found. Returns
 /// `false` if the validator rejected a block and file sync should stop.
-fn process_cached_blocks(
+fn process_cached_blocks<C>(
     handler: &BlockHandler<'_>,
+    main_rpc_client: &C,
     event_tx: &broadcast::Sender<Event>,
     block_cache: &mut BlockCache,
     missing_blocks: &mut Vec<BlockHash>,
     pending_blocks: &mut Vec<Block>,
     total_handled_blocks: &mut usize,
-) -> Result<bool, error::Sync> {
+) -> Result<bool, error::Sync>
+where
+    C: ClientT + Sync,
+{
     while let Some(&expected_block_hash) = missing_blocks.last() {
         if let Some(cached_block) = block_cache.remove(&expected_block_hash) {
             // Found next expected block in cache
@@ -147,6 +159,7 @@ fn process_cached_blocks(
             if (pending_blocks.len() >= BLOCKS_DIR_CONNECT_BATCH_SIZE || missing_blocks.is_empty())
                 && !connect_pending_blocks(
                     handler,
+                    main_rpc_client,
                     event_tx,
                     missing_blocks,
                     pending_blocks,
@@ -180,16 +193,21 @@ fn process_cached_blocks(
 /// On error, blocks that were staged but not committed are restored to
 /// `missing_blocks`, so that it always describes exactly what is left to sync.
 #[tracing::instrument(skip_all)]
-pub fn sync_from_directory(
+pub fn sync_from_directory<C>(
     handler: &BlockHandler<'_>,
+    main_rpc_client: &C,
     event_tx: &broadcast::Sender<Event>,
     missing_blocks: &mut Vec<BlockHash>,
     main_blocks_dir: PathBuf,
     cancel: CancellationToken,
-) -> Result<u32, error::Sync> {
+) -> Result<u32, error::Sync>
+where
+    C: ClientT + Sync,
+{
     let mut pending_blocks: Vec<Block> = vec![];
     let res = sync_from_directory_inner(
         handler,
+        main_rpc_client,
         event_tx,
         missing_blocks,
         &mut pending_blocks,
@@ -210,14 +228,18 @@ pub fn sync_from_directory(
     res
 }
 
-fn sync_from_directory_inner(
+fn sync_from_directory_inner<C>(
     handler: &BlockHandler<'_>,
+    main_rpc_client: &C,
     event_tx: &broadcast::Sender<Event>,
     missing_blocks: &mut Vec<BlockHash>,
     pending_blocks: &mut Vec<Block>,
     main_blocks_dir: PathBuf,
     cancel: CancellationToken,
-) -> Result<u32, error::Sync> {
+) -> Result<u32, error::Sync>
+where
+    C: ClientT + Sync,
+{
     let dbs = handler.dbs;
     let network = handler.network;
     let first_missing_block = *missing_blocks.last().expect("missing blocks is empty");
@@ -293,6 +315,7 @@ fn sync_from_directory_inner(
                 );
                 connect_pending_blocks(
                     handler,
+                    main_rpc_client,
                     event_tx,
                     missing_blocks,
                     pending_blocks,
@@ -367,6 +390,7 @@ fn sync_from_directory_inner(
             if (pending_blocks.len() >= BLOCKS_DIR_CONNECT_BATCH_SIZE || missing_blocks.is_empty())
                 && !connect_pending_blocks(
                     handler,
+                    main_rpc_client,
                     event_tx,
                     missing_blocks,
                     pending_blocks,
@@ -379,6 +403,7 @@ fn sync_from_directory_inner(
             // Check cache for subsequent expected blocks
             if !process_cached_blocks(
                 handler,
+                main_rpc_client,
                 event_tx,
                 &mut block_cache,
                 missing_blocks,
@@ -414,6 +439,7 @@ fn sync_from_directory_inner(
                     );
                     connect_pending_blocks(
                         handler,
+                        main_rpc_client,
                         event_tx,
                         missing_blocks,
                         pending_blocks,
@@ -445,6 +471,7 @@ fn sync_from_directory_inner(
         );
         connect_pending_blocks(
             handler,
+            main_rpc_client,
             event_tx,
             missing_blocks,
             pending_blocks,

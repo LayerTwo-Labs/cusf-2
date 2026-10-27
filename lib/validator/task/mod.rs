@@ -1,7 +1,11 @@
 //! Connecting and disconnecting blocks, and syncing headers and blocks to
 //! the node's tip.
 
-use std::{collections::HashMap, path::PathBuf, time::Instant};
+use std::{
+    collections::{HashMap, HashSet},
+    path::PathBuf,
+    time::Instant,
+};
 
 use bitcoin::{Block, BlockHash, Network, OutPoint, Transaction, TxOut, Work, hashes::Hash as _};
 use error_fatality::Split;
@@ -32,6 +36,7 @@ use crate::{
 mod block_files;
 mod chainstates;
 pub mod error;
+pub(in crate::validator) mod prevouts;
 
 /// A block that the mainchain node accepted, but that the validator rejected
 /// as invalid, encountered while syncing. Reported to the
@@ -709,6 +714,57 @@ where
 }
 
 impl BlockHandler<'_> {
+    /// The prevouts that validating `blocks` needs from the node, given the
+    /// indexed P2QH UTXO set as it stands (see [`prevouts`]). Call before
+    /// opening the write txn that connects the batch: the fetch is async and
+    /// must not hold it.
+    pub(in crate::validator) async fn prefetch_for_batch<C>(
+        &self,
+        main_rpc_client: &C,
+        blocks: &[Block],
+    ) -> Result<HashMap<OutPoint, TxOut>, error::Sync>
+    where
+        C: jsonrpsee::core::client::ClientT + Sync,
+    {
+        let params = RuleParams::from(&self.params);
+        let (first_active, chain_p2qh): (usize, HashSet<OutPoint>) = {
+            let rotxn = self.dbs.read_txn()?;
+            // The rules are never checked below the activation height, so
+            // those blocks need nothing from the node; their P2QH outputs
+            // still count for the active blocks after them.
+            let mut first_active = blocks.len();
+            for (index, block) in blocks.iter().enumerate() {
+                let height = self
+                    .dbs
+                    .block_hashes
+                    .height()
+                    .get(&rotxn, &block.block_hash())?;
+                if params.is_active(height) {
+                    first_active = index;
+                    break;
+                }
+            }
+            let spent = blocks
+                .iter()
+                .flat_map(|block| super::spent_outpoints(&block.txdata));
+            let chain_p2qh = self
+                .dbs
+                .p2qh_utxos
+                .load_for(&rotxn, spent)?
+                .into_keys()
+                .collect();
+            (first_active, chain_p2qh)
+        };
+        let prevouts = prevouts::prefetch_prevouts_for_blocks(
+            main_rpc_client,
+            blocks,
+            first_active,
+            &chain_p2qh,
+        )
+        .await?;
+        Ok(prevouts)
+    }
+
     /// Handle and commit a block batch, then broadcast events for the committed
     /// prefix. A non-fatal rejected block commits the preceding valid blocks;
     /// fatal errors and commit failures broadcast nothing.
@@ -880,7 +936,8 @@ impl BlockHandler<'_> {
         cancel: CancellationToken,
     ) -> Result<Option<InvalidBlock>, error::Sync>
     where
-        MainRpcClient: bitcoin_jsonrpsee::client::MainClient + Sync,
+        MainRpcClient:
+            bitcoin_jsonrpsee::client::MainClient + jsonrpsee::core::client::ClientT + Sync,
     {
         // Batch size for concurrent block fetching
         // It's hard to know what a good size here is, without
@@ -956,6 +1013,7 @@ impl BlockHandler<'_> {
 
             match block_files::sync_from_directory(
                 self,
+                main_rpc_client,
                 event_tx,
                 &mut missing_blocks,
                 main_blocks_dir,
@@ -1055,9 +1113,9 @@ impl BlockHandler<'_> {
                     .await?;
             total_blocks_synced += blocks.len();
 
-            // Prevouts outside the batch and the P2QH UTXO set are not
-            // resolved yet, so a spend that needs one fails closed.
-            let extra_prevouts = HashMap::new();
+            // Prevouts the batch needs from the node, fetched before the write
+            // txn so the same spends validate here as on the live path.
+            let extra_prevouts = self.prefetch_for_batch(main_rpc_client, &blocks).await?;
             let rwtxn = dbs.write_txn()?;
             let invalid_block =
                 self.handle_block_batch_and_commit(rwtxn, &blocks, &extra_prevouts, event_tx)?;
@@ -1099,7 +1157,7 @@ impl BlockHandler<'_> {
         signals: SyncSignals,
     ) -> Result<Option<InvalidBlock>, error::Sync>
     where
-        MainClient: bitcoin_jsonrpsee::client::MainClient + Sync,
+        MainClient: bitcoin_jsonrpsee::client::MainClient + jsonrpsee::core::client::ClientT + Sync,
     {
         let () = sync_headers(
             self.dbs,

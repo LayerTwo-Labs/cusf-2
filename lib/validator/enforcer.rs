@@ -49,7 +49,7 @@ pub enum ValidateBlockError {
     #[error(transparent)]
     P2qhUtxos(#[from] crate::validator::GetP2qhUtxosError),
     #[error(transparent)]
-    TipHeight(#[from] crate::validator::TryGetMainchainTipHeightError),
+    Prevouts(#[from] task::error::PrefetchPrevouts),
 }
 
 #[derive(Debug, Diagnostic, Error)]
@@ -68,6 +68,10 @@ enum ConnectBlockErrorInner {
     NestedWriteTxn(#[from] env::error::NestedWriteTxn),
     #[error(transparent)]
     P2qhUtxos(#[from] crate::validator::GetP2qhUtxosError),
+    #[error(transparent)]
+    PrefetchPrevouts(#[from] task::error::PrefetchPrevouts),
+    #[error(transparent)]
+    TipHeight(#[from] crate::validator::TryGetMainchainTipHeightError),
     #[error(transparent)]
     WriteTxn(#[from] env::error::WriteTxn),
 }
@@ -302,6 +306,36 @@ impl<'validator> ConnectBlockMode<'validator> for ConnectBlockCommit {
     }
 }
 
+impl Validator {
+    /// Fetch from bitcoind the prevouts that validating `block` needs but the
+    /// synchronous connect path cannot resolve locally (see
+    /// [`task::prevouts`]). Failing to obtain them is an error, never a
+    /// verdict on the block.
+    async fn prefetch_external_prevouts(
+        &self,
+        block: &Block,
+    ) -> Result<HashMap<OutPoint, TxOut>, ConnectBlockError> {
+        // A block connects on the enforcer's tip. Below the activation height
+        // the rules are never checked, so it needs nothing from the node.
+        let height = self.try_get_block_height()?.map_or(0, |tip| tip + 1);
+        if !self.rule_params().is_active(height) {
+            return Ok(HashMap::new());
+        }
+        let chain_p2qh: HashSet<OutPoint> = self
+            .p2qh_utxos_for(super::spent_outpoints(&block.txdata))?
+            .into_keys()
+            .collect();
+        let prevouts = task::prevouts::prefetch_prevouts_for_blocks(
+            &self.mainchain_client,
+            std::slice::from_ref(block),
+            0,
+            &chain_p2qh,
+        )
+        .await?;
+        Ok(prevouts)
+    }
+}
+
 impl CusfEnforcer for Validator {
     type SyncError = SyncError;
     type InvalidBlockReason = InvalidBlockReason;
@@ -375,9 +409,10 @@ impl CusfEnforcer for Validator {
         &mut self,
         block: &Block,
     ) -> Result<ConnectBlockAction, Self::ConnectBlockError> {
-        // Prevouts outside the P2QH UTXO set and the block itself are not
-        // resolved yet, so a spend that needs one fails closed.
-        ConnectBlockCommit.connect_block(self, block, HashMap::new())
+        // Fetched before entering the write txn. A fetch failure is an
+        // error, not a rejection.
+        let extra_prevouts = self.prefetch_external_prevouts(block).await?;
+        ConnectBlockCommit.connect_block(self, block, extra_prevouts)
     }
 
     type DisconnectBlockError = DisconnectBlockError;
@@ -418,12 +453,12 @@ impl CusfEnforcer for Validator {
 
     /// Dry-run the enforcer's BIP360+ rules against `block` without mutating any
     /// state (used by `getblocktemplate` proposal mode). `Ok(None)` accepts,
-    /// `Ok(Some(reason))` rejects.
+    /// `Ok(Some(reason))` rejects; a block not built on the current tip is
+    /// refused as [`NOT_BEST_PREVBLK`].
     ///
-    /// This is synchronous, so unlike the connect path it cannot `getblock`-v3
-    /// prefetch external prevouts: a proposed block spending a prior-block vault
-    /// or multi-input-P2QH co-input whose prevout is not locally known fails
-    /// closed (reported invalid) — safe and conservative for a dry run.
+    /// The node has not seen a proposed block, so the prevouts the rules need
+    /// from it come from its UTXO set (`gettxout`) instead of `getblock`. One
+    /// it does not have leaves the spend unverifiable, and the block invalid.
     fn validate_block(&self, block: &Block) -> Result<Option<String>, Self::ValidateBlockError> {
         // A block built on anything but this enforcer's tip (it lags the
         // node, or has no tip yet) cannot be judged: its prevouts may not be
@@ -440,13 +475,30 @@ impl CusfEnforcer for Validator {
             return Ok(Some(NOT_BEST_PREVBLK.to_owned()));
         };
         let params = self.rule_params();
-        match crate::validator::rules::validate_block_transactions(
+        let wanted = task::prevouts::wanted_external_prevouts(block, |outpoint| {
+            chain_p2qh.contains_key(outpoint)
+        });
+        // Called from the template server's async handler; this trait method
+        // is synchronous.
+        let extra_prevouts = if params.is_active(height) && !wanted.is_empty() {
+            tokio::task::block_in_place(|| {
+                tokio::runtime::Handle::current().block_on(task::prevouts::fetch_unspent_prevouts(
+                    &self.mainchain_client,
+                    block.block_hash(),
+                    &wanted,
+                ))
+            })?
+        } else {
+            HashMap::new()
+        };
+        match crate::validator::rules::validate_and_diff_block_transactions(
             block,
             height,
             params,
             &chain_p2qh,
+            &extra_prevouts,
         ) {
-            Ok(()) => Ok(None),
+            Ok(_) => Ok(None),
             Err(err) => Ok(Some(format!("{:#}", crate::errors::ErrorChain::new(&err)))),
         }
     }

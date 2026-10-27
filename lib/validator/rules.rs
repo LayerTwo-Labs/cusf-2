@@ -81,50 +81,6 @@ pub fn validate_transaction(
     })
 }
 
-/// Validate the BIP360+ rules for all non-coinbase transactions in a block
-/// (dry run: no UTXO diff).
-///
-/// `chain_p2qh_utxos` holds confirmed P2QH outputs from prior blocks. Outputs
-/// from earlier transactions in the same block are merged incrementally so
-/// intra-block and cross-block spends are both validated.
-///
-/// Incremental map updates use [`p2qh_utxo::apply_tx_to_validation_available`]
-/// rather than [`p2qh_utxo::apply_tx_to_available`]: validation must insert
-/// **all** same-block outputs into the working set for `Prevouts::All` sighash,
-/// while diff computation tracks P2QH-only creates/spends.
-pub fn validate_block_transactions(
-    block: &Block,
-    height: u32,
-    params: RuleParams,
-    chain_p2qh_utxos: &HashMap<OutPoint, TxOut>,
-) -> Result<(), RuleError> {
-    if !params.is_active(height) {
-        return Ok(());
-    }
-    let mut available_prevouts = chain_p2qh_utxos.clone();
-    let mut spent_p2qh_in_block = HashSet::new();
-    seed_coinbase_outputs(block, &mut available_prevouts);
-    for tx in block.txdata.iter().skip(1) {
-        validate_transaction(
-            tx,
-            height,
-            params,
-            &available_prevouts,
-            Some(chain_p2qh_utxos),
-            Some(&spent_p2qh_in_block),
-            ValidationMode::Consensus,
-        )?;
-        p2qh_utxo::apply_tx_to_validation_available(
-            tx,
-            &mut available_prevouts,
-            &mut HashMap::new(),
-            &mut HashMap::new(),
-            &mut spent_p2qh_in_block,
-        );
-    }
-    Ok(())
-}
-
 /// Validate the BIP360+ rules for a mempool transaction.
 ///
 /// No parent prevouts are available at mempool admission (the mempool crate's
@@ -148,22 +104,6 @@ pub fn validate_mempool_transaction(
         None,
         ValidationMode::Policy,
     )
-}
-
-fn seed_coinbase_outputs(block: &Block, available: &mut HashMap<OutPoint, TxOut>) {
-    let Some(coinbase) = block.txdata.first() else {
-        return;
-    };
-    let txid = coinbase.compute_txid();
-    for (vout, output) in coinbase.output.iter().enumerate() {
-        available.insert(
-            OutPoint {
-                txid,
-                vout: vout as u32,
-            },
-            output.clone(),
-        );
-    }
 }
 
 fn seed_coinbase_p2qh_diff(
@@ -209,10 +149,9 @@ pub fn validate_and_diff_block_transactions(
     let mut created = HashMap::new();
     let mut spent_p2qh_in_block = HashSet::new();
     seed_coinbase_p2qh_diff(block, &mut available_prevouts, &mut created);
-    // Prevouts resolved out-of-band from bitcoind (e.g. a multi-input P2QH
-    // spend's non-P2QH co-input from a prior block, or a Taproot-v1 vault
-    // input). Fill-only: the local chain/same-block view is authoritative, so
-    // never override an entry it already provides.
+    // Prevouts fetched from the node (see `task::prevouts`). Fill-only: the
+    // local chain/same-block view is authoritative, so never override an
+    // entry it already provides.
     for (outpoint, txout) in extra_prevouts {
         available_prevouts
             .entry(*outpoint)
@@ -257,34 +196,21 @@ mod tests {
         test_utils::test_block_header,
     };
 
-    fn p2qh_output_script() -> bitcoin::ScriptBuf {
-        // 0x52 OP_2, 0x20 push 32, then 32 zero bytes
-        let mut bytes = vec![0x52, 0x20];
-        bytes.extend_from_slice(&[0u8; 32]);
-        bitcoin::ScriptBuf::from_bytes(bytes)
-    }
-
-    #[test]
-    fn inactive_height_skips_validation() {
-        let tx = Transaction {
-            version: Version::TWO,
-            lock_time: bitcoin::locktime::absolute::LockTime::ZERO,
-            input: vec![],
-            output: vec![TxOut {
-                value: Amount::from_sat(1000),
-                script_pubkey: p2qh_output_script(),
-            }],
-        };
-        let result = validate_transaction(
-            &tx,
-            0,
-            RuleParams::active_from(1),
+    /// Validate `block` without prevouts from the node.
+    fn validate_block_transactions(
+        block: &Block,
+        height: u32,
+        params: RuleParams,
+        chain_p2qh_utxos: &HashMap<OutPoint, TxOut>,
+    ) -> Result<(), RuleError> {
+        validate_and_diff_block_transactions(
+            block,
+            height,
+            params,
+            chain_p2qh_utxos,
             &HashMap::new(),
-            None,
-            None,
-            ValidationMode::Consensus,
-        );
-        assert!(result.is_ok());
+        )
+        .map(|_| ())
     }
 
     fn tx_spending(input: Vec<TxIn>) -> Transaction {

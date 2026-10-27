@@ -289,6 +289,14 @@ pub fn tests(
             crate::test_bip360_enforcement::test_bip360_enforcement,
         ),
         new_trial(
+            "bip360_vault_enforcement",
+            Network::Regtest,
+            bin_paths,
+            &file_registry,
+            &failure_collector,
+            crate::test_bip360_vault_enforcement::test_bip360_vault_enforcement,
+        ),
+        new_trial(
             "file_based_block_parser",
             Network::Regtest,
             bin_paths,

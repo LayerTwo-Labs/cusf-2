@@ -1560,6 +1560,35 @@ impl PostSetup {
 
         Ok(())
     }
+
+    /// A validator-only enforcer for this node (no wallet, mempool or template
+    /// server), not yet started.
+    pub fn validator_only_enforcer(
+        &self,
+        bin_paths: &BinPaths,
+        data_dir: PathBuf,
+        serve_grpc_port: u16,
+        serve_rpc_port: u16,
+    ) -> anyhow::Result<Enforcer> {
+        Ok(Enforcer {
+            path: bin_paths.bip360p_enforcer()?.clone(),
+            data_dir,
+            enable_mempool: false,
+            enable_wallet: false,
+            enable_block_template_server: false,
+            coinbase_recipient: None,
+            node_blocks_dir: None,
+            node_mempool_dat: None,
+            node_rpc_user: self.rpc_user.clone(),
+            node_rpc_pass: self.rpc_pass.clone(),
+            node_rpc_port: self.rpc_port,
+            serve_grpc_port,
+            serve_rpc_port,
+            wallet_electrum_rpc_port: 0,
+            wallet_electrum_http_port: 0,
+            wallet_seed_file: None,
+        })
+    }
 }
 
 pub struct PreSetup<B = BinPaths> {
