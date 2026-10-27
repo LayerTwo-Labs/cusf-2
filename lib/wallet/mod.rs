@@ -16,7 +16,9 @@ use bdk_electrum::{
 use bdk_esplora::esplora_client;
 use bdk_wallet::{
     self, KeychainKind,
+    descriptor::IntoWalletDescriptor as _,
     keys::{DerivableKey as _, ExtendedKey, bip39::Mnemonic},
+    signer::SignersContainer,
 };
 use bitcoin::{
     Amount, BlockHash, Network, Transaction, Txid, hashes::Hash as _, script::PushBytesBuf,
@@ -31,6 +33,7 @@ use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 use tracing::instrument;
 use uuid::Uuid;
+use zeroize::Zeroizing;
 
 use crate::{
     block_producer::BlockProducer,
@@ -59,7 +62,26 @@ mod util;
 
 pub(crate) type Persistence = thread_safe_connection::ThreadSafeConnection;
 type PersistenceError = <Persistence as bdk_wallet::AsyncWalletPersister>::Error;
-type BdkWallet = bdk_wallet::PersistedWallet<Persistence>;
+
+struct BdkWallet {
+    wallet: bdk_wallet::PersistedWallet<Persistence>,
+    external_signers: SignersContainer,
+    internal_signers: SignersContainer,
+}
+
+impl std::ops::Deref for BdkWallet {
+    type Target = bdk_wallet::PersistedWallet<Persistence>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.wallet
+    }
+}
+
+impl std::ops::DerefMut for BdkWallet {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.wallet
+    }
+}
 
 type ElectrumClient = BdkElectrumClient<bdk_electrum::electrum_client::Client>;
 type EsploraClient = bdk_esplora::esplora_client::AsyncClient;
@@ -389,16 +411,17 @@ impl WalletInner {
         mnemonic: &Mnemonic,
         network: bdk_wallet::bitcoin::Network,
         coin_type: u32,
-    ) -> Result<(String, String), error::InitWalletFromMnemonic> {
+    ) -> Result<(Zeroizing<String>, Zeroizing<String>), error::InitWalletFromMnemonic> {
         let extended_key: ExtendedKey = mnemonic.clone().into_extended_key()?;
 
         let xpriv = extended_key
             .into_xprv(network.into())
             .ok_or(error::InitWalletFromMnemonic::DeriveXpriv)?;
 
+        // The descriptors embed the xpriv, so they are wiped on drop.
         Ok((
-            format!("wpkh({xpriv}/84'/{coin_type}'/0'/0/*)"),
-            format!("wpkh({xpriv}/84'/{coin_type}'/0'/1/*)"),
+            Zeroizing::new(format!("wpkh({xpriv}/84'/{coin_type}'/0'/0/*)")),
+            Zeroizing::new(format!("wpkh({xpriv}/84'/{coin_type}'/0'/1/*)")),
         ))
     }
 
@@ -409,11 +432,13 @@ impl WalletInner {
         internal_desc: &str,
         network: bdk_wallet::bitcoin::Network,
         wallet_database: &mut Persistence,
-    ) -> Result<Option<BdkWallet>, bdk_wallet::LoadWithPersistError<PersistenceError>> {
+    ) -> Result<
+        Option<bdk_wallet::PersistedWallet<Persistence>>,
+        bdk_wallet::LoadWithPersistError<PersistenceError>,
+    > {
         bdk_wallet::Wallet::load()
             .descriptor(KeychainKind::External, Some(external_desc.to_owned()))
             .descriptor(KeychainKind::Internal, Some(internal_desc.to_owned()))
-            .extract_keys()
             .check_network(network)
             .load_wallet_async(wallet_database)
             .await
@@ -431,25 +456,54 @@ impl WalletInner {
         let loaded =
             Self::load_bdk_wallet(&external_desc, &internal_desc, network, wallet_database).await;
 
-        let bitcoin_wallet = match loaded {
+        let (bitcoin_wallet, external_desc, internal_desc) = match loaded {
             Ok(Some(wallet)) => {
                 tracing::info!("Loaded existing BDK wallet");
-                wallet
+                (wallet, external_desc, internal_desc)
             }
 
             Ok(None) => {
                 tracing::info!(%coin_type, "Creating new BDK wallet");
 
-                bdk_wallet::Wallet::create(external_desc, internal_desc)
-                    .network(network)
-                    .create_wallet_async(wallet_database)
-                    .await?
+                let wallet = bdk_wallet::Wallet::create(
+                    external_desc.as_str().to_owned(),
+                    internal_desc.as_str().to_owned(),
+                )
+                .network(network)
+                .create_wallet_async(wallet_database)
+                .await?;
+                (wallet, external_desc, internal_desc)
             }
 
             Err(err) => return Err(err.into()),
         };
 
-        Ok(bitcoin_wallet)
+        // The wallet holds public descriptors only. Signing keys come from
+        // the descriptors it was opened with.
+        let secp = bitcoin::secp256k1::Secp256k1::new();
+        let (_, external_keymap) = external_desc
+            .as_str()
+            .into_wallet_descriptor(&secp, network.into())?;
+        let (_, internal_keymap) = internal_desc
+            .as_str()
+            .into_wallet_descriptor(&secp, network.into())?;
+
+        let external_signers = SignersContainer::build(
+            external_keymap,
+            bitcoin_wallet.public_descriptor(KeychainKind::External),
+            bitcoin_wallet.secp_ctx(),
+        );
+        let internal_signers = SignersContainer::build(
+            internal_keymap,
+            bitcoin_wallet.public_descriptor(KeychainKind::Internal),
+            bitcoin_wallet.secp_ctx(),
+        );
+
+        Ok(BdkWallet {
+            wallet: bitcoin_wallet,
+            external_signers,
+            internal_signers,
+        })
     }
 
     async fn new(
@@ -1183,14 +1237,21 @@ impl Wallet {
     ) -> Result<bdk_wallet::bitcoin::Transaction, error::WalletSignTransaction> {
         let mut timestamp = Instant::now();
 
-        if !self
-            .inner
-            .read_wallet()
-            .await
-            .map_err(error::WalletSignTransaction::NotUnlocked)?
-            .sign(&mut psbt, bdk_wallet::SignOptions::default())
-            .map_err(error::WalletSignTransaction::SignerError)?
-        {
+        let signed = {
+            let wallet = self
+                .inner
+                .read_wallet()
+                .await
+                .map_err(error::WalletSignTransaction::NotUnlocked)?;
+            wallet
+                .sign_with_signers(
+                    &mut psbt,
+                    &[&wallet.external_signers, &wallet.internal_signers],
+                    bdk_wallet::SignOptions::default(),
+                )
+                .map_err(error::WalletSignTransaction::SignerError)?
+        };
+        if !signed {
             return Err(error::WalletSignTransaction::UnableToSign);
         }
 
@@ -1328,8 +1389,10 @@ mod tests {
     }
 
     fn descriptors(network: Network) -> (String, String) {
-        WalletInner::bip84_descriptors(&test_mnemonic(), network, slip44_coin_type(network))
-            .unwrap()
+        let (external, internal) =
+            WalletInner::bip84_descriptors(&test_mnemonic(), network, slip44_coin_type(network))
+                .unwrap();
+        (external.as_str().to_owned(), internal.as_str().to_owned())
     }
 
     #[test]
@@ -1433,7 +1496,7 @@ mod tests {
         let mut database = empty_database(&dir).await;
         let (external, internal) =
             WalletInner::bip84_descriptors(&test_mnemonic(), Network::Bitcoin, 7).unwrap();
-        bdk_wallet::Wallet::create(external, internal)
+        bdk_wallet::Wallet::create(external.as_str().to_owned(), internal.as_str().to_owned())
             .network(Network::Bitcoin)
             .create_wallet_async(&mut database)
             .await
@@ -1441,7 +1504,8 @@ mod tests {
 
         let err = open_wallet(&mut database, Network::Bitcoin)
             .await
-            .expect_err("a foreign descriptor must not load");
+            .err()
+            .expect("a foreign descriptor must not load");
 
         assert!(
             matches!(err, error::InitWalletFromMnemonic::DataMismatch(_)),

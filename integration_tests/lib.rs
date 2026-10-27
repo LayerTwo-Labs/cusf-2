@@ -21,5 +21,6 @@ mod test_wallet_encrypted_restart;
 mod test_wallet_large_gap_sync;
 mod test_wallet_less_block_template;
 mod test_wallet_reorg_multi_block;
+mod test_wallet_sync_endpoint;
 mod test_zmq_sequence_gap;
 pub mod util;

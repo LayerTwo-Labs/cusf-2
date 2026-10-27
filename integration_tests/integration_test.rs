@@ -433,6 +433,13 @@ pub fn tests(
             &failure_collector,
             crate::test_wallet_reorg_multi_block::test_wallet_reorg_multi_block,
         ),
+        new_bespoke_trial(
+            crate::test_wallet_sync_endpoint::TEST_NAME,
+            bin_paths,
+            &file_registry,
+            &failure_collector,
+            crate::test_wallet_sync_endpoint::test_wallet_sync_endpoint,
+        ),
     ]);
     // Both sync tasks consume the same sequence stream and both die on a gap
     // in it, so both need to recover: `Mempool` drives the mempool sync task,
