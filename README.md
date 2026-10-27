@@ -1,311 +1,327 @@
-# bip360p_enforcer
+# bip360p_enforcer — a BIP360+ soft-fork enforcer (P2QH + tapscript opcodes)
 
-A template for building a **CUSF** ("Core Untouched Soft Fork") enforcer: a
-daemon that runs beside an unmodified Bitcoin Core or eCash node and enforces
-additional consensus rules on its behalf.
+A CUSF ("Core Untouched Soft Fork") enforcer: a sidecar daemon that watches an
+unmodified Bitcoin Core or eCash node and enforces the BIP360+ ruleset
+out-of-band. The `+` is for the tapscript opcodes it enforces beside BIP360.
+P2QH and those opcodes look anyone-can-spend to a stock node, so the enforcer
+adds the missing consensus rules: it validates every relevant spend, calls
+`invalidateblock` on any block containing an invalid one, and keeps invalid
+spends out of the block templates it serves to miners. No patched Bitcoin Core
+is required.
 
-The template ships the complete enforcer machinery with an empty rule set, so as
-built it accepts every block and every transaction. You add your rules at a
-handful of marked points, and the result is a deployable enforcer for your soft
-fork.
+The enforced ruleset:
 
-## How an enforcer works
+- BIP 360 SegWit v2 outputs and their post-quantum signature spends (four
+  schemes, below). BIP 360 calls these outputs P2MR (Pay-to-Merkle-Root); this
+  enforcer names them P2QH throughout.
+- BIP360+ opcodes given fail-closed meaning inside standard Taproot v1
+  script-path leaves (they are `OP_SUCCESSx` to stock Core): OP_CAT (BIP347),
+  OP_CHECKTEMPLATEVERIFY (BIP119), and OP_VAULT / OP_VAULT_RECOVER (BIP345) —
+  the last with full Schnorr trigger authorization and BIP112/65 timelocks, so
+  private-key ownership is the sole withdrawal authority. Enforcement is
+  Tapscript-only; a non-32-byte CTV argument is a NOP in consensus and rejected
+  by policy, as BIP119 specifies. Stock Core executes none of such a leaf, so
+  the enforcer runs all of it under BIP342: every opcode, the validation-weight
+  budget (`OP_VAULT` costs 60, as BIP345 sets). It is stricter in five places:
+  numeric arguments must be minimally encoded, a non-empty signature against a
+  non-32-byte key fails, the spend may not carry an annex, each OP_VAULT input's
+  revault amount may not exceed its value (BIP345 sums them signed across
+  inputs), and `OP_VAULT` also pays one unit of budget per byte of the
+  leaf-update script it rebuilds and hashes. A leaf that also holds another
+  `OP_SUCCESSx` is left to Core, and only a spend of a P2TR output (a 32-byte
+  witness v1 program) is enforced.
 
-The node stays stock. The enforcer does four things around it:
+  The opcodes take these `OP_SUCCESSx` bytes, not the ones their BIPs assign:
 
-- **Follows the chain.** It reads headers over REST, or JSON-RPC when REST is
-  off, blocks over JSON-RPC or straight from `blk*.dat`, and new tips over ZMQ
-  `sequence`. Every block runs through your rules as it connects. A block that
-  breaks them is `invalidateblock`ed on the node, which then follows the best
-  valid chain.
-- **Filters the mempool.** It keeps its own mempool, admitting only transactions
-  your rules accept. A rejected transaction is deprioritised on the node with
-  `prioritisetransaction` and a fee delta of −21 million BTC, so the node's own
-  templates never pick it up.
-- **Serves block templates.** Miners call its `getblocktemplate` server, which
-  builds templates from the filtered mempool. Blocks mined that way follow your
-  rules.
-- **Survives reorgs.** State your rules derive from blocks is recorded per block
-  and undone when the block disconnects.
+  | Opcode                 | Enforced byte | BIP byte        |
+  | ---------------------- | ------------- | --------------- |
+  | OP_CAT                 | `0xfe`        | `0x7e` (BIP347) |
+  | OP_CHECKTEMPLATEVERIFY | `0xfd`        | `0xb3` (BIP119) |
+  | OP_VAULT               | `0xfc`        | `0xbb` (BIP345) |
+  | OP_VAULT_RECOVER       | `0xfb`        | `0xbc` (BIP345) |
 
-A miner that mines from the node directly can still produce blocks your rules
-reject. The enforcer invalidates those on every node that runs it.
+  A script built with the BIPs' bytes is not enforced: `0x7e`, `0xbb` and `0xbc`
+  are other `OP_SUCCESSx` bytes, which leave the leaf anyone-can-spend, and
+  `0xb3` is a no-op.
 
-Optional parts switch on with flags:
+Stock Core never relays a P2QH spend or a spend of one of these leaves, so the
+enforcer's own block template is the road to a block. The wallet builds and
+queues its own spends with `SpendP2qh`, the vault RPCs and, for OP_CAT and
+OP_CHECKTEMPLATEVERIFY, the generic tapscript RPCs:
 
-| Flag                             | Adds                                                                                   |
-| -------------------------------- | -------------------------------------------------------------------------------------- |
-| `--enable-mempool`               | the filtered mempool                                                                   |
-| `--enable-block-template-server` | `getblocktemplate` on `--serve-rpc-addr` (default `127.0.0.1:8122`); needs the mempool |
-| `--enable-wallet`                | a BDK wallet with an encrypted seed, synced over Esplora or Electrum                   |
+- `NewTapscriptKey` derives a Schnorr key from the seed.
+- `CreateTapscriptAddress` commits caller-supplied leaf scripts to a Taproot
+  tree and returns its address. It refuses a leaf with an `OP_SUCCESSx` other
+  than these four, or an upgradable `OP_NOP`, since coins paid to it would be
+  anyone's.
+- `ListTapscriptOutputs` shows the coins paid to a tree.
+- `SpendTapscript` reveals one leaf with a caller-supplied witness (literal
+  items, or placeholders the wallet signs).
+- `ValidatorService/GetCtvTemplateHash` gives the hash a CTV leaf commits to,
+  for the exact spend `SpendTapscript` will later make.
 
-The gRPC API on `--serve-grpc-addr` (default `127.0.0.1:50051`) serves
-`ValidatorService`, `WalletService`, `MiningService` and `CryptoService` from
-[`proto/cusf/`](./proto/cusf), plus health and reflection.
+Leaf scripts are not derivable from the seed: keep the wallet directory, or
+supply the same leaves again after a restore. A restored wallet has also handed
+out no tapscript key yet: call `NewTapscriptKey` until it returns the indices
+the leaves use (the keys are the same, index for index) before `SpendTapscript`
+signs with them. Signing re-derives every key from the seed, so spending needs
+an unlocked wallet; the wallet's databases hold no key material.
 
-## Running on eCash
-
-### Get a node
-
-The enforcer supports the eCash node `ecash-v1.0.0-core31.1` from
-[releases.ecash.com](https://releases.ecash.com). The setup recipe downloads a
-release, verifies its build provenance and installs it under
-`.integration-deps/bitcoin-ecash-<channel>/`:
-
-```bash
-just setup-ecash            # eCash mainnet
-```
-
-### Start the node
-
-```bash
-bitcoind -server -rest -txindex \
-  -zmqpubsequence=tcp://127.0.0.1:29000 \
-  -rpcuser=user -rpcpassword=password
-```
-
-- The node must not be pruned. The enforcer checks at startup.
-- `-txindex` is needed only with `--enable-wallet`.
-- Without `-rest` the enforcer falls back to JSON-RPC for headers, which is
-  slower.
-- The enforcer finds the ZMQ endpoint through `getzmqnotifications`, or from
-  `--node-zmq-addr-sequence`.
-
-### Start the enforcer
-
-```bash
-bip360p_enforcer \
-  --node-rpc-addr=127.0.0.1:8332 \
-  --node-rpc-user=user --node-rpc-pass=password \
-  --enable-mempool --enable-block-template-server \
-  --coinbase-recipient=<address>
-```
-
-`--node-rpc-addr` defaults to the regtest port, so set it on every other chain.
-
-The enforcer works out which fork the node runs:
-
-- **eCash** is detected from the node's user agent, which starts with `/eCash`,
-  and **Bitcoin Core** from one that starts with `/Satoshi:`.
-- Any other user agent is refused on mainnet unless `--fork` names the fork; on
-  test chains the enforcer assumes Bitcoin's parameters.
-- A `--fork` that contradicts the node's user agent is refused at startup.
-
-Data lives under `<data-dir>/<fork>/<chain>`, for example `ecash/mainnet`, with
-logs in its `logs` directory.
-
-### What the enforcer takes from the fork
-
-Each fork's parameters live in `NetworkParams::new` in
-[`lib/types.rs`](./lib/types.rs):
-
-| Fork    | `--fork`  | Mainnet activation height | Mainnet magic | Replay nLockTime |
-| ------- | --------- | ------------------------- | ------------- | ---------------- |
-| Bitcoin | `bitcoin` | 0                         | stock         | none             |
-| eCash   | `ecash`   | 973,728                   | `eca5dcb7`    | 499,999,998      |
-
-- **Activation height.** Blocks below it are recorded but not run through your
-  rules. Test chains activate at 0. If your soft fork activates later than the
-  fork itself, change the height there.
-- **Magic.** eCash test chains use `eca5 b1 <chain byte>`: chain byte `14`
-  testnet, `24` testnet4, `34` regtest. eCash signets hash an `ecash` tag ahead
-  of the challenge.
-
-### Replay protection
-
-eCash nodes treat a transaction whose nLockTime is the fork's replay value as
-final. Bitcoin treats the same value as a lock until a block height thousands of
-years away, so it never relays or mines that transaction. Bitcoin ignores
-nLockTime when every input's nSequence is `0xffffffff`, so at least one input
-must be non-final for the protection to hold.
-
-eCash also changes `OP_CHECKLOCKTIMEVERIFY`: it fails, whatever its argument, in
-a transaction carrying the replay value. That value is larger than any real
-block height, so it would otherwise satisfy every height lock. A spend of a
-CLTV-locked output therefore cannot carry replay protection through nLockTime.
-
-What this means for your enforcer:
-
-- **Transactions it builds** take `NetworkParams::spend_lock_time()` as
-  nLockTime and `types::input_sequence()` as each input's nSequence. The
-  wallet's sends already do, in `Wallet::apply_replay_protection`.
-- **Script your rules execute** must fail `OP_CHECKLOCKTIMEVERIFY` when
-  `NetworkParams::cltv_rejects_lock_time()` holds. This matters most for script
-  the node itself never runs, where the enforcer is the only check.
-
-On Bitcoin all three helpers are no-ops.
-
-### The `getblocktemplate` rule
-
-eCash nodes refuse template requests that do not acknowledge the rule
-`bip300301`, unless started with `-deprecatedrpc=getblocktemplate`. They also
-mark their templates `!bip300301`, which tells mining software that does not
-know the rule to refuse them.
-
-The enforcer acknowledges the rule in its own requests and strips `!bip300301`
-from the templates it serves, so stock mining software accepts them. Bitcoin
-Core ignores rules it does not know. The string is
-`rpc_client::ECASH_TEMPLATE_RULE`.
-
-## Building your enforcer
-
-### 1. Rename
-
-This step is optional. The recipe renames the crates, binary, environment
-variables, Docker image and CI artifacts. It leaves the `cusf_enforcer_mempool`
-dependency, its `cusf_enforcer` module and the `CusfEnforcer` trait alone.
+A spend built elsewhere is handed to a template-serving enforcer with
+`cusf.mainchain.v1.MiningService/SubmitTapscriptSpend`, which validates it as
+block-connect will and queues it. The wallet's spends take the same path. The
+queue's limits, fees, eviction and behaviour across reorgs are in
+[docs/MEMPOOL_RELAY_POLICY.md](./docs/MEMPOOL_RELAY_POLICY.md).
 
 ```bash
-new=my_enforcer
-dash="${new//_/-}"
-upper="$(printf '%s' "$new" | tr '[:lower:]' '[:upper:]')"
-git grep -lz -E 'cusf_enforcer|cusf-enforcer|CUSF_ENFORCER' -- . ':!Cargo.lock' ':!lib/proto/generated' |
-  xargs -0 perl -pi -e "
-    s/(?<![\w-])cusf_enforcer(?=_lib|_integration_tests)/$new/g;
-    s/code\(cusf_enforcer::/code($new::/g;
-    s/(?<![\w-])cusf_enforcer(?![\w-]|::)/$new/g;
-    s/CUSF_ENFORCER/$upper/g;
-    s/cusf-enforcer(?!-mempool)/$dash/g;
-  "
-cargo update --workspace
-just fmt
-just verify
+grpcurl -plaintext -d '{"raw_transaction":{"hex":"<signed tx hex>"}}' \
+    localhost:50051 cusf.mainchain.v1.MiningService/SubmitTapscriptSpend
 ```
 
-Change the GitHub organisation in the Docker image name in
-[`.github/workflows/build_docker.yaml`](./.github/workflows/build_docker.yaml)
-by hand.
+Four post-quantum spend schemes are validated inside P2QH tapscript leaves, two
+lattice-based and two hash-based:
 
-### 2. Write your rules
+| Scheme                                 | Pubkey | Signature | Family     | NIST category |
+| -------------------------------------- | ------ | --------- | ---------- | ------------- |
+| ML-DSA-44 (Dilithium 2, FIPS 204)      | 1312 B | 2420 B    | lattice    | 2             |
+| ML-DSA-65 (Dilithium 3, FIPS 204)      | 1952 B | 3309 B    | lattice    | 3             |
+| SLH-DSA-SHA2-128s (SPHINCS+, FIPS 205) | 32 B   | 7856 B    | hash-based | 1             |
+| SLH-DSA-SHA2-192s (SPHINCS+, FIPS 205) | 48 B   | 16224 B   | hash-based | 3             |
 
-Put them in your own module tree under `lib/validator/`. Rules written as
-functions of the block or transaction, the height, `NetworkParams` and your own
-state are easy to call from every hook below.
+Validation lives in `lib/validator/pqc/`, and the wallet's spend construction in
+`lib/validator/pqc/signer.rs`. See [docs/CUSF-BIP360.md](./docs/CUSF-BIP360.md)
+for the activation height, the signature-length "overload" model, and the module
+layout, and [docs/MEMPOOL_RELAY_POLICY.md](./docs/MEMPOOL_RELAY_POLICY.md) for
+how these spends reach a block.
 
-### 3. Wire the hook points
+# Requirements
 
-Each hook is marked with a `Fork point` comment.
+1. Bitcoin Core (v30+) or an eCash node, with the ZMQ `pubsequence` notifier
+   enabled. The REST interface (`-rest`) speeds up header sync; without it the
+   enforcer falls back to JSON-RPC. `-txindex` is required when running with a
+   wallet.
 
-| Hook                                                   | File                                                       | Runs                                      | To reject                                  |
-| ------------------------------------------------------ | ---------------------------------------------------------- | ----------------------------------------- | ------------------------------------------ |
-| `BlockHandler::connect_block_pass_through`             | [`lib/validator/task/mod.rs`](./lib/validator/task/mod.rs) | every block, during initial sync and live | return a non-fatal `error::ConnectBlock`   |
-| `BlockHandler::validate_tx`                            | [`lib/validator/task/mod.rs`](./lib/validator/task/mod.rs) | every transaction offered to the mempool  | return `Ok(false)`                         |
-| `CusfEnforcer::validate_block`                         | [`lib/validator/enforcer.rs`](./lib/validator/enforcer.rs) | `getblocktemplate` proposals, read-only   | return `Ok(Some(reason))`                  |
-| `CusfBlockProducer::{initial,finalize}_block_template` | [`lib/block_producer/mod.rs`](./lib/block_producer/mod.rs) | building each served template             | not a check: injects your own transactions |
+   The node must not be pruned. The enforcer checks this at startup and refuses
+   to run against a node with pruning enabled.
 
-- **Gate on activation.** Skip your rules while
-  `height < self.params.activation_height`.
-- **Call your rules from `validate_block` too.** As shipped it runs nothing, so
-  a proposal would pass even when connecting the same block would fail. Validate
-  against height `tip_height + 1`, and fail closed on anything it cannot resolve
-  locally.
-- **Inject transactions** the node will not relay by reserving their weight in
-  `initial_block_template` through `template.suffix_txs`, then appending them in
-  `finalize_block_template`.
+1. Rust, at the version pinned in [`rust-toolchain.toml`](./rust-toolchain.toml)
+   (rustup installs it on first build), plus a nightly toolchain for `rustfmt`.
 
-### 4. Tell rejections apart from failures
+## Supported Bitcoin Core versions
 
-`error::ConnectBlock` in
-[`lib/validator/task/error.rs`](./lib/validator/task/error.rs) marks every
-variant with `#[fatal(...)]`:
+The enforcer supports running against the 3 latest major versions of Bitcoin
+Core. `getnetworkinfo` is queried at startup and refuses to run against an
+unsupported Bitcoin Core version. The supported set lives in
+[`lib/version.rs`](./lib/version.rs); see `--help` for the override flags.
 
-- `#[fatal(false)]` means the block is invalid. The enforcer has the node
-  `invalidateblock` it.
-- `#[fatal(true)]` means the enforcer could not decide, for example on a
-  database or I/O error. Sync stops, and the block is never invalidated.
+# Getting started
 
-```rust
-#[error("transaction `{txid}` breaks my rule")]
-#[fatal(false)]
-MyRuleViolated { txid: bitcoin::Txid },
-```
-
-Never mark a failure to fetch or read data as non-fatal. The node has already
-accepted the block, so the enforcer would invalidate a block its peers accept.
-
-### 5. Keep state reorg-safe
-
-- Add your tables to `Dbs` in
-  [`lib/validator/dbs/mod.rs`](./lib/validator/dbs/mod.rs), and raise `NUM_DBS`
-  to match.
-- Record every change a block makes as fields of `diff::Block` in
-  [`lib/validator/dbs/diff.rs`](./lib/validator/dbs/diff.rs). `apply` writes
-  them on connect and `undo` reverses them on disconnect.
-- Raise `DB_VERSION` whenever tables or encodings change. A datadir from another
-  version refuses to open and has to be resynced, since all state is derived
-  from the chain.
-
-### 6. Get the outputs transactions spend
-
-The hooks see the block or transaction and your own state. They do not see the
-outputs being spent. If your rules need input amounts or scripts, either index
-those outputs yourself as reorg-safe state, or fetch them from the node before
-connecting the block. `getblock <hash> 3` returns every input's prevout without
-`-txindex`. A failed fetch is fatal, as in step 4.
-
-### 7. Add integration trials
-
-Trials drive real `bitcoind`, `electrs` and enforcer processes.
-
-1. Write
-   `pub async fn test_my_rule(post_setup: PostSetup) -> anyhow::Result<()>` in
-   `integration_tests/test_my_rule.rs`, and declare the module in
-   `integration_tests/lib.rs`.
-2. Register it in `tests()` in
-   [`integration_tests/integration_test.rs`](./integration_tests/integration_test.rs).
-3. Add its name to the `it-all` list in the [`Justfile`](./Justfile).
-
-The hidden `--activation-height` flag overrides the activation height, so a
-trial can mine below and above it on a fresh chain.
-
-Run every trial against both nodes before shipping:
+Building/running:
 
 ```bash
-just setup-core
-just it-all
+# Compiles the project
+$ cargo build
 
-just setup-ecash
-export ELECTRS=/path/to/electrs
-BIP360P_ENFORCER_INTEGRATION_TEST_ENV=integrationtests.ecash-mainnet.env just it-all
+# See available options
+$ cargo run -- --help
+
+# Starts the Connect RPC server at localhost:50051
+# Adjust these parameters to match your local node
+$ cargo run -- \
+  --node-rpc-addr=localhost:38332 \
+  --node-rpc-user=user \
+  --node-rpc-pass=password \
+  --node-zmq-addr-sequence=tcp://0.0.0.0:29000
 ```
 
-## Several soft forks on one node
+# Interacting with the enforcer
 
-Run one enforcer per soft fork against the same node. Each one invalidates
-blocks that break its own rules.
+The enforcer exposes multiple [Connect](https://connectrpc.com/) (gRPC)
+services. These can be interacted with using either plain `curl` or a
+Connect/gRPC client of your choice, for example
+[`buf curl`](https://buf.build/docs/installation/) or
+[`grpcurl`](https://github.com/fullstorydev/grpcurl).
 
-A template server filters only by its own enforcer's rules. Miners mining from
-one fork's server can include transactions that another fork rejects, and that
-fork's enforcer will then invalidate the block. To mine safely under several
-soft forks, run all their rule sets in one enforcer.
-
-## Build and test
+Some examples of interacting with the enforcer using `curl`, assuming you expose
+the server at the default address `localhost:50051`:
 
 ```bash
-just build          # debug build
-just verify         # fmt check, unit tests, clippy, integration-harness build
-just test           # fmt check, clippy, all unit tests through cargo-nextest
-just setup-core     # download stock Bitcoin Core; write integrationtests.env
-just setup-ecash    # download the eCash node; write integrationtests.ecash-mainnet.env
-just it-all         # every integration trial
-just it <trial>     # one integration trial by name
-just generate       # regenerate lib/proto/generated/ from proto/
+# Define an alias for ease of use
+$ alias enforcer_curl='curl -X POST -H "Content-Type: application/json"'
+
+# List all the available RPCs
+$ buf curl --list-methods http://localhost:50051
+cusf.mainchain.v1.MiningService/GenerateToAddress
+cusf.mainchain.v1.MiningService/SubmitTapscriptSpend
+cusf.mainchain.v1.ValidatorService/GetBlockHeaderInfo
+cusf.mainchain.v1.ValidatorService/GetChainInfo
+cusf.mainchain.v1.ValidatorService/GetChainTip
+cusf.mainchain.v1.ValidatorService/GetCtvTemplateHash
+cusf.mainchain.v1.WalletService/CreateNewAddress
+cusf.mainchain.v1.WalletService/CreateP2qhAddress
+... list continues
+
+# Fetching data with a RPC that takes no input data
+$ enforcer_curl http://localhost:50051/cusf.mainchain.v1.ValidatorService/GetChainInfo
+{
+  "network": "NETWORK_SIGNET"
+}
+
+# Fetching data with a RPC that takes input data
+$ request='{"block_hash": {"hex": "000002a78fc54150bb2d4cdb0fb19bcf744f2877faf90a172972fca5daf5fe92"}}'
+$ enforcer_curl -d "$request" http://localhost:50051/cusf.mainchain.v1.ValidatorService/GetBlockHeaderInfo
+{
+  "headerInfo": {
+    "blockHash": {
+      "hex": "000002a78fc54150bb2d4cdb0fb19bcf744f2877faf90a172972fca5daf5fe92"
+    },
+    "prevBlockHash": {
+      "hex": "000002501d569e62a56ea175896d4348dd9cfef1d700e5b06250486df07c9225"
+    },
+    "height": 34998,
+    "work": {
+      "hex": "14d4490000000000000000000000000000000000000000000000000000000000"
+    }
+  }
+}
 ```
 
-The tools: a Rust toolchain plus nightly `rustfmt`, `cargo-nextest` for
-`just test`, `buf` for `just generate`, and an `electrs` binary for the wallet
-trials, set through `ELECTRS` or `integrationtests.env`. See
-[`integration_tests/README.md`](./integration_tests/README.md).
+# eCash
 
-## Requirements
+The enforcer detects an eCash node or Bitcoin Core from its user agent and takes
+that fork's parameters: magics, activation height and replay-protection lock
+time. Any other user agent is refused on mainnet unless `--fork` names the fork,
+and a `--fork` that contradicts the user agent is refused. Data and logs live
+under `<data-dir>/<fork>/<chain>`.
 
-- **Node:** Bitcoin Core 29, 30 or 31, or eCash `ecash-v1.0.0-core31.1`, which
-  reports Core 31. The supported set lives in
-  [`lib/version.rs`](./lib/version.rs), and `--help` documents the override
-  flags.
-- **ZMQ:** the `pubsequence` notifier enabled.
-- **REST:** `-rest` on, or the slower JSON-RPC fallback accepted.
-- **Indexes:** `-txindex` when running with `--enable-wallet`.
-- **Pruning:** none. The enforcer syncs full blocks from genesis.
-- **Wallet sync:** an Esplora or Electrum server for the same chain, on any
-  chain other than regtest.
+On eCash every transaction the wallet builds carries the fork's
+replay-protection lock time with a non-final input, so it never confirms on
+Bitcoin, and `OP_CHECKLOCKTIMEVERIFY` never accepts that lock time, as on
+eCash's own nodes. `SpendTapscript` uses it unless the request sets `lock_time`,
+and an `OP_CHECKTEMPLATEVERIFY` leaf commits to whichever lock time its spend
+carries. Template requests acknowledge the `getblocktemplate` rule eCash nodes
+require, and the templates the enforcer serves do not mark that rule as
+required.
+
+`just setup-ecash` downloads the latest signed eCash release and writes an
+integration env file for it.
+
+# Regtest
+
+The enforcer follows the node's network. A wallet-enabled enforcer also needs an
+Electrum or Esplora server for that network; on regtest, run one locally. There
+are multiple implementations of Electrum servers, an easy-to-use one is
+[`mempool/electrs`](https://github.com/mempool/electrs).
+
+For complete instructions on how to do this, consult the
+[official docs](https://github.com/mempool/electrs).
+
+A quickstart (that might not work, in case you're missing some dependencies):
+
+```bash
+$ git clone https://github.com/mempool/electrs
+
+$ cd electrs
+
+$ cargo run --bin electrs --release -- \
+    --network regtest \
+    --cookie=user:password \
+    --jsonrpc-import
+```
+
+# Logging
+
+The application uses the `tracing` crate for logging. Logging is configured
+through setting the `--log-level` argument. Some examples:
+
+```bash
+# Prints ALL debug logs
+$ cargo run ... --log-level DEBUG
+```
+
+Logs can also be configured via env vars, which take precedence over CLI args.
+
+```bash
+# Prints logs at the "info" level and above, plus our logs the "debug" level and above
+$ RUST_LOG=info,bip360p_enforcer_lib=debug cargo run ...
+```
+
+# Working with the proto files
+
+The proto definitions are vendored under [`proto/`](./proto/), and the generated
+Rust code is checked in under [`lib/proto/generated/`](./lib/proto/generated/).
+Generation is performed by the remote
+[`buf.build/anthropics/buffa`](https://buf.build/anthropics/buffa) (message
+types) and [`buf.build/connectrpc/rust`](https://buf.build/connectrpc/rust)
+(Connect RPC service stubs) plugins, pinned in [`buf.gen.yaml`](./buf.gen.yaml)
+to the versions matching the `buffa` and `connectrpc` crates in `Cargo.toml`.
+
+To regenerate after editing protos:
+
+```bash
+$ just generate
+```
+
+# Code formatting
+
+Rust code is formatted with nightly
+[rustfmt](https://github.com/rust-lang/rustfmt): `rustfmt.toml` uses
+nightly-only options (`group_imports`, `imports_granularity`), so stable
+`cargo fmt` does not give a clean check.
+
+```bash
+$ just fmt          # cargo +nightly fmt, Prettier for Markdown/YAML, buf format for protos
+$ just fmt-check    # cargo +nightly fmt --check
+```
+
+`just fmt` runs Prettier through `bunx` or `npx`, and skips it, or `buf format`,
+with a note when the tool is not on `PATH`.
+
+# Linting Rust code
+
+Rust code is linted with Clippy.
+
+```bash
+$ just clippy                                        # format check + workspace clippy
+# or directly:
+$ cargo clippy --workspace --all-targets -- -D warnings
+```
+
+# Unit tests
+
+```bash
+$ just test-unit                                     # the library's unit tests
+$ just test-pqc                                      # P2QH / PQC validation tests only
+```
+
+# Integration tests
+
+Integration tests can be run using
+
+```bash
+$ just setup-core            # download stock Bitcoin Core, write integrationtests.env
+$ just setup-ecash           # download the eCash node, write its env file
+$ just it-all                # run the full trial suite against bitcoind
+$ just it <trial_name>       # run one trial
+```
+
+The trials read `integrationtests.env` (see `integration_tests/example.env`).
+Point `BIP360P_ENFORCER_INTEGRATION_TEST_ENV` at the eCash env file to run them
+against eCash.
+
+# Profiling
+
+```bash
+# Generate a flamegraph for Rust code. This does NOT
+# measure syscalls/IO wait
+# https://github.com/flamegraph-rs/flamegraph
+$ cargo install flamegraph
+$ cargo flamegraph --  --data-dir ./datadir \
+          --node-rpc-addr=localhost:38332 \
+          --node-rpc-user=user \
+          --node-rpc-pass=password \
+          --enable-mempool --exit-after-sync 100000
+
+# macOS only
+$ just trace-macos
+```
