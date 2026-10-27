@@ -1,0 +1,21 @@
+# `cargo deny check advisories` (CI job `check-advisories`). An advisory is
+# ignored only when no compatible release of the dependency that brings the
+# crate in has moved off it; update the lockfile before adding one here.
+[advisories]
+ignore = [
+    # bincode 1 is unmaintained; the LMDB tables encode with it (sneed, heed).
+    { id = "RUSTSEC-2025-0141", reason = "no maintained bincode 1; storage encoding" },
+    # Build-time proc-macro helper.
+    { id = "RUSTSEC-2026-0173", reason = "proc-macro-error2 is build-time only, via libcrux's hax macros" },
+    # zstd 0.13 / zstd-safe 7 via connectrpc 0.9 request compression.
+    { id = "RUSTSEC-2026-0391", reason = "zstd 0.13 via connectrpc 0.9; fixed only in 0.14" },
+    { id = "RUSTSEC-2026-0398", reason = "zstd-safe 7 via connectrpc 0.9; fixed only in 8" },
+    { id = "RUSTSEC-2026-0403", reason = "zstd-safe 7 via connectrpc 0.9; fixed only in 8" },
+    # SQLite before 3.54 can return uninitialized memory when a database is
+    # opened beside a `-wal` file of another page size. It takes write access
+    # to the wallet directory, which also holds the seed. bdk_chain 0.23 pins
+    # rusqlite 0.31, and one libsqlite3-sys links per binary.
+    { id = "RUSTSEC-2026-0459", reason = "needs write access to the wallet dir; bdk_chain 0.23 pins rusqlite 0.31" },
+    # Archived upstream; a few pinning macros, via hyper 1.
+    { id = "RUSTSEC-2026-0441", reason = "pin-utils via hyper 1; no replacement release" },
+]
