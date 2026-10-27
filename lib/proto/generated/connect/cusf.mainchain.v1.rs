@@ -548,6 +548,18 @@ pub type OwnedStopResponseView = ::buffa::view::OwnedView<
         'static,
     >,
 >;
+///Shorthand for `OwnedView<GetCtvTemplateHashRequestView<'static>>`.
+pub type OwnedGetCtvTemplateHashRequestView = ::buffa::view::OwnedView<
+    crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetCtvTemplateHashRequestView<
+        'static,
+    >,
+>;
+///Shorthand for `OwnedView<GetCtvTemplateHashResponseView<'static>>`.
+pub type OwnedGetCtvTemplateHashResponseView = ::buffa::view::OwnedView<
+    crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetCtvTemplateHashResponseView<
+        'static,
+    >,
+>;
 impl ::connectrpc::Encodable<
     crate::proto::generated::buffa::cusf::mainchain::v1::GetBlockHeaderInfoResponse,
 >
@@ -800,6 +812,48 @@ for ::buffa::view::OwnedView<
         )
     }
 }
+impl ::connectrpc::Encodable<
+    crate::proto::generated::buffa::cusf::mainchain::v1::GetCtvTemplateHashResponse,
+>
+for crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetCtvTemplateHashResponseView<
+    '_,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self, codec)
+    }
+}
+impl ::connectrpc::Encodable<
+    crate::proto::generated::buffa::cusf::mainchain::v1::GetCtvTemplateHashResponse,
+>
+for ::buffa::view::OwnedView<
+    crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetCtvTemplateHashResponseView<
+        'static,
+    >,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
+    }
+    /// An `OwnedView` still holds the buffer it was decoded from, so
+    /// its large fields can be handed to the response body by
+    /// reference count instead of copied. The bare view impl above
+    /// cannot do this: it has borrows but no buffer to name.
+    fn encode_segments(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body_segments(
+            self.reborrow(),
+            self.bytes(),
+            codec,
+        )
+    }
+}
 /// Full service name for this service.
 pub const VALIDATOR_SERVICE_SERVICE_NAME: &str = "cusf.mainchain.v1.ValidatorService";
 /// Static [`Spec`](::connectrpc::Spec) for the `GetBlockHeaderInfo` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
@@ -838,6 +892,12 @@ pub const VALIDATOR_SERVICE_STOP_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
+/// Static [`Spec`](::connectrpc::Spec) for the `GetCtvTemplateHash` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const VALIDATOR_SERVICE_GET_CTV_TEMPLATE_HASH_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/cusf.mainchain.v1.ValidatorService/GetCtvTemplateHash",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
 /// Server trait for ValidatorService.
 ///
 /// # Implementing handlers
@@ -1027,6 +1087,34 @@ pub trait ValidatorService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::StopResponse,
+            > + Send + use<'a, Self>,
+        >,
+    > + Send;
+    /// The BIP119 DefaultCheckTemplateVerifyHash of `transaction` at
+    /// `input_index`: what a `<hash> OP_CHECKTEMPLATEVERIFY` leaf must commit to
+    /// for that transaction to spend it. The hash covers the version, locktime,
+    /// input count, every input's sequence, the scriptSigs (only if any is
+    /// non-empty), the outputs and the input index — not the prevouts or
+    /// witnesses — so pass the exact transaction you will later build.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn get_ctv_template_hash<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::proto::generated::buffa::cusf::mainchain::v1::GetCtvTemplateHashRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::proto::generated::buffa::cusf::mainchain::v1::GetCtvTemplateHashResponse,
             > + Send + use<'a, Self>,
         >,
     > + Send;
@@ -1234,6 +1322,35 @@ impl<S: ValidatorService> ValidatorServiceExt for S {
                 },
             )
             .with_spec(VALIDATOR_SERVICE_STOP_SPEC)
+            .route_view_idempotent(
+                VALIDATOR_SERVICE_SERVICE_NAME,
+                "GetCtvTemplateHash",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetCtvTemplateHashRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::proto::generated::buffa::cusf::mainchain::v1::GetCtvTemplateHashRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.get_ctv_template_hash(ctx, sreq)
+                                .await?
+                                .encode::<
+                                    crate::proto::generated::buffa::cusf::mainchain::v1::GetCtvTemplateHashResponse,
+                                >(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(VALIDATOR_SERVICE_GET_CTV_TEMPLATE_HASH_SPEC)
     }
 }
 /// Type-inference marker used by [`Router::add_service`](::connectrpc::Router::add_service).
@@ -1322,6 +1439,12 @@ impl<T: ValidatorService> ::connectrpc::Dispatcher for ValidatorServiceServer<T>
                 Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(VALIDATOR_SERVICE_STOP_SPEC),
+                )
+            }
+            "GetCtvTemplateHash" => {
+                Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
+                        .with_spec(VALIDATOR_SERVICE_GET_CTV_TEMPLATE_HASH_SPEC),
                 )
             }
             _ => None,
@@ -1424,6 +1547,28 @@ impl<T: ValidatorService> ::connectrpc::Dispatcher for ValidatorServiceServer<T>
                         .await?
                         .encode::<
                             crate::proto::generated::buffa::cusf::mainchain::v1::StopResponse,
+                        >(format)
+                })
+            }
+            "GetCtvTemplateHash" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::proto::generated::buffa::cusf::mainchain::v1::GetCtvTemplateHashRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetCtvTemplateHashRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::proto::generated::buffa::cusf::mainchain::v1::GetCtvTemplateHashRequest,
+                    >::from_parts(&req, &body);
+                    svc.get_ctv_template_hash(ctx, req)
+                        .await?
+                        .encode::<
+                            crate::proto::generated::buffa::cusf::mainchain::v1::GetCtvTemplateHashResponse,
                         >(format)
                 })
             }
@@ -1864,6 +2009,51 @@ where
                 &self.transport,
                 &self.config,
                 VALIDATOR_SERVICE_STOP_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the GetCtvTemplateHash RPC. Sends a request to /cusf.mainchain.v1.ValidatorService/GetCtvTemplateHash.
+    pub async fn get_ctv_template_hash(
+        &self,
+        request: crate::proto::generated::buffa::cusf::mainchain::v1::GetCtvTemplateHashRequest,
+    ) -> Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetCtvTemplateHashResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.get_ctv_template_hash_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the GetCtvTemplateHash RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn get_ctv_template_hash_with_options(
+        &self,
+        request: crate::proto::generated::buffa::cusf::mainchain::v1::GetCtvTemplateHashRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetCtvTemplateHashResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                VALIDATOR_SERVICE_GET_CTV_TEMPLATE_HASH_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

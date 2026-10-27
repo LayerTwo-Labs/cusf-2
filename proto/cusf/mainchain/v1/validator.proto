@@ -53,6 +53,28 @@ service ValidatorService {
   rpc Stop(StopRequest) returns (StopResponse) {
     option idempotency_level = IDEMPOTENT;
   }
+
+  // The BIP119 DefaultCheckTemplateVerifyHash of `transaction` at
+  // `input_index`: what a `<hash> OP_CHECKTEMPLATEVERIFY` leaf must commit to
+  // for that transaction to spend it. The hash covers the version, locktime,
+  // input count, every input's sequence, the scriptSigs (only if any is
+  // non-empty), the outputs and the input index — not the prevouts or
+  // witnesses — so pass the exact transaction you will later build.
+  rpc GetCtvTemplateHash(GetCtvTemplateHashRequest) returns (GetCtvTemplateHashResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message GetCtvTemplateHashRequest {
+  // Consensus-encoded transaction; witnesses may be empty.
+  cusf.common.v1.ConsensusHex transaction = 1;
+  // Which input the leaf will be revealed on.
+  uint32 input_index = 2;
+}
+
+message GetCtvTemplateHashResponse {
+  // 32 bytes.
+  cusf.common.v1.Hex hash = 1;
 }
 
 message GetBlockHeaderInfoRequest {

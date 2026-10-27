@@ -7,9 +7,11 @@ use futures::{StreamExt as _, stream::BoxStream};
 use crate::{
     proto::{
         ToStatus as _,
+        common::Hex,
         mainchain::{
             GetBlockHeaderInfoRequest, GetBlockHeaderInfoResponse, GetChainInfoRequest,
-            GetChainInfoResponse, GetChainTipRequest, GetChainTipResponse, Network, StopRequest,
+            GetChainInfoResponse, GetChainTipRequest, GetChainTipResponse,
+            GetCtvTemplateHashRequest, GetCtvTemplateHashResponse, Network, StopRequest,
             StopResponse, SubscribeEventsRequest, SubscribeEventsResponse,
             SubscribeHeaderSyncProgressRequest, SubscribeHeaderSyncProgressResponse,
         },
@@ -128,5 +130,35 @@ impl ValidatorService for Server {
         tracing::info!("received stop request, cancelling token");
         self.cancel.cancel();
         Ok(Response::new(StopResponse::default()))
+    }
+
+    async fn get_ctv_template_hash(
+        &self,
+        _ctx: RequestContext,
+        request: ServiceRequest<'_, GetCtvTemplateHashRequest>,
+    ) -> ServiceResult<GetCtvTemplateHashResponse> {
+        let GetCtvTemplateHashRequest {
+            transaction,
+            input_index,
+            ..
+        } = request.to_owned_message();
+        let tx: bitcoin::Transaction = transaction
+            .into_option()
+            .ok_or_else(|| missing_field::<GetCtvTemplateHashRequest>("transaction"))?
+            .decode_status::<GetCtvTemplateHashRequest, _>("transaction")?;
+        let input_index = input_index as usize;
+        if input_index >= tx.input.len() {
+            return Err(ConnectError::invalid_argument(format!(
+                "input_index {input_index} is out of range for a transaction with {} input(s)",
+                tx.input.len()
+            )));
+        }
+        let hash = crate::validator::tapscript::interp::default_check_template_verify_hash(
+            &tx,
+            input_index,
+        );
+        Ok(Response::new(GetCtvTemplateHashResponse {
+            hash: MessageField::some(Hex::encode(&hash)),
+        }))
     }
 }
