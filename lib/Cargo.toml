@@ -30,6 +30,7 @@ heed-types = { workspace = true }
 hex = { workspace = true, features = ["serde"] }
 jiff = { workspace = true }
 jsonrpsee = { workspace = true, features = ["client"] }
+libcrux-ml-dsa = { workspace = true }
 miette = { workspace = true, features = ["derive"] }
 nonempty = { workspace = true }
 parking_lot = { workspace = true, features = ["send_guard"] }
@@ -40,6 +41,7 @@ rusqlite = { workspace = true, features = ["bundled"] }
 rusty-leveldb = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
+slh-dsa = { workspace = true }
 sneed = { workspace = true, features = ["observe"] }
 thiserror = { workspace = true }
 tokio = { workspace = true, features = ["io-util", "macros", "net", "sync", "time"] }

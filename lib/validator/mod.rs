@@ -26,6 +26,7 @@ mod dbs;
 pub mod enforcer;
 pub mod main_rest_client;
 pub mod parse_block_files;
+pub mod pqc;
 mod sync_state_summary;
 mod task;
 #[cfg(test)]

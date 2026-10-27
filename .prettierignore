@@ -2,3 +2,6 @@
 target
 
 .worktrees
+
+# test-vector fixtures
+lib/validator/pqc/vectors

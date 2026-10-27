@@ -172,6 +172,10 @@ fmt:
 test-unit:
     cargo test -p bip360p_enforcer_lib
 
+# P2QH / PQC validation unit tests only.
+test-pqc:
+    cargo test -p bip360p_enforcer_lib pqc::
+
 check-integration-build:
     cargo check --example integration_tests
 
