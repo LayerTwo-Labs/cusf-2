@@ -5,3 +5,4 @@ target
 
 # test-vector fixtures
 lib/validator/pqc/vectors
+lib/validator/tapscript/vectors
