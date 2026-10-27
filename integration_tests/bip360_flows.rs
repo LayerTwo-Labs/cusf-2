@@ -2,8 +2,17 @@
 //! tapscript and vault coins, mining from the enforcer's template or the
 //! node's, and the enforcer's verdict on a block.
 
-use std::time::Duration;
+use std::{collections::HashMap, time::Duration};
 
+use bip360p_enforcer_lib::proto::{
+    common::ReverseHex,
+    mainchain::{
+        CreateP2qhAddressRequest, ListP2qhOutputsRequest, ListP2qhOutputsResponse, P2qhScheme,
+        SendTransactionRequest, SendTransactionResponse, SpendP2qhRequest, SpendP2qhResponse,
+        list_p2qh_outputs_response,
+    },
+    wrap_u64,
+};
 use bitcoin::{BlockHash, OutPoint, Transaction, Txid};
 use buffa::MessageField;
 use connectrpc::ConnectError;
@@ -13,8 +22,9 @@ use futures::channel::mpsc;
 use crate::{
     bip360_enforce,
     block_verdict::{Expect, assert_enforcer_verdict},
+    integration_test::wait_for_wallet_sync,
     mine::{mine, wait_for_tx_in_block_template},
-    setup::{EnforcerWallet, Mode, PostSetup, PreSetup, SetupOpts},
+    setup::{EnforcerWallet, Mode, PostSetup, PreSetup, SetupOpts, best_block_hash},
 };
 
 /// How long the enforcer gets to reach a verdict on a block.
@@ -51,6 +61,145 @@ pub async fn validator_only_setup(
     bip360_enforce::generate_blocks(&post_setup, blocks).await?;
     bip360_enforce::wait_for_enforcer_synced(&post_setup).await?;
     Ok(post_setup)
+}
+
+/// Pay `destinations` from the enforcer wallet and return the txid, to be
+/// mined with [`mine_with`].
+pub async fn send(
+    post_setup: &mut PostSetup,
+    destinations: HashMap<String, u64>,
+) -> anyhow::Result<Txid> {
+    let response: SendTransactionResponse = post_setup
+        .wallet_service_client
+        .send_transaction(SendTransactionRequest {
+            destinations: destinations.into_iter().collect(),
+            ..Default::default()
+        })
+        .await?
+        .into_owned();
+    Ok(response
+        .txid
+        .into_option()
+        .ok_or_else(|| anyhow::anyhow!("SendTransaction returned no txid"))?
+        .decode::<SendTransactionResponse, _>("txid")?)
+}
+
+/// Mine one block from the enforcer's template carrying every one of `txids`,
+/// check the enforcer accepted it, and return its hash.
+///
+/// Waits for each transaction to reach the template first: a wallet send gets
+/// there through the node's mempool, after the RPC that made it has returned.
+pub async fn mine_with(post_setup: &mut PostSetup, txids: &[Txid]) -> anyhow::Result<BlockHash> {
+    for txid in txids {
+        wait_for_tx_in_block_template(post_setup, txid).await?;
+    }
+    mine(post_setup, 1).await?;
+    wait_for_wallet_sync(post_setup).await?;
+    let hash = best_block_hash(&post_setup.bitcoind_client).await?;
+    assert_enforcer_verdict(post_setup, hash, Expect::Accepted, VERDICT_TIMEOUT).await?;
+    Ok(hash)
+}
+
+/// A new P2QH address of `scheme` from the enforcer wallet.
+pub async fn new_p2qh_address(
+    post_setup: &mut PostSetup,
+    scheme: P2qhScheme,
+) -> anyhow::Result<String> {
+    Ok(post_setup
+        .wallet_service_client
+        .create_p2qh_address(CreateP2qhAddressRequest {
+            scheme: scheme.into(),
+        })
+        .await?
+        .into_owned()
+        .address)
+}
+
+/// A spend `SpendP2qh` queued.
+pub struct P2qhSpend {
+    pub txid: Txid,
+    pub change_sats: u64,
+    pub change_address: String,
+}
+
+/// Queue a spend of the P2QH output `coin`, paying `amount_sats` to
+/// `destination`. `fee_sats: None` leaves the fee to the wallet.
+pub async fn spend_p2qh_for_fee(
+    post_setup: &mut PostSetup,
+    coin: OutPoint,
+    destination: &str,
+    amount_sats: u64,
+    fee_sats: Option<u64>,
+) -> anyhow::Result<P2qhSpend> {
+    let spend: SpendP2qhResponse = post_setup
+        .wallet_service_client
+        .spend_p2qh(SpendP2qhRequest {
+            txid: MessageField::some(ReverseHex::encode(&coin.txid)),
+            vout: coin.vout,
+            destination: destination.to_owned(),
+            amount_sats,
+            fee_sats: fee_sats.map_or_else(MessageField::none, wrap_u64),
+        })
+        .await?
+        .into_owned();
+    Ok(P2qhSpend {
+        txid: spend
+            .txid
+            .into_option()
+            .ok_or_else(|| anyhow::anyhow!("SpendP2qh returned no txid"))?
+            .decode::<SpendP2qhResponse, _>("txid")?,
+        change_sats: spend.change_sats,
+        change_address: spend.change_address,
+    })
+}
+
+/// Queue a spend of the P2QH output `coin`, paying `amount_sats` to
+/// `destination` with `fee_sats`; returns its txid.
+pub async fn spend_p2qh(
+    post_setup: &mut PostSetup,
+    coin: OutPoint,
+    destination: &str,
+    amount_sats: u64,
+    fee_sats: u64,
+) -> anyhow::Result<Txid> {
+    let spend =
+        spend_p2qh_for_fee(post_setup, coin, destination, amount_sats, Some(fee_sats)).await?;
+    Ok(spend.txid)
+}
+
+/// The wallet's P2QH outputs, as `ListP2qhOutputs` reports them, each with its
+/// txid decoded.
+async fn p2qh_outputs(
+    post_setup: &mut PostSetup,
+) -> anyhow::Result<Vec<(Txid, list_p2qh_outputs_response::Output)>> {
+    post_setup
+        .wallet_service_client
+        .list_p2qh_outputs(ListP2qhOutputsRequest::default())
+        .await?
+        .into_owned()
+        .outputs
+        .into_iter()
+        .map(|output| {
+            let txid = output
+                .txid
+                .clone()
+                .into_option()
+                .ok_or_else(|| anyhow::anyhow!("ListP2qhOutputs entry missing txid"))?
+                .decode::<ListP2qhOutputsResponse, _>("txid")?;
+            Ok((txid, output))
+        })
+        .collect()
+}
+
+/// The wallet's P2QH output that `txid` created, if `ListP2qhOutputs` has one.
+pub async fn find_p2qh_output(
+    post_setup: &mut PostSetup,
+    txid: Txid,
+) -> anyhow::Result<Option<list_p2qh_outputs_response::Output>> {
+    Ok(p2qh_outputs(post_setup)
+        .await?
+        .into_iter()
+        .find_map(|(out_txid, output)| (out_txid == txid).then_some(output)))
 }
 
 /// The transactions the enforcer's block template carries now.

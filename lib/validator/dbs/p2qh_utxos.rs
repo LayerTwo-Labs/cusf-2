@@ -4,7 +4,7 @@
 //! a full-history rescan would; it is never pruned, not even on reorg, since a
 //! stale "seen" only skips a derivation index.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use bitcoin::{OutPoint, Script, TxOut};
 use fallible_iterator::FallibleIterator;
@@ -36,6 +36,22 @@ impl P2qhUtxoDbs {
         let mut iter = self.utxos.iter(rotxn).map_err(db::error::Iter::from)?;
         while let Some((outpoint, txout)) = iter.next().map_err(db::error::Iter::from)? {
             map.insert(outpoint, txout);
+        }
+        Ok(map)
+    }
+
+    /// The P2QH UTXOs paying one of `spks`, in one pass over the set.
+    pub fn load_paying(
+        &self,
+        rotxn: &RoTxn,
+        spks: &HashSet<Vec<u8>>,
+    ) -> Result<HashMap<OutPoint, TxOut>, db::Error> {
+        let mut map = HashMap::new();
+        let mut iter = self.utxos.iter(rotxn).map_err(db::error::Iter::from)?;
+        while let Some((outpoint, txout)) = iter.next().map_err(db::error::Iter::from)? {
+            if spks.contains(txout.script_pubkey.as_bytes()) {
+                map.insert(outpoint, txout);
+            }
         }
         Ok(map)
     }

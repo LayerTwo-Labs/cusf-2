@@ -51,6 +51,27 @@ service WalletService {
   rpc UnlockWallet(UnlockWalletRequest) returns (UnlockWalletResponse) {
     option idempotency_level = IDEMPOTENT;
   }
+
+  // BIP 360 (P2QH, post-quantum) outputs. Keys derive from this wallet's seed,
+  // so the 12-word mnemonic recovers them; coins enter through ordinary
+  // payments to the addresses handed out here and the nonstandard spends that
+  // leave are mined from the enforcer's own block template.
+
+  // Create a new P2QH address for one of the supported spend schemes. The key
+  // is the next derived index for that scheme; funds paid to the returned
+  // address can later be spent via `SpendP2qh`.
+  rpc CreateP2qhAddress(CreateP2qhAddressRequest) returns (CreateP2qhAddressResponse);
+  // List the confirmed P2QH outputs this wallet holds the key to spend.
+  rpc ListP2qhOutputs(ListP2qhOutputsRequest) returns (ListP2qhOutputsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Spend a confirmed P2QH output this wallet controls. Stock Core will not
+  // relay the nonstandard spend, so once the node accepts a block with it
+  // (getblocktemplate proposal mode) it is queued into the block templates
+  // this enforcer serves, and mined when a miner uses one. Requires
+  // `--enable-block-template-server`. The queue's errors are those of
+  // MiningService.SubmitTapscriptSpend.
+  rpc SpendP2qh(SpendP2qhRequest) returns (SpendP2qhResponse);
 }
 
 message CreateNewAddressRequest {}
@@ -160,7 +181,9 @@ message GetInfoResponse {
     cusf.common.v1.ReverseHex hash = 2;
   }
 
-  // The chain tip the wallet is synced to.
+  // The chain tip the wallet is synced to: the lower of the wallet's tip and
+  // the validator's, so waiting for a height guarantees both the wallet's
+  // coins and the P2QH outputs (ListP2qhOutputs) are current through it.
   Tip tip = 5;
 
   message SyncSource {
@@ -235,4 +258,61 @@ message ListUnspentOutputsResponse {
   }
 
   repeated Output outputs = 1;
+}
+
+// The four P2QH spend schemes: ML-DSA-44 and ML-DSA-65 (FIPS 204), and
+// SLH-DSA-SHA2-128s and SLH-DSA-SHA2-192s (FIPS 205).
+enum P2qhScheme {
+  P2QH_SCHEME_UNSPECIFIED = 0;
+  P2QH_SCHEME_MLDSA44 = 1;
+  P2QH_SCHEME_MLDSA65 = 2;
+  P2QH_SCHEME_SLH128S = 3;
+  P2QH_SCHEME_SLH192S = 4;
+}
+
+message CreateP2qhAddressRequest {
+  P2qhScheme scheme = 1;
+}
+message CreateP2qhAddressResponse {
+  string address = 1;
+  cusf.common.v1.ConsensusHex script_pubkey = 2;
+  P2qhScheme scheme = 3;
+  // Derivation index under the wallet's P2QH root.
+  google.protobuf.UInt32Value index = 4;
+}
+
+message ListP2qhOutputsRequest {}
+message ListP2qhOutputsResponse {
+  message Output {
+    cusf.common.v1.ReverseHex txid = 1;
+    uint32 vout = 2;
+    uint64 value_sats = 3;
+    cusf.common.v1.ConsensusHex script_pubkey = 4;
+    P2qhScheme scheme = 6;
+    google.protobuf.UInt32Value index = 7;
+    string address = 8;
+  }
+  repeated Output outputs = 1;
+}
+
+message SpendP2qhRequest {
+  cusf.common.v1.ReverseHex txid = 1;
+  uint32 vout = 2;
+  // Destination address for the spend.
+  string destination = 3;
+  uint64 amount_sats = 4;
+  // Absolute fee in sats. If unset, the spend pays the queue's minimum
+  // feerate (the node's mempool minimum, at least 1 sat/vB). The remainder
+  // (`prevout_value - amount_sats - fee`) is returned as change to a freshly
+  // minted P2QH address of the same scheme, not burned as fee. Sub-dust change
+  // folds back into the fee.
+  google.protobuf.UInt64Value fee_sats = 5;
+}
+message SpendP2qhResponse {
+  cusf.common.v1.ReverseHex txid = 1;
+  // The P2QH change address the remainder was sent to, if a change output was
+  // created. Empty on a full drain or when sub-dust change folded into the fee.
+  string change_address = 2;
+  // The change amount in sats (0 when there is no change output).
+  uint64 change_sats = 3;
 }

@@ -18,6 +18,7 @@ mod test_bip360_queue_packages;
 mod test_bip360_queue_resync;
 mod test_bip360_tapscript_submit;
 mod test_bip360_vault_enforcement;
+mod test_bip360_wallet_lifecycle;
 mod test_file_based_block_parser;
 mod test_gbt_during_initial_sync;
 mod test_gbt_rule_ack;

@@ -2,7 +2,7 @@
 //! and records the outcome.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -609,12 +609,15 @@ impl Validator {
         Ok(Some(height))
     }
 
-    /// The confirmed-chain P2QH (BIP 360) UTXO set, tracked automatically as
-    /// blocks connect. This is the wallet's source of spendable P2QH outputs.
-    pub fn p2qh_utxos(&self) -> Result<HashMap<OutPoint, TxOut>, GetP2qhUtxosError> {
+    /// The confirmed-chain P2QH (BIP 360) UTXOs paying one of `spks`,
+    /// tracked automatically as blocks connect. This is the wallet's source
+    /// of spendable P2QH outputs.
+    pub fn p2qh_utxos_paying(
+        &self,
+        spks: &HashSet<Vec<u8>>,
+    ) -> Result<HashMap<OutPoint, TxOut>, GetP2qhUtxosError> {
         let rotxn = self.dbs.read_txn()?;
-        let map = self.dbs.p2qh_utxos.load_map(&rotxn)?;
-        Ok(map)
+        Ok(self.dbs.p2qh_utxos.load_paying(&rotxn, spks)?)
     }
 
     /// The confirmed-chain P2QH UTXOs among `outpoints`, by point lookup.

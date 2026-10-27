@@ -4,7 +4,10 @@ use std::{
     collections::HashMap,
     path::Path,
     str::FromStr,
-    sync::Arc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     time::{Duration, SystemTime},
 };
 
@@ -50,15 +53,22 @@ use crate::{
     },
 };
 
+mod bip360;
 mod block_producer;
 pub mod error;
+pub(crate) mod lmdb;
 mod locks;
 pub mod mnemonic;
+pub(crate) mod p2qh_dbs;
+pub mod p2qh_derive;
+pub(crate) mod p2qh_store;
 mod seed_store;
 mod sync;
 mod sync_state;
 mod thread_safe_connection;
 mod util;
+
+pub use self::bip360::{P2qhOutput, P2qhSpendOutcome};
 
 pub(crate) type Persistence = thread_safe_connection::ThreadSafeConnection;
 type PersistenceError = <Persistence as bdk_wallet::AsyncWalletPersister>::Error;
@@ -259,6 +269,17 @@ struct WalletInner {
     /// ensure at build time that the correct order is applied.
     locks: locks::WalletLocks,
     seed_store: SeedStore,
+    /// P2QH key records (`p2qh.mdb`), derived from the seed once unlocked.
+    p2qh_store: p2qh_store::P2qhStore,
+    /// Serialises P2QH spends that pay change, from choosing the change
+    /// address to handing it out.
+    p2qh_change_lock: tokio::sync::Mutex<()>,
+    /// The installed root's P2QH keys have not been recovered from the
+    /// chain yet.
+    p2qh_recover_pending: AtomicBool,
+    /// The root was installed this session and the lookahead may need
+    /// filling.
+    p2qh_top_up_pending: AtomicBool,
     seed_is_encrypted: bool,
     sync_state: sync_state::SharedSyncState,
     config: Config,
@@ -267,6 +288,70 @@ struct WalletInner {
 impl WalletInner {
     fn validator(&self) -> &Validator {
         self.producer.validator()
+    }
+
+    /// Derive the P2QH root from `mnemonic` and install it. `generated` is
+    /// true for a mnemonic this enforcer just created, which provably has no
+    /// coins to recover; anything else installed into a data dir for the
+    /// first time is treated as a restore. The work itself runs later in the
+    /// background, once the validator is synced (see
+    /// [`Self::spawn_p2qh_maintenance`]).
+    fn install_p2qh_root(
+        &self,
+        mnemonic: &Mnemonic,
+        generated: bool,
+    ) -> Result<(), error::P2qhStore> {
+        let root = p2qh_derive::root_from_mnemonic(mnemonic, self.validator().network());
+        if self.p2qh_store.install_root(root, generated)? {
+            self.p2qh_recover_pending.store(true, Ordering::SeqCst);
+        }
+        self.p2qh_top_up_pending.store(true, Ordering::SeqCst);
+        Ok(())
+    }
+
+    /// Run any pending P2QH key maintenance in the background: recovery of
+    /// derived keys after a restore, then filling the lookahead. Called once
+    /// the wallet and validator are at tip, so the validator's "seen" set is
+    /// current. PQC key generation is slow, so this must not block the block
+    /// connection path.
+    pub(in crate::wallet) fn spawn_p2qh_maintenance(self: &Arc<Self>) {
+        let recover = self.p2qh_recover_pending.swap(false, Ordering::SeqCst);
+        let top_up = self.p2qh_top_up_pending.swap(false, Ordering::SeqCst);
+        if !recover && !top_up {
+            return;
+        }
+        let inner = self.clone();
+        tokio::spawn(async move {
+            if recover {
+                let validator = inner.validator().clone();
+                let seen =
+                    |spk: &[u8]| validator.has_seen_p2qh_spk(bitcoin::Script::from_bytes(spk));
+                match inner.p2qh_store.recover(seen, p2qh_store::DEFAULT_SCAN_GAP) {
+                    Ok(recovered) => tracing::info!(recovered, "P2QH key recovery complete"),
+                    Err(err) => {
+                        // Retried after the next block, and on every start
+                        // until it succeeds.
+                        inner.p2qh_recover_pending.store(true, Ordering::SeqCst);
+                        tracing::warn!("P2QH key recovery failed: {:#}", ErrorChain::new(&err));
+                    }
+                }
+            }
+            if let Err(err) = inner.p2qh_store.top_up_all() {
+                tracing::warn!("P2QH lookahead top-up failed: {:#}", ErrorChain::new(&err));
+            }
+        });
+    }
+
+    /// Bookkeeping for an accepted block: drop mined P2QH spends from the
+    /// producer's queue and notice payments to lookahead keys, in the store's
+    /// own write transaction and only when the block can change it, so the
+    /// block path never waits on a long-running writer (a key recovery scan).
+    /// Best effort: failures are logged, never fatal.
+    pub(in crate::wallet) async fn note_connected_block(&self, block: &bitcoin::Block) {
+        self.producer.reap_confirmed_spends(block);
+        if let Err(err) = self.p2qh_store.note_block(block) {
+            tracing::warn!("failed to index P2QH outputs: {:#}", ErrorChain::new(&err));
+        }
     }
 }
 
@@ -543,6 +628,10 @@ impl WalletInner {
         //
         // We can just go ahead and unlock the wallet right away.
         let seed_store = SeedStore::new(data_dir);
+        let p2qh_dbs = p2qh_dbs::P2qhDbs::new(data_dir)?;
+        let p2qh_store = p2qh_store::P2qhStore::new(p2qh_dbs.clone());
+        let mut p2qh_recover_pending = false;
+        let mut p2qh_top_up_pending = false;
 
         let stored_seed = seed_store.read_mnemonic().await?;
         let seed_is_encrypted = matches!(stored_seed, Some(Either::Right(_)));
@@ -555,6 +644,14 @@ impl WalletInner {
                     &mut wallet_database,
                 )
                 .await?;
+                // A seed whose P2QH keys were never recovered in this data
+                // dir counts as a restore: its coins may already be on chain.
+                let root = p2qh_derive::root_from_mnemonic(&mnemonic, network);
+                p2qh_recover_pending = p2qh_store
+                    .install_root(root, false)
+                    .map_err(error::InitWallet::P2qhRoot)?;
+                p2qh_top_up_pending = true;
+
                 Some(initialized)
             }
             _ => None,
@@ -571,6 +668,10 @@ impl WalletInner {
             producer,
             locks: locks::WalletLocks::new(bitcoin_wallet, wallet_database),
             seed_store,
+            p2qh_store,
+            p2qh_change_lock: Default::default(),
+            p2qh_recover_pending: AtomicBool::new(p2qh_recover_pending),
+            p2qh_top_up_pending: AtomicBool::new(p2qh_top_up_pending),
             seed_is_encrypted,
             sync_state,
         };
@@ -683,6 +784,11 @@ impl WalletInner {
         let wallet =
             WalletInner::initialize_wallet_from_mnemonic(&mnemonic, network, &mut database).await?;
         drop(database);
+
+        // Before exposing the wallet, so a root mismatch leaves it locked.
+        self.install_p2qh_root(&mnemonic, generated)
+            .map_err(error::CreateNewWallet::P2qhRoot)?;
+
         *write_guard = Some(wallet);
         drop(write_guard);
         Ok(())
@@ -728,6 +834,11 @@ impl WalletInner {
         let wallet =
             WalletInner::initialize_wallet_from_mnemonic(&mnemonic, network, &mut database).await?;
         drop(database);
+
+        // Before exposing the wallet, so a root mismatch leaves it locked.
+        self.install_p2qh_root(&mnemonic, false)
+            .map_err(error::UnlockExistingWallet::P2qhRoot)?;
+
         *write_guard = Some(wallet);
         drop(write_guard);
 
@@ -1282,9 +1393,20 @@ impl Wallet {
             keychain_descriptors.insert(kind, w.public_descriptor(kind).clone());
         }
 
-        let tip = {
-            let tip = w.local_chain().tip();
-            (tip.hash(), tip.height())
+        let bdk_tip = w.local_chain().tip();
+
+        // The validator commits its P2QH UTXO set with its own tip, which the
+        // BDK tip can run ahead of. Report the lower of the two, so a client
+        // waiting for a height finds both UTXO sets current through it.
+        let validator = self.inner.validator();
+        let validator_tip = validator
+            .try_get_mainchain_tip()
+            .ok()
+            .flatten()
+            .and_then(|hash| validator.get_header_info(&hash).ok());
+        let tip = match validator_tip {
+            Some(info) if info.height < bdk_tip.height() => (info.block_hash, info.height),
+            _ => (bdk_tip.hash(), bdk_tip.height()),
         };
 
         let wallet_opts = &self.inner.config.wallet_opts;

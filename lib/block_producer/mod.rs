@@ -898,7 +898,7 @@ impl BlockProducer {
     }
 
     /// Queue a fully-signed P2QH spend, as [`Self::check_and_queue`] does.
-    #[expect(dead_code, reason = "the wallet's SpendP2qh queues here next")]
+    /// `epoch` is [`Self::queue_epoch`] read before its prevout was looked up.
     pub(crate) async fn submit_p2qh_spend(
         &self,
         tx: Transaction,

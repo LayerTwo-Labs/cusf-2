@@ -4562,6 +4562,178 @@ pub const __STOP_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buf
     from_json: ::buffa::type_registry::any_from_json::<StopResponse>,
     is_wkt: false,
 };
+/// The four P2QH spend schemes: ML-DSA-44 and ML-DSA-65 (FIPS 204), and
+/// SLH-DSA-SHA2-128s and SLH-DSA-SHA2-192s (FIPS 205).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[repr(i32)]
+pub enum P2qhScheme {
+    P2QH_SCHEME_UNSPECIFIED = 0i32,
+    P2QH_SCHEME_MLDSA44 = 1i32,
+    P2QH_SCHEME_MLDSA65 = 2i32,
+    P2QH_SCHEME_SLH128S = 3i32,
+    P2QH_SCHEME_SLH192S = 4i32,
+}
+impl P2qhScheme {
+    ///Idiomatic alias for [`Self::P2QH_SCHEME_UNSPECIFIED`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Unspecified: Self = Self::P2QH_SCHEME_UNSPECIFIED;
+    ///Idiomatic alias for [`Self::P2QH_SCHEME_MLDSA44`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Mldsa44: Self = Self::P2QH_SCHEME_MLDSA44;
+    ///Idiomatic alias for [`Self::P2QH_SCHEME_MLDSA65`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Mldsa65: Self = Self::P2QH_SCHEME_MLDSA65;
+    ///Idiomatic alias for [`Self::P2QH_SCHEME_SLH128S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Slh128s: Self = Self::P2QH_SCHEME_SLH128S;
+    ///Idiomatic alias for [`Self::P2QH_SCHEME_SLH192S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Slh192s: Self = Self::P2QH_SCHEME_SLH192S;
+}
+impl ::core::default::Default for P2qhScheme {
+    fn default() -> Self {
+        Self::P2QH_SCHEME_UNSPECIFIED
+    }
+}
+impl ::serde::Serialize for P2qhScheme {
+    fn serialize<S: ::serde::Serializer>(
+        &self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        s.serialize_str(::buffa::Enumeration::proto_name(self))
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for P2qhScheme {
+    fn deserialize<D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        struct _V;
+        impl ::serde::de::Visitor<'_> for _V {
+            type Value = P2qhScheme;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str(
+                    concat!("a string, integer, or null for ", stringify!(P2qhScheme)),
+                )
+            }
+            fn visit_str<E: ::serde::de::Error>(
+                self,
+                v: &str,
+            ) -> ::core::result::Result<P2qhScheme, E> {
+                <P2qhScheme as ::buffa::Enumeration>::from_proto_name(v)
+                    .ok_or_else(|| { ::serde::de::Error::unknown_variant(v, &[]) })
+            }
+            fn visit_i64<E: ::serde::de::Error>(
+                self,
+                v: i64,
+            ) -> ::core::result::Result<P2qhScheme, E> {
+                let v32 = i32::try_from(v)
+                    .map_err(|_| {
+                        ::serde::de::Error::custom(
+                            ::buffa::alloc::format!("enum value {v} out of i32 range"),
+                        )
+                    })?;
+                <P2qhScheme as ::buffa::Enumeration>::from_i32(v32)
+                    .ok_or_else(|| {
+                        ::serde::de::Error::custom(
+                            ::buffa::alloc::format!("unknown enum value {v32}"),
+                        )
+                    })
+            }
+            fn visit_u64<E: ::serde::de::Error>(
+                self,
+                v: u64,
+            ) -> ::core::result::Result<P2qhScheme, E> {
+                let v32 = i32::try_from(v)
+                    .map_err(|_| {
+                        ::serde::de::Error::custom(
+                            ::buffa::alloc::format!("enum value {v} out of i32 range"),
+                        )
+                    })?;
+                <P2qhScheme as ::buffa::Enumeration>::from_i32(v32)
+                    .ok_or_else(|| {
+                        ::serde::de::Error::custom(
+                            ::buffa::alloc::format!("unknown enum value {v32}"),
+                        )
+                    })
+            }
+            fn visit_unit<E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<P2qhScheme, E> {
+                ::core::result::Result::Ok(::core::default::Default::default())
+            }
+        }
+        d.deserialize_any(_V)
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for P2qhScheme {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+impl ::buffa::Enumeration for P2qhScheme {
+    fn from_i32(value: i32) -> ::core::option::Option<Self> {
+        match value {
+            0i32 => ::core::option::Option::Some(Self::P2QH_SCHEME_UNSPECIFIED),
+            1i32 => ::core::option::Option::Some(Self::P2QH_SCHEME_MLDSA44),
+            2i32 => ::core::option::Option::Some(Self::P2QH_SCHEME_MLDSA65),
+            3i32 => ::core::option::Option::Some(Self::P2QH_SCHEME_SLH128S),
+            4i32 => ::core::option::Option::Some(Self::P2QH_SCHEME_SLH192S),
+            _ => ::core::option::Option::None,
+        }
+    }
+    fn to_i32(&self) -> i32 {
+        *self as i32
+    }
+    fn proto_name(&self) -> &'static str {
+        match self {
+            Self::P2QH_SCHEME_UNSPECIFIED => "P2QH_SCHEME_UNSPECIFIED",
+            Self::P2QH_SCHEME_MLDSA44 => "P2QH_SCHEME_MLDSA44",
+            Self::P2QH_SCHEME_MLDSA65 => "P2QH_SCHEME_MLDSA65",
+            Self::P2QH_SCHEME_SLH128S => "P2QH_SCHEME_SLH128S",
+            Self::P2QH_SCHEME_SLH192S => "P2QH_SCHEME_SLH192S",
+        }
+    }
+    fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
+        match name {
+            "P2QH_SCHEME_UNSPECIFIED" => {
+                ::core::option::Option::Some(Self::P2QH_SCHEME_UNSPECIFIED)
+            }
+            "P2QH_SCHEME_MLDSA44" => {
+                ::core::option::Option::Some(Self::P2QH_SCHEME_MLDSA44)
+            }
+            "P2QH_SCHEME_MLDSA65" => {
+                ::core::option::Option::Some(Self::P2QH_SCHEME_MLDSA65)
+            }
+            "P2QH_SCHEME_SLH128S" => {
+                ::core::option::Option::Some(Self::P2QH_SCHEME_SLH128S)
+            }
+            "P2QH_SCHEME_SLH192S" => {
+                ::core::option::Option::Some(Self::P2QH_SCHEME_SLH192S)
+            }
+            _ => ::core::option::Option::None,
+        }
+    }
+    fn values() -> &'static [Self] {
+        &[
+            Self::P2QH_SCHEME_UNSPECIFIED,
+            Self::P2QH_SCHEME_MLDSA44,
+            Self::P2QH_SCHEME_MLDSA65,
+            Self::P2QH_SCHEME_SLH128S,
+            Self::P2QH_SCHEME_SLH192S,
+        ]
+    }
+}
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
@@ -8313,7 +8485,9 @@ pub struct GetInfoResponse {
         ::buffa::alloc::string::String,
         ::buffa::alloc::string::String,
     >,
-    /// The chain tip the wallet is synced to.
+    /// The chain tip the wallet is synced to: the lower of the wallet's tip and
+    /// the validator's, so waiting for a height guarantees both the wallet's
+    /// coins and the P2QH outputs (ListP2qhOutputs) are current through it.
     ///
     /// Field 5: `tip`
     #[serde(
@@ -10276,6 +10450,1657 @@ pub mod list_unspent_outputs_response {
     #[doc(inline)]
     pub use super::__buffa::view::list_unspent_outputs_response::OutputOwnedView;
 }
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct CreateP2qhAddressRequest {
+    /// Field 1: `scheme`
+    #[serde(
+        rename = "scheme",
+        with = "::buffa::json_helpers::proto_enum",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
+    )]
+    pub scheme: ::buffa::EnumValue<P2qhScheme>,
+}
+impl ::core::fmt::Debug for CreateP2qhAddressRequest {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("CreateP2qhAddressRequest").field("scheme", &self.scheme).finish()
+    }
+}
+impl CreateP2qhAddressRequest {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.CreateP2qhAddressRequest";
+}
+::buffa::impl_default_instance!(CreateP2qhAddressRequest);
+impl ::buffa_descriptor::reflect::Reflectable for CreateP2qhAddressRequest {
+    /// Bridge-mode reflective handle: encodes `self` and decodes
+    /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+    /// against the package's embedded descriptor pool.
+    ///
+    /// # Performance
+    ///
+    /// One full encode/decode round-trip plus a heap allocation per
+    /// call. Hold onto the returned handle for repeated field reads
+    /// rather than calling `reflect()` per field.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the embedded `FileDescriptorSet` is malformed or
+    /// `Self::FULL_NAME` is not registered. Both indicate codegen
+    /// emitted inconsistent output, not consumer misuse — except
+    /// when this type was re-exported from a different
+    /// `buffa-build` invocation, whose pool is a different
+    /// instance. Each `generate_reflection(true)` codegen run
+    /// embeds its own pool; do not mix `reflect()` calls across
+    /// independently-generated crates.
+    fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+        let pool = __buffa::reflect::descriptor_pool();
+        let idx = pool
+            .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+            .unwrap_or_else(|| {
+                panic!(
+                    "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                    < Self as ::buffa::MessageName > ::FULL_NAME,
+                )
+            });
+        ::buffa_descriptor::reflect::ReflectCow::Owned(
+            ::buffa::alloc::boxed::Box::new(
+                ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                    self,
+                    ::buffa::alloc::sync::Arc::clone(pool),
+                    idx,
+                ),
+            ),
+        )
+    }
+}
+impl ::buffa_descriptor::reflect::ReflectElement for CreateP2qhAddressRequest {
+    /// Bridge-mode element reflection: each call snapshots this
+    /// element through [`Reflectable::reflect`]
+    /// (one encode/decode round-trip plus an allocation).
+    ///
+    /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+    fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+        ::buffa_descriptor::reflect::ValueRef::Message(
+            ::buffa_descriptor::reflect::Reflectable::reflect(self),
+        )
+    }
+}
+impl ::buffa::MessageName for CreateP2qhAddressRequest {
+    const PACKAGE: &'static str = "cusf.mainchain.v1";
+    const NAME: &'static str = "CreateP2qhAddressRequest";
+    const FULL_NAME: &'static str = "cusf.mainchain.v1.CreateP2qhAddressRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.CreateP2qhAddressRequest";
+}
+impl ::buffa::Message for CreateP2qhAddressRequest {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        {
+            let val = self.scheme.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        {
+            let val = self.scheme.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(1u32, val, buf);
+            }
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.scheme = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, buf, ctx.depth())?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.scheme = ::buffa::EnumValue::from(0);
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for CreateP2qhAddressRequest {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __CREATE_P2QH_ADDRESS_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/cusf.mainchain.v1.CreateP2qhAddressRequest",
+    to_json: ::buffa::type_registry::any_to_json::<CreateP2qhAddressRequest>,
+    from_json: ::buffa::type_registry::any_from_json::<CreateP2qhAddressRequest>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct CreateP2qhAddressResponse {
+    /// Field 1: `address`
+    #[serde(
+        rename = "address",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub address: ::buffa::alloc::string::String,
+    /// Field 2: `script_pubkey`
+    #[serde(
+        rename = "scriptPubkey",
+        alias = "script_pubkey",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub script_pubkey: ::buffa::MessageField<
+        super::super::common::v1::ConsensusHex,
+        ::buffa::Inline<super::super::common::v1::ConsensusHex>,
+    >,
+    /// Field 3: `scheme`
+    #[serde(
+        rename = "scheme",
+        with = "::buffa::json_helpers::proto_enum",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
+    )]
+    pub scheme: ::buffa::EnumValue<P2qhScheme>,
+    /// Derivation index under the wallet's P2QH root.
+    ///
+    /// Field 4: `index`
+    #[serde(
+        rename = "index",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub index: ::buffa::MessageField<
+        ::buffa_types::google::protobuf::UInt32Value,
+        ::buffa::Inline<::buffa_types::google::protobuf::UInt32Value>,
+    >,
+}
+impl ::core::fmt::Debug for CreateP2qhAddressResponse {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("CreateP2qhAddressResponse")
+            .field("address", &self.address)
+            .field("script_pubkey", &self.script_pubkey)
+            .field("scheme", &self.scheme)
+            .field("index", &self.index)
+            .finish()
+    }
+}
+impl CreateP2qhAddressResponse {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.CreateP2qhAddressResponse";
+}
+::buffa::impl_default_instance!(CreateP2qhAddressResponse);
+impl ::buffa_descriptor::reflect::Reflectable for CreateP2qhAddressResponse {
+    /// Bridge-mode reflective handle: encodes `self` and decodes
+    /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+    /// against the package's embedded descriptor pool.
+    ///
+    /// # Performance
+    ///
+    /// One full encode/decode round-trip plus a heap allocation per
+    /// call. Hold onto the returned handle for repeated field reads
+    /// rather than calling `reflect()` per field.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the embedded `FileDescriptorSet` is malformed or
+    /// `Self::FULL_NAME` is not registered. Both indicate codegen
+    /// emitted inconsistent output, not consumer misuse — except
+    /// when this type was re-exported from a different
+    /// `buffa-build` invocation, whose pool is a different
+    /// instance. Each `generate_reflection(true)` codegen run
+    /// embeds its own pool; do not mix `reflect()` calls across
+    /// independently-generated crates.
+    fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+        let pool = __buffa::reflect::descriptor_pool();
+        let idx = pool
+            .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+            .unwrap_or_else(|| {
+                panic!(
+                    "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                    < Self as ::buffa::MessageName > ::FULL_NAME,
+                )
+            });
+        ::buffa_descriptor::reflect::ReflectCow::Owned(
+            ::buffa::alloc::boxed::Box::new(
+                ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                    self,
+                    ::buffa::alloc::sync::Arc::clone(pool),
+                    idx,
+                ),
+            ),
+        )
+    }
+}
+impl ::buffa_descriptor::reflect::ReflectElement for CreateP2qhAddressResponse {
+    /// Bridge-mode element reflection: each call snapshots this
+    /// element through [`Reflectable::reflect`]
+    /// (one encode/decode round-trip plus an allocation).
+    ///
+    /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+    fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+        ::buffa_descriptor::reflect::ValueRef::Message(
+            ::buffa_descriptor::reflect::Reflectable::reflect(self),
+        )
+    }
+}
+impl ::buffa::MessageName for CreateP2qhAddressResponse {
+    const PACKAGE: &'static str = "cusf.mainchain.v1";
+    const NAME: &'static str = "CreateP2qhAddressResponse";
+    const FULL_NAME: &'static str = "cusf.mainchain.v1.CreateP2qhAddressResponse";
+    const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.CreateP2qhAddressResponse";
+}
+impl ::buffa::Message for CreateP2qhAddressResponse {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.address.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.address) as u64;
+        }
+        if self.script_pubkey.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.script_pubkey.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        {
+            let val = self.scheme.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
+        if self.index.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.index.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.address.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.address, buf);
+        }
+        if self.script_pubkey.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                2u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.script_pubkey.write_to(__cache, buf);
+        }
+        {
+            let val = self.scheme.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(3u32, val, buf);
+            }
+        }
+        if self.index.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                4u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.index.write_to(__cache, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.address, buf)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.script_pubkey.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.scheme = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.index.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, buf, ctx.depth())?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.address.clear();
+        self.script_pubkey = ::buffa::MessageField::none();
+        self.scheme = ::buffa::EnumValue::from(0);
+        self.index = ::buffa::MessageField::none();
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for CreateP2qhAddressResponse {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __CREATE_P2QH_ADDRESS_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/cusf.mainchain.v1.CreateP2qhAddressResponse",
+    to_json: ::buffa::type_registry::any_to_json::<CreateP2qhAddressResponse>,
+    from_json: ::buffa::type_registry::any_from_json::<CreateP2qhAddressResponse>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct ListP2qhOutputsRequest {}
+impl ::core::fmt::Debug for ListP2qhOutputsRequest {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("ListP2qhOutputsRequest").finish()
+    }
+}
+impl ListP2qhOutputsRequest {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.ListP2qhOutputsRequest";
+}
+::buffa::impl_default_instance!(ListP2qhOutputsRequest);
+impl ::buffa_descriptor::reflect::Reflectable for ListP2qhOutputsRequest {
+    /// Bridge-mode reflective handle: encodes `self` and decodes
+    /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+    /// against the package's embedded descriptor pool.
+    ///
+    /// # Performance
+    ///
+    /// One full encode/decode round-trip plus a heap allocation per
+    /// call. Hold onto the returned handle for repeated field reads
+    /// rather than calling `reflect()` per field.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the embedded `FileDescriptorSet` is malformed or
+    /// `Self::FULL_NAME` is not registered. Both indicate codegen
+    /// emitted inconsistent output, not consumer misuse — except
+    /// when this type was re-exported from a different
+    /// `buffa-build` invocation, whose pool is a different
+    /// instance. Each `generate_reflection(true)` codegen run
+    /// embeds its own pool; do not mix `reflect()` calls across
+    /// independently-generated crates.
+    fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+        let pool = __buffa::reflect::descriptor_pool();
+        let idx = pool
+            .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+            .unwrap_or_else(|| {
+                panic!(
+                    "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                    < Self as ::buffa::MessageName > ::FULL_NAME,
+                )
+            });
+        ::buffa_descriptor::reflect::ReflectCow::Owned(
+            ::buffa::alloc::boxed::Box::new(
+                ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                    self,
+                    ::buffa::alloc::sync::Arc::clone(pool),
+                    idx,
+                ),
+            ),
+        )
+    }
+}
+impl ::buffa_descriptor::reflect::ReflectElement for ListP2qhOutputsRequest {
+    /// Bridge-mode element reflection: each call snapshots this
+    /// element through [`Reflectable::reflect`]
+    /// (one encode/decode round-trip plus an allocation).
+    ///
+    /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+    fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+        ::buffa_descriptor::reflect::ValueRef::Message(
+            ::buffa_descriptor::reflect::Reflectable::reflect(self),
+        )
+    }
+}
+impl ::buffa::MessageName for ListP2qhOutputsRequest {
+    const PACKAGE: &'static str = "cusf.mainchain.v1";
+    const NAME: &'static str = "ListP2qhOutputsRequest";
+    const FULL_NAME: &'static str = "cusf.mainchain.v1.ListP2qhOutputsRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.ListP2qhOutputsRequest";
+}
+impl ::buffa::Message for ListP2qhOutputsRequest {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let size = 0u64;
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        _buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, buf, ctx.depth())?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {}
+}
+impl ::buffa::json_helpers::ProtoElemJson for ListP2qhOutputsRequest {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __LIST_P2QH_OUTPUTS_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/cusf.mainchain.v1.ListP2qhOutputsRequest",
+    to_json: ::buffa::type_registry::any_to_json::<ListP2qhOutputsRequest>,
+    from_json: ::buffa::type_registry::any_from_json::<ListP2qhOutputsRequest>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct ListP2qhOutputsResponse {
+    /// Field 1: `outputs`
+    #[serde(
+        rename = "outputs",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    pub outputs: ::buffa::alloc::vec::Vec<list_p2qh_outputs_response::Output>,
+}
+impl ::core::fmt::Debug for ListP2qhOutputsResponse {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("ListP2qhOutputsResponse")
+            .field("outputs", &self.outputs)
+            .finish()
+    }
+}
+impl ListP2qhOutputsResponse {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.ListP2qhOutputsResponse";
+}
+::buffa::impl_default_instance!(ListP2qhOutputsResponse);
+impl ::buffa_descriptor::reflect::Reflectable for ListP2qhOutputsResponse {
+    /// Bridge-mode reflective handle: encodes `self` and decodes
+    /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+    /// against the package's embedded descriptor pool.
+    ///
+    /// # Performance
+    ///
+    /// One full encode/decode round-trip plus a heap allocation per
+    /// call. Hold onto the returned handle for repeated field reads
+    /// rather than calling `reflect()` per field.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the embedded `FileDescriptorSet` is malformed or
+    /// `Self::FULL_NAME` is not registered. Both indicate codegen
+    /// emitted inconsistent output, not consumer misuse — except
+    /// when this type was re-exported from a different
+    /// `buffa-build` invocation, whose pool is a different
+    /// instance. Each `generate_reflection(true)` codegen run
+    /// embeds its own pool; do not mix `reflect()` calls across
+    /// independently-generated crates.
+    fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+        let pool = __buffa::reflect::descriptor_pool();
+        let idx = pool
+            .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+            .unwrap_or_else(|| {
+                panic!(
+                    "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                    < Self as ::buffa::MessageName > ::FULL_NAME,
+                )
+            });
+        ::buffa_descriptor::reflect::ReflectCow::Owned(
+            ::buffa::alloc::boxed::Box::new(
+                ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                    self,
+                    ::buffa::alloc::sync::Arc::clone(pool),
+                    idx,
+                ),
+            ),
+        )
+    }
+}
+impl ::buffa_descriptor::reflect::ReflectElement for ListP2qhOutputsResponse {
+    /// Bridge-mode element reflection: each call snapshots this
+    /// element through [`Reflectable::reflect`]
+    /// (one encode/decode round-trip plus an allocation).
+    ///
+    /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+    fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+        ::buffa_descriptor::reflect::ValueRef::Message(
+            ::buffa_descriptor::reflect::Reflectable::reflect(self),
+        )
+    }
+}
+impl ::buffa::MessageName for ListP2qhOutputsResponse {
+    const PACKAGE: &'static str = "cusf.mainchain.v1";
+    const NAME: &'static str = "ListP2qhOutputsResponse";
+    const FULL_NAME: &'static str = "cusf.mainchain.v1.ListP2qhOutputsResponse";
+    const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.ListP2qhOutputsResponse";
+}
+impl ::buffa::Message for ListP2qhOutputsResponse {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        for v in &self.outputs {
+            let __slot = __cache.reserve();
+            let inner_size = v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        for v in &self.outputs {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            v.write_to(__cache, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let mut elem = ::core::default::Default::default();
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&elem),
+                )?;
+                ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
+                self.outputs.push(elem);
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, buf, ctx.depth())?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.outputs.clear();
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for ListP2qhOutputsResponse {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __LIST_P2QH_OUTPUTS_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/cusf.mainchain.v1.ListP2qhOutputsResponse",
+    to_json: ::buffa::type_registry::any_to_json::<ListP2qhOutputsResponse>,
+    from_json: ::buffa::type_registry::any_from_json::<ListP2qhOutputsResponse>,
+    is_wkt: false,
+};
+pub mod list_p2qh_outputs_response {
+    #[allow(unused_imports)]
+    use super::*;
+    #[derive(Clone, PartialEq, Default)]
+    #[derive(::serde::Serialize, ::serde::Deserialize)]
+    #[serde(default)]
+    pub struct Output {
+        /// Field 1: `txid`
+        #[serde(
+            rename = "txid",
+            skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+        )]
+        pub txid: ::buffa::MessageField<
+            super::super::super::common::v1::ReverseHex,
+            ::buffa::Inline<super::super::super::common::v1::ReverseHex>,
+        >,
+        /// Field 2: `vout`
+        #[serde(
+            rename = "vout",
+            with = "::buffa::json_helpers::uint32",
+            skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u32"
+        )]
+        pub vout: u32,
+        /// Field 3: `value_sats`
+        #[serde(
+            rename = "valueSats",
+            alias = "value_sats",
+            with = "::buffa::json_helpers::uint64",
+            skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u64"
+        )]
+        pub value_sats: u64,
+        /// Field 4: `script_pubkey`
+        #[serde(
+            rename = "scriptPubkey",
+            alias = "script_pubkey",
+            skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+        )]
+        pub script_pubkey: ::buffa::MessageField<
+            super::super::super::common::v1::ConsensusHex,
+            ::buffa::Inline<super::super::super::common::v1::ConsensusHex>,
+        >,
+        /// Field 6: `scheme`
+        #[serde(
+            rename = "scheme",
+            with = "::buffa::json_helpers::proto_enum",
+            skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
+        )]
+        pub scheme: ::buffa::EnumValue<super::P2qhScheme>,
+        /// Field 7: `index`
+        #[serde(
+            rename = "index",
+            skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+        )]
+        pub index: ::buffa::MessageField<
+            ::buffa_types::google::protobuf::UInt32Value,
+            ::buffa::Inline<::buffa_types::google::protobuf::UInt32Value>,
+        >,
+        /// Field 8: `address`
+        #[serde(
+            rename = "address",
+            with = "::buffa::json_helpers::proto_string",
+            skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+        )]
+        pub address: ::buffa::alloc::string::String,
+    }
+    impl ::core::fmt::Debug for Output {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.debug_struct("Output")
+                .field("txid", &self.txid)
+                .field("vout", &self.vout)
+                .field("value_sats", &self.value_sats)
+                .field("script_pubkey", &self.script_pubkey)
+                .field("scheme", &self.scheme)
+                .field("index", &self.index)
+                .field("address", &self.address)
+                .finish()
+        }
+    }
+    impl Output {
+        /// Protobuf type URL for this message, for use with `Any::pack` and
+        /// `Any::unpack_if`.
+        ///
+        /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+        pub const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.ListP2qhOutputsResponse.Output";
+    }
+    ::buffa::impl_default_instance!(Output);
+    impl ::buffa_descriptor::reflect::Reflectable for Output {
+        /// Bridge-mode reflective handle: encodes `self` and decodes
+        /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+        /// against the package's embedded descriptor pool.
+        ///
+        /// # Performance
+        ///
+        /// One full encode/decode round-trip plus a heap allocation per
+        /// call. Hold onto the returned handle for repeated field reads
+        /// rather than calling `reflect()` per field.
+        ///
+        /// # Panics
+        ///
+        /// Panics if the embedded `FileDescriptorSet` is malformed or
+        /// `Self::FULL_NAME` is not registered. Both indicate codegen
+        /// emitted inconsistent output, not consumer misuse — except
+        /// when this type was re-exported from a different
+        /// `buffa-build` invocation, whose pool is a different
+        /// instance. Each `generate_reflection(true)` codegen run
+        /// embeds its own pool; do not mix `reflect()` calls across
+        /// independently-generated crates.
+        fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+            let pool = __buffa::reflect::descriptor_pool();
+            let idx = pool
+                .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+                .unwrap_or_else(|| {
+                    panic!(
+                        "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                        < Self as ::buffa::MessageName > ::FULL_NAME,
+                    )
+                });
+            ::buffa_descriptor::reflect::ReflectCow::Owned(
+                ::buffa::alloc::boxed::Box::new(
+                    ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                        self,
+                        ::buffa::alloc::sync::Arc::clone(pool),
+                        idx,
+                    ),
+                ),
+            )
+        }
+    }
+    impl ::buffa_descriptor::reflect::ReflectElement for Output {
+        /// Bridge-mode element reflection: each call snapshots this
+        /// element through [`Reflectable::reflect`]
+        /// (one encode/decode round-trip plus an allocation).
+        ///
+        /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+        fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+            ::buffa_descriptor::reflect::ValueRef::Message(
+                ::buffa_descriptor::reflect::Reflectable::reflect(self),
+            )
+        }
+    }
+    impl ::buffa::MessageName for Output {
+        const PACKAGE: &'static str = "cusf.mainchain.v1";
+        const NAME: &'static str = "ListP2qhOutputsResponse.Output";
+        const FULL_NAME: &'static str = "cusf.mainchain.v1.ListP2qhOutputsResponse.Output";
+        const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.ListP2qhOutputsResponse.Output";
+    }
+    impl ::buffa::Message for Output {
+        /// Returns the total encoded size in bytes.
+        ///
+        /// Accumulates in `u64` (which cannot overflow for in-memory
+        /// data) and saturates to `u32` at return, so a message whose
+        /// encoded size exceeds the 2 GiB protobuf limit yields a value
+        /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+        /// points reject, never a silently wrapped size.
+        #[allow(clippy::let_and_return)]
+        fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+            #[allow(unused_imports)]
+            use ::buffa::Enumeration as _;
+            let mut size = 0u64;
+            if self.txid.is_set() {
+                let __slot = __cache.reserve();
+                let inner_size = self.txid.compute_size(__cache);
+                __cache.set(__slot, inner_size);
+                size
+                    += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                        + inner_size as u64;
+            }
+            if self.vout != 0u32 {
+                size += 1u64 + ::buffa::types::uint32_encoded_len(self.vout) as u64;
+            }
+            if self.value_sats != 0u64 {
+                size
+                    += 1u64 + ::buffa::types::uint64_encoded_len(self.value_sats) as u64;
+            }
+            if self.script_pubkey.is_set() {
+                let __slot = __cache.reserve();
+                let inner_size = self.script_pubkey.compute_size(__cache);
+                __cache.set(__slot, inner_size);
+                size
+                    += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                        + inner_size as u64;
+            }
+            {
+                let val = self.scheme.to_i32();
+                if val != 0 {
+                    size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+                }
+            }
+            if self.index.is_set() {
+                let __slot = __cache.reserve();
+                let inner_size = self.index.compute_size(__cache);
+                __cache.set(__slot, inner_size);
+                size
+                    += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                        + inner_size as u64;
+            }
+            if !self.address.is_empty() {
+                size += 1u64 + ::buffa::types::string_encoded_len(&self.address) as u64;
+            }
+            ::buffa::saturate_size(size)
+        }
+        fn write_to(
+            &self,
+            __cache: &mut ::buffa::SizeCache,
+            buf: &mut impl ::buffa::EncodeSink,
+        ) {
+            #[allow(unused_imports)]
+            use ::buffa::Enumeration as _;
+            if self.txid.is_set() {
+                ::buffa::types::put_len_delimited_header(
+                    1u32,
+                    u64::from(__cache.consume_next()),
+                    buf,
+                );
+                self.txid.write_to(__cache, buf);
+            }
+            if self.vout != 0u32 {
+                ::buffa::types::put_uint32_field(2u32, self.vout, buf);
+            }
+            if self.value_sats != 0u64 {
+                ::buffa::types::put_uint64_field(3u32, self.value_sats, buf);
+            }
+            if self.script_pubkey.is_set() {
+                ::buffa::types::put_len_delimited_header(
+                    4u32,
+                    u64::from(__cache.consume_next()),
+                    buf,
+                );
+                self.script_pubkey.write_to(__cache, buf);
+            }
+            {
+                let val = self.scheme.to_i32();
+                if val != 0 {
+                    ::buffa::types::put_int32_field(6u32, val, buf);
+                }
+            }
+            if self.index.is_set() {
+                ::buffa::types::put_len_delimited_header(
+                    7u32,
+                    u64::from(__cache.consume_next()),
+                    buf,
+                );
+                self.index.write_to(__cache, buf);
+            }
+            if !self.address.is_empty() {
+                ::buffa::types::put_string_field(8u32, &self.address, buf);
+            }
+        }
+        fn merge_field(
+            &mut self,
+            tag: ::buffa::encoding::Tag,
+            buf: &mut impl ::buffa::bytes::Buf,
+            ctx: ::buffa::DecodeContext<'_>,
+        ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+            #[allow(unused_imports)]
+            use ::buffa::bytes::Buf as _;
+            #[allow(unused_imports)]
+            use ::buffa::Enumeration as _;
+            match tag.field_number() {
+                1u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::LengthDelimited,
+                    )?;
+                    ::buffa::Message::merge_length_delimited(
+                        self.txid.get_or_insert_default(),
+                        buf,
+                        ctx,
+                    )?;
+                }
+                2u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Varint,
+                    )?;
+                    self.vout = ::buffa::types::decode_uint32(buf)?;
+                }
+                3u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Varint,
+                    )?;
+                    self.value_sats = ::buffa::types::decode_uint64(buf)?;
+                }
+                4u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::LengthDelimited,
+                    )?;
+                    ::buffa::Message::merge_length_delimited(
+                        self.script_pubkey.get_or_insert_default(),
+                        buf,
+                        ctx,
+                    )?;
+                }
+                6u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Varint,
+                    )?;
+                    self.scheme = ::buffa::EnumValue::from(
+                        ::buffa::types::decode_int32(buf)?,
+                    );
+                }
+                7u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::LengthDelimited,
+                    )?;
+                    ::buffa::Message::merge_length_delimited(
+                        self.index.get_or_insert_default(),
+                        buf,
+                        ctx,
+                    )?;
+                }
+                8u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::LengthDelimited,
+                    )?;
+                    ::buffa::types::merge_string(&mut self.address, buf)?;
+                }
+                _ => {
+                    ::buffa::encoding::skip_field_depth(tag, buf, ctx.depth())?;
+                }
+            }
+            ::core::result::Result::Ok(())
+        }
+        fn clear(&mut self) {
+            self.txid = ::buffa::MessageField::none();
+            self.vout = 0u32;
+            self.value_sats = 0u64;
+            self.script_pubkey = ::buffa::MessageField::none();
+            self.scheme = ::buffa::EnumValue::from(0);
+            self.index = ::buffa::MessageField::none();
+            self.address.clear();
+        }
+    }
+    impl ::buffa::json_helpers::ProtoElemJson for Output {
+        fn serialize_proto_json<S: ::serde::Serializer>(
+            v: &Self,
+            s: S,
+        ) -> ::core::result::Result<S::Ok, S::Error> {
+            ::serde::Serialize::serialize(v, s)
+        }
+        fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+            d: D,
+        ) -> ::core::result::Result<Self, D::Error> {
+            <Self as ::serde::Deserialize>::deserialize(d)
+        }
+    }
+    #[doc(hidden)]
+    pub const __OUTPUT_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+        type_url: "type.googleapis.com/cusf.mainchain.v1.ListP2qhOutputsResponse.Output",
+        to_json: ::buffa::type_registry::any_to_json::<Output>,
+        from_json: ::buffa::type_registry::any_from_json::<Output>,
+        is_wkt: false,
+    };
+    #[doc(inline)]
+    pub use super::__buffa::view::list_p2qh_outputs_response::OutputView;
+    #[doc(inline)]
+    pub use super::__buffa::view::list_p2qh_outputs_response::OutputOwnedView;
+}
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct SpendP2qhRequest {
+    /// Field 1: `txid`
+    #[serde(
+        rename = "txid",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub txid: ::buffa::MessageField<
+        super::super::common::v1::ReverseHex,
+        ::buffa::Inline<super::super::common::v1::ReverseHex>,
+    >,
+    /// Field 2: `vout`
+    #[serde(
+        rename = "vout",
+        with = "::buffa::json_helpers::uint32",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u32"
+    )]
+    pub vout: u32,
+    /// Destination address for the spend.
+    ///
+    /// Field 3: `destination`
+    #[serde(
+        rename = "destination",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub destination: ::buffa::alloc::string::String,
+    /// Field 4: `amount_sats`
+    #[serde(
+        rename = "amountSats",
+        alias = "amount_sats",
+        with = "::buffa::json_helpers::uint64",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u64"
+    )]
+    pub amount_sats: u64,
+    /// Absolute fee in sats. If unset, the spend pays the queue's minimum
+    /// feerate (the node's mempool minimum, at least 1 sat/vB). The remainder
+    /// (`prevout_value - amount_sats - fee`) is returned as change to a freshly
+    /// minted P2QH address of the same scheme, not burned as fee. Sub-dust change
+    /// folds back into the fee.
+    ///
+    /// Field 5: `fee_sats`
+    #[serde(
+        rename = "feeSats",
+        alias = "fee_sats",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub fee_sats: ::buffa::MessageField<
+        ::buffa_types::google::protobuf::UInt64Value,
+        ::buffa::Inline<::buffa_types::google::protobuf::UInt64Value>,
+    >,
+}
+impl ::core::fmt::Debug for SpendP2qhRequest {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("SpendP2qhRequest")
+            .field("txid", &self.txid)
+            .field("vout", &self.vout)
+            .field("destination", &self.destination)
+            .field("amount_sats", &self.amount_sats)
+            .field("fee_sats", &self.fee_sats)
+            .finish()
+    }
+}
+impl SpendP2qhRequest {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.SpendP2qhRequest";
+}
+::buffa::impl_default_instance!(SpendP2qhRequest);
+impl ::buffa_descriptor::reflect::Reflectable for SpendP2qhRequest {
+    /// Bridge-mode reflective handle: encodes `self` and decodes
+    /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+    /// against the package's embedded descriptor pool.
+    ///
+    /// # Performance
+    ///
+    /// One full encode/decode round-trip plus a heap allocation per
+    /// call. Hold onto the returned handle for repeated field reads
+    /// rather than calling `reflect()` per field.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the embedded `FileDescriptorSet` is malformed or
+    /// `Self::FULL_NAME` is not registered. Both indicate codegen
+    /// emitted inconsistent output, not consumer misuse — except
+    /// when this type was re-exported from a different
+    /// `buffa-build` invocation, whose pool is a different
+    /// instance. Each `generate_reflection(true)` codegen run
+    /// embeds its own pool; do not mix `reflect()` calls across
+    /// independently-generated crates.
+    fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+        let pool = __buffa::reflect::descriptor_pool();
+        let idx = pool
+            .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+            .unwrap_or_else(|| {
+                panic!(
+                    "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                    < Self as ::buffa::MessageName > ::FULL_NAME,
+                )
+            });
+        ::buffa_descriptor::reflect::ReflectCow::Owned(
+            ::buffa::alloc::boxed::Box::new(
+                ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                    self,
+                    ::buffa::alloc::sync::Arc::clone(pool),
+                    idx,
+                ),
+            ),
+        )
+    }
+}
+impl ::buffa_descriptor::reflect::ReflectElement for SpendP2qhRequest {
+    /// Bridge-mode element reflection: each call snapshots this
+    /// element through [`Reflectable::reflect`]
+    /// (one encode/decode round-trip plus an allocation).
+    ///
+    /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+    fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+        ::buffa_descriptor::reflect::ValueRef::Message(
+            ::buffa_descriptor::reflect::Reflectable::reflect(self),
+        )
+    }
+}
+impl ::buffa::MessageName for SpendP2qhRequest {
+    const PACKAGE: &'static str = "cusf.mainchain.v1";
+    const NAME: &'static str = "SpendP2qhRequest";
+    const FULL_NAME: &'static str = "cusf.mainchain.v1.SpendP2qhRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.SpendP2qhRequest";
+}
+impl ::buffa::Message for SpendP2qhRequest {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.txid.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.txid.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if self.vout != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.vout) as u64;
+        }
+        if !self.destination.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.destination) as u64;
+        }
+        if self.amount_sats != 0u64 {
+            size += 1u64 + ::buffa::types::uint64_encoded_len(self.amount_sats) as u64;
+        }
+        if self.fee_sats.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.fee_sats.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if self.txid.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.txid.write_to(__cache, buf);
+        }
+        if self.vout != 0u32 {
+            ::buffa::types::put_uint32_field(2u32, self.vout, buf);
+        }
+        if !self.destination.is_empty() {
+            ::buffa::types::put_string_field(3u32, &self.destination, buf);
+        }
+        if self.amount_sats != 0u64 {
+            ::buffa::types::put_uint64_field(4u32, self.amount_sats, buf);
+        }
+        if self.fee_sats.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                5u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.fee_sats.write_to(__cache, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.txid.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.vout = ::buffa::types::decode_uint32(buf)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.destination, buf)?;
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.amount_sats = ::buffa::types::decode_uint64(buf)?;
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.fee_sats.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, buf, ctx.depth())?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.txid = ::buffa::MessageField::none();
+        self.vout = 0u32;
+        self.destination.clear();
+        self.amount_sats = 0u64;
+        self.fee_sats = ::buffa::MessageField::none();
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for SpendP2qhRequest {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __SPEND_P2QH_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/cusf.mainchain.v1.SpendP2qhRequest",
+    to_json: ::buffa::type_registry::any_to_json::<SpendP2qhRequest>,
+    from_json: ::buffa::type_registry::any_from_json::<SpendP2qhRequest>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct SpendP2qhResponse {
+    /// Field 1: `txid`
+    #[serde(
+        rename = "txid",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub txid: ::buffa::MessageField<
+        super::super::common::v1::ReverseHex,
+        ::buffa::Inline<super::super::common::v1::ReverseHex>,
+    >,
+    /// The P2QH change address the remainder was sent to, if a change output was
+    /// created. Empty on a full drain or when sub-dust change folded into the fee.
+    ///
+    /// Field 2: `change_address`
+    #[serde(
+        rename = "changeAddress",
+        alias = "change_address",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub change_address: ::buffa::alloc::string::String,
+    /// The change amount in sats (0 when there is no change output).
+    ///
+    /// Field 3: `change_sats`
+    #[serde(
+        rename = "changeSats",
+        alias = "change_sats",
+        with = "::buffa::json_helpers::uint64",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u64"
+    )]
+    pub change_sats: u64,
+}
+impl ::core::fmt::Debug for SpendP2qhResponse {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("SpendP2qhResponse")
+            .field("txid", &self.txid)
+            .field("change_address", &self.change_address)
+            .field("change_sats", &self.change_sats)
+            .finish()
+    }
+}
+impl SpendP2qhResponse {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.SpendP2qhResponse";
+}
+::buffa::impl_default_instance!(SpendP2qhResponse);
+impl ::buffa_descriptor::reflect::Reflectable for SpendP2qhResponse {
+    /// Bridge-mode reflective handle: encodes `self` and decodes
+    /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+    /// against the package's embedded descriptor pool.
+    ///
+    /// # Performance
+    ///
+    /// One full encode/decode round-trip plus a heap allocation per
+    /// call. Hold onto the returned handle for repeated field reads
+    /// rather than calling `reflect()` per field.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the embedded `FileDescriptorSet` is malformed or
+    /// `Self::FULL_NAME` is not registered. Both indicate codegen
+    /// emitted inconsistent output, not consumer misuse — except
+    /// when this type was re-exported from a different
+    /// `buffa-build` invocation, whose pool is a different
+    /// instance. Each `generate_reflection(true)` codegen run
+    /// embeds its own pool; do not mix `reflect()` calls across
+    /// independently-generated crates.
+    fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+        let pool = __buffa::reflect::descriptor_pool();
+        let idx = pool
+            .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+            .unwrap_or_else(|| {
+                panic!(
+                    "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                    < Self as ::buffa::MessageName > ::FULL_NAME,
+                )
+            });
+        ::buffa_descriptor::reflect::ReflectCow::Owned(
+            ::buffa::alloc::boxed::Box::new(
+                ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                    self,
+                    ::buffa::alloc::sync::Arc::clone(pool),
+                    idx,
+                ),
+            ),
+        )
+    }
+}
+impl ::buffa_descriptor::reflect::ReflectElement for SpendP2qhResponse {
+    /// Bridge-mode element reflection: each call snapshots this
+    /// element through [`Reflectable::reflect`]
+    /// (one encode/decode round-trip plus an allocation).
+    ///
+    /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+    fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+        ::buffa_descriptor::reflect::ValueRef::Message(
+            ::buffa_descriptor::reflect::Reflectable::reflect(self),
+        )
+    }
+}
+impl ::buffa::MessageName for SpendP2qhResponse {
+    const PACKAGE: &'static str = "cusf.mainchain.v1";
+    const NAME: &'static str = "SpendP2qhResponse";
+    const FULL_NAME: &'static str = "cusf.mainchain.v1.SpendP2qhResponse";
+    const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.SpendP2qhResponse";
+}
+impl ::buffa::Message for SpendP2qhResponse {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.txid.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.txid.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if !self.change_address.is_empty() {
+            size
+                += 1u64
+                    + ::buffa::types::string_encoded_len(&self.change_address) as u64;
+        }
+        if self.change_sats != 0u64 {
+            size += 1u64 + ::buffa::types::uint64_encoded_len(self.change_sats) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if self.txid.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.txid.write_to(__cache, buf);
+        }
+        if !self.change_address.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.change_address, buf);
+        }
+        if self.change_sats != 0u64 {
+            ::buffa::types::put_uint64_field(3u32, self.change_sats, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.txid.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.change_address, buf)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.change_sats = ::buffa::types::decode_uint64(buf)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, buf, ctx.depth())?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.txid = ::buffa::MessageField::none();
+        self.change_address.clear();
+        self.change_sats = 0u64;
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for SpendP2qhResponse {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __SPEND_P2QH_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/cusf.mainchain.v1.SpendP2qhResponse",
+    to_json: ::buffa::type_registry::any_to_json::<SpendP2qhResponse>,
+    from_json: ::buffa::type_registry::any_from_json::<SpendP2qhResponse>,
+    is_wkt: false,
+};
 #[allow(
     non_camel_case_types,
     dead_code,
@@ -23395,7 +25220,9 @@ pub mod __buffa {
             pub unspent_output_count: u32,
             /// Field 4: `descriptors` (map)
             pub descriptors: ::buffa::MapView<'a, &'a str, &'a str>,
-            /// The chain tip the wallet is synced to.
+            /// The chain tip the wallet is synced to: the lower of the wallet's tip and
+            /// the validator's, so waiting for a height guarantees both the wallet's
+            /// coins and the P2QH outputs (ListP2qhOutputs) are current through it.
             ///
             /// Field 5: `tip`
             pub tip: ::buffa::MessageFieldView<
@@ -23920,7 +25747,9 @@ pub mod __buffa {
             pub fn descriptors(&self) -> &::buffa::MapView<'_, &'_ str, &'_ str> {
                 &self.0.reborrow().descriptors
             }
-            /// The chain tip the wallet is synced to.
+            /// The chain tip the wallet is synced to: the lower of the wallet's tip and
+            /// the validator's, so waiting for a height guarantees both the wallet's
+            /// coins and the P2QH outputs (ListP2qhOutputs) are current through it.
             ///
             /// Field 5: `tip`
             #[must_use]
@@ -26097,6 +27926,2670 @@ pub mod __buffa {
                 }
             }
         }
+        #[derive(Clone, Debug, Default)]
+        pub struct CreateP2qhAddressRequestView<'a> {
+            /// Field 1: `scheme`
+            pub scheme: ::buffa::EnumValue<super::super::P2qhScheme>,
+            #[doc(hidden)]
+            pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+        }
+        impl<'a> ::buffa::MessageView<'a> for CreateP2qhAddressRequestView<'a> {
+            type Owned = super::super::CreateP2qhAddressRequest;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                _before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.scheme = ::buffa::EnumValue::from(
+                            ::buffa::types::decode_int32(&mut cur)?,
+                        );
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::CreateP2qhAddressRequest,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::CreateP2qhAddressRequest,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::CreateP2qhAddressRequest {
+                    scheme: self.scheme,
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for CreateP2qhAddressRequestView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                {
+                    let val = self.scheme.to_i32();
+                    if val != 0 {
+                        size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+                    }
+                }
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                _cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                {
+                    let val = self.scheme.to_i32();
+                    if val != 0 {
+                        ::buffa::types::put_int32_field(1u32, val, buf);
+                    }
+                }
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for CreateP2qhAddressRequestView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                if !::buffa::json_helpers::skip_if::is_default_enum_value(&self.scheme) {
+                    __map.serialize_entry("scheme", &self.scheme)?;
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for CreateP2qhAddressRequestView<'a> {
+            const PACKAGE: &'static str = "cusf.mainchain.v1";
+            const NAME: &'static str = "CreateP2qhAddressRequest";
+            const FULL_NAME: &'static str = "cusf.mainchain.v1.CreateP2qhAddressRequest";
+            const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.CreateP2qhAddressRequest";
+        }
+        ::buffa::impl_default_view_instance!(CreateP2qhAddressRequestView);
+        ::buffa::impl_view_reborrow!(CreateP2qhAddressRequestView);
+        /** Self-contained, `'static` owned view of a `CreateP2qhAddressRequest` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`CreateP2qhAddressRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`CreateP2qhAddressRequestView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct CreateP2qhAddressRequestOwnedView(
+            ::buffa::OwnedView<CreateP2qhAddressRequestView<'static>>,
+        );
+        impl CreateP2qhAddressRequestOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CreateP2qhAddressRequestOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CreateP2qhAddressRequestOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::CreateP2qhAddressRequest,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CreateP2qhAddressRequestOwnedView(
+                        ::buffa::OwnedView::from_owned(msg)?,
+                    ),
+                )
+            }
+            /// Borrow the full [`CreateP2qhAddressRequestView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &CreateP2qhAddressRequestView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::CreateP2qhAddressRequest {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Field 1: `scheme`
+            #[must_use]
+            pub fn scheme(&self) -> ::buffa::EnumValue<super::super::P2qhScheme> {
+                self.0.reborrow().scheme
+            }
+        }
+        impl ::core::convert::From<
+            ::buffa::OwnedView<CreateP2qhAddressRequestView<'static>>,
+        > for CreateP2qhAddressRequestOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<CreateP2qhAddressRequestView<'static>>,
+            ) -> Self {
+                CreateP2qhAddressRequestOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<CreateP2qhAddressRequestOwnedView>
+        for ::buffa::OwnedView<CreateP2qhAddressRequestView<'static>> {
+            fn from(wrapper: CreateP2qhAddressRequestOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<
+            ::buffa::OwnedView<CreateP2qhAddressRequestView<'static>>,
+        > for CreateP2qhAddressRequestOwnedView {
+            fn as_ref(
+                &self,
+            ) -> &::buffa::OwnedView<CreateP2qhAddressRequestView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::CreateP2qhAddressRequest {
+            type View<'a> = CreateP2qhAddressRequestView<'a>;
+            type ViewHandle = CreateP2qhAddressRequestOwnedView;
+        }
+        impl ::serde::Serialize for CreateP2qhAddressRequestOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct CreateP2qhAddressResponseView<'a> {
+            /// Field 1: `address`
+            pub address: &'a str,
+            /// Field 2: `script_pubkey`
+            pub script_pubkey: ::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ConsensusHexView<
+                    'a,
+                >,
+            >,
+            /// Field 3: `scheme`
+            pub scheme: ::buffa::EnumValue<super::super::P2qhScheme>,
+            /// Derivation index under the wallet's P2QH root.
+            ///
+            /// Field 4: `index`
+            pub index: ::buffa::MessageFieldView<
+                ::buffa_types::google::protobuf::__buffa::view::UInt32ValueView<'a>,
+            >,
+        }
+        impl<'a> ::buffa::MessageView<'a> for CreateP2qhAddressResponseView<'a> {
+            type Owned = super::super::CreateP2qhAddressResponse;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                _before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.address = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.script_pubkey.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.script_pubkey = ::buffa::MessageFieldView::set(
+                                    <super::super::super::super::common::v1::__buffa::view::ConsensusHexView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
+                    3u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.scheme = ::buffa::EnumValue::from(
+                            ::buffa::types::decode_int32(&mut cur)?,
+                        );
+                    }
+                    4u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.index.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.index = ::buffa::MessageFieldView::set(
+                                    <::buffa_types::google::protobuf::__buffa::view::UInt32ValueView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::CreateP2qhAddressResponse,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::CreateP2qhAddressResponse,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::CreateP2qhAddressResponse {
+                    address: self.address.to_string(),
+                    script_pubkey: match self.script_pubkey.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::super::super::common::v1::ConsensusHex,
+                                ::buffa::Inline<
+                                    super::super::super::super::common::v1::ConsensusHex,
+                                >,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
+                    scheme: self.scheme,
+                    index: match self.index.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                ::buffa_types::google::protobuf::UInt32Value,
+                                ::buffa::Inline<
+                                    ::buffa_types::google::protobuf::UInt32Value,
+                                >,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for CreateP2qhAddressResponseView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if !self.address.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.address) as u64;
+                }
+                if self.script_pubkey.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.script_pubkey.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                {
+                    let val = self.scheme.to_i32();
+                    if val != 0 {
+                        size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+                    }
+                }
+                if self.index.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.index.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                __cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if !self.address.is_empty() {
+                    ::buffa::types::put_string_field(1u32, &self.address, buf);
+                }
+                if self.script_pubkey.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        2u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.script_pubkey.write_to(__cache, buf);
+                }
+                {
+                    let val = self.scheme.to_i32();
+                    if val != 0 {
+                        ::buffa::types::put_int32_field(3u32, val, buf);
+                    }
+                }
+                if self.index.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        4u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.index.write_to(__cache, buf);
+                }
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for CreateP2qhAddressResponseView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.address) {
+                    __map.serialize_entry("address", self.address)?;
+                }
+                {
+                    if let ::core::option::Option::Some(__v) = self
+                        .script_pubkey
+                        .as_option()
+                    {
+                        __map.serialize_entry("scriptPubkey", __v)?;
+                    }
+                }
+                if !::buffa::json_helpers::skip_if::is_default_enum_value(&self.scheme) {
+                    __map.serialize_entry("scheme", &self.scheme)?;
+                }
+                {
+                    if let ::core::option::Option::Some(__v) = self.index.as_option() {
+                        __map.serialize_entry("index", __v)?;
+                    }
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for CreateP2qhAddressResponseView<'a> {
+            const PACKAGE: &'static str = "cusf.mainchain.v1";
+            const NAME: &'static str = "CreateP2qhAddressResponse";
+            const FULL_NAME: &'static str = "cusf.mainchain.v1.CreateP2qhAddressResponse";
+            const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.CreateP2qhAddressResponse";
+        }
+        ::buffa::impl_default_view_instance!(CreateP2qhAddressResponseView);
+        ::buffa::impl_view_reborrow!(CreateP2qhAddressResponseView);
+        /** Self-contained, `'static` owned view of a `CreateP2qhAddressResponse` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`CreateP2qhAddressResponseView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`CreateP2qhAddressResponseView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct CreateP2qhAddressResponseOwnedView(
+            ::buffa::OwnedView<CreateP2qhAddressResponseView<'static>>,
+        );
+        impl CreateP2qhAddressResponseOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CreateP2qhAddressResponseOwnedView(
+                        ::buffa::OwnedView::decode(bytes)?,
+                    ),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CreateP2qhAddressResponseOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::CreateP2qhAddressResponse,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CreateP2qhAddressResponseOwnedView(
+                        ::buffa::OwnedView::from_owned(msg)?,
+                    ),
+                )
+            }
+            /// Borrow the full [`CreateP2qhAddressResponseView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &CreateP2qhAddressResponseView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::CreateP2qhAddressResponse {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Field 1: `address`
+            #[must_use]
+            pub fn address(&self) -> &'_ str {
+                self.0.reborrow().address
+            }
+            /// Field 2: `script_pubkey`
+            #[must_use]
+            pub fn script_pubkey(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ConsensusHexView<
+                    '_,
+                >,
+            > {
+                &self.0.reborrow().script_pubkey
+            }
+            /// Field 3: `scheme`
+            #[must_use]
+            pub fn scheme(&self) -> ::buffa::EnumValue<super::super::P2qhScheme> {
+                self.0.reborrow().scheme
+            }
+            /// Derivation index under the wallet's P2QH root.
+            ///
+            /// Field 4: `index`
+            #[must_use]
+            pub fn index(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                ::buffa_types::google::protobuf::__buffa::view::UInt32ValueView<'_>,
+            > {
+                &self.0.reborrow().index
+            }
+        }
+        impl ::core::convert::From<
+            ::buffa::OwnedView<CreateP2qhAddressResponseView<'static>>,
+        > for CreateP2qhAddressResponseOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<CreateP2qhAddressResponseView<'static>>,
+            ) -> Self {
+                CreateP2qhAddressResponseOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<CreateP2qhAddressResponseOwnedView>
+        for ::buffa::OwnedView<CreateP2qhAddressResponseView<'static>> {
+            fn from(wrapper: CreateP2qhAddressResponseOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<
+            ::buffa::OwnedView<CreateP2qhAddressResponseView<'static>>,
+        > for CreateP2qhAddressResponseOwnedView {
+            fn as_ref(
+                &self,
+            ) -> &::buffa::OwnedView<CreateP2qhAddressResponseView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::CreateP2qhAddressResponse {
+            type View<'a> = CreateP2qhAddressResponseView<'a>;
+            type ViewHandle = CreateP2qhAddressResponseOwnedView;
+        }
+        impl ::serde::Serialize for CreateP2qhAddressResponseOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct ListP2qhOutputsRequestView<'a> {
+            #[doc(hidden)]
+            pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+        }
+        impl<'a> ::buffa::MessageView<'a> for ListP2qhOutputsRequestView<'a> {
+            type Owned = super::super::ListP2qhOutputsRequest;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                _before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::ListP2qhOutputsRequest,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::ListP2qhOutputsRequest,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::ListP2qhOutputsRequest {
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for ListP2qhOutputsRequestView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let size = 0u64;
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                _cache: &mut ::buffa::SizeCache,
+                _buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for ListP2qhOutputsRequestView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for ListP2qhOutputsRequestView<'a> {
+            const PACKAGE: &'static str = "cusf.mainchain.v1";
+            const NAME: &'static str = "ListP2qhOutputsRequest";
+            const FULL_NAME: &'static str = "cusf.mainchain.v1.ListP2qhOutputsRequest";
+            const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.ListP2qhOutputsRequest";
+        }
+        ::buffa::impl_default_view_instance!(ListP2qhOutputsRequestView);
+        ::buffa::impl_view_reborrow!(ListP2qhOutputsRequestView);
+        /** Self-contained, `'static` owned view of a `ListP2qhOutputsRequest` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`ListP2qhOutputsRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`ListP2qhOutputsRequestView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct ListP2qhOutputsRequestOwnedView(
+            ::buffa::OwnedView<ListP2qhOutputsRequestView<'static>>,
+        );
+        impl ListP2qhOutputsRequestOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    ListP2qhOutputsRequestOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    ListP2qhOutputsRequestOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::ListP2qhOutputsRequest,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    ListP2qhOutputsRequestOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                )
+            }
+            /// Borrow the full [`ListP2qhOutputsRequestView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &ListP2qhOutputsRequestView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::ListP2qhOutputsRequest {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+        }
+        impl ::core::convert::From<
+            ::buffa::OwnedView<ListP2qhOutputsRequestView<'static>>,
+        > for ListP2qhOutputsRequestOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<ListP2qhOutputsRequestView<'static>>,
+            ) -> Self {
+                ListP2qhOutputsRequestOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<ListP2qhOutputsRequestOwnedView>
+        for ::buffa::OwnedView<ListP2qhOutputsRequestView<'static>> {
+            fn from(wrapper: ListP2qhOutputsRequestOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<
+            ::buffa::OwnedView<ListP2qhOutputsRequestView<'static>>,
+        > for ListP2qhOutputsRequestOwnedView {
+            fn as_ref(
+                &self,
+            ) -> &::buffa::OwnedView<ListP2qhOutputsRequestView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::ListP2qhOutputsRequest {
+            type View<'a> = ListP2qhOutputsRequestView<'a>;
+            type ViewHandle = ListP2qhOutputsRequestOwnedView;
+        }
+        impl ::serde::Serialize for ListP2qhOutputsRequestOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct ListP2qhOutputsResponseView<'a> {
+            /// Field 1: `outputs`
+            pub outputs: ::buffa::RepeatedView<
+                'a,
+                super::super::__buffa::view::list_p2qh_outputs_response::OutputView<'a>,
+            >,
+        }
+        impl<'a> ::buffa::MessageView<'a> for ListP2qhOutputsResponseView<'a> {
+            type Owned = super::super::ListP2qhOutputsResponse;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                _before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        ctx.register_element_memory(
+                            ::core::mem::size_of::<
+                                super::super::__buffa::view::list_p2qh_outputs_response::OutputView,
+                            >(),
+                        )?;
+                        view.outputs
+                            .push(
+                                <super::super::__buffa::view::list_p2qh_outputs_response::OutputView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            );
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::ListP2qhOutputsResponse,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::ListP2qhOutputsResponse,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::ListP2qhOutputsResponse {
+                    outputs: self
+                        .outputs
+                        .iter()
+                        .map(|v| v.to_owned_from_source(__buffa_src))
+                        .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for ListP2qhOutputsResponseView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                for v in &self.outputs {
+                    let __slot = __cache.reserve();
+                    let inner_size = v.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                __cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                for v in &self.outputs {
+                    ::buffa::types::put_len_delimited_header(
+                        1u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    v.write_to(__cache, buf);
+                }
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for ListP2qhOutputsResponseView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                if !self.outputs.is_empty() {
+                    __map.serialize_entry("outputs", &*self.outputs)?;
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for ListP2qhOutputsResponseView<'a> {
+            const PACKAGE: &'static str = "cusf.mainchain.v1";
+            const NAME: &'static str = "ListP2qhOutputsResponse";
+            const FULL_NAME: &'static str = "cusf.mainchain.v1.ListP2qhOutputsResponse";
+            const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.ListP2qhOutputsResponse";
+        }
+        ::buffa::impl_default_view_instance!(ListP2qhOutputsResponseView);
+        ::buffa::impl_view_reborrow!(ListP2qhOutputsResponseView);
+        /** Self-contained, `'static` owned view of a `ListP2qhOutputsResponse` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`ListP2qhOutputsResponseView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`ListP2qhOutputsResponseView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct ListP2qhOutputsResponseOwnedView(
+            ::buffa::OwnedView<ListP2qhOutputsResponseView<'static>>,
+        );
+        impl ListP2qhOutputsResponseOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    ListP2qhOutputsResponseOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    ListP2qhOutputsResponseOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::ListP2qhOutputsResponse,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    ListP2qhOutputsResponseOwnedView(
+                        ::buffa::OwnedView::from_owned(msg)?,
+                    ),
+                )
+            }
+            /// Borrow the full [`ListP2qhOutputsResponseView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &ListP2qhOutputsResponseView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::ListP2qhOutputsResponse {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Field 1: `outputs`
+            #[must_use]
+            pub fn outputs(
+                &self,
+            ) -> &::buffa::RepeatedView<
+                '_,
+                super::super::__buffa::view::list_p2qh_outputs_response::OutputView<'_>,
+            > {
+                &self.0.reborrow().outputs
+            }
+        }
+        impl ::core::convert::From<
+            ::buffa::OwnedView<ListP2qhOutputsResponseView<'static>>,
+        > for ListP2qhOutputsResponseOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<ListP2qhOutputsResponseView<'static>>,
+            ) -> Self {
+                ListP2qhOutputsResponseOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<ListP2qhOutputsResponseOwnedView>
+        for ::buffa::OwnedView<ListP2qhOutputsResponseView<'static>> {
+            fn from(wrapper: ListP2qhOutputsResponseOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<
+            ::buffa::OwnedView<ListP2qhOutputsResponseView<'static>>,
+        > for ListP2qhOutputsResponseOwnedView {
+            fn as_ref(
+                &self,
+            ) -> &::buffa::OwnedView<ListP2qhOutputsResponseView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::ListP2qhOutputsResponse {
+            type View<'a> = ListP2qhOutputsResponseView<'a>;
+            type ViewHandle = ListP2qhOutputsResponseOwnedView;
+        }
+        impl ::serde::Serialize for ListP2qhOutputsResponseOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        pub mod list_p2qh_outputs_response {
+            #[allow(unused_imports)]
+            use super::*;
+            #[derive(Clone, Debug, Default)]
+            pub struct OutputView<'a> {
+                /// Field 1: `txid`
+                pub txid: ::buffa::MessageFieldView<
+                    super::super::super::super::super::common::v1::__buffa::view::ReverseHexView<
+                        'a,
+                    >,
+                >,
+                /// Field 2: `vout`
+                pub vout: u32,
+                /// Field 3: `value_sats`
+                pub value_sats: u64,
+                /// Field 4: `script_pubkey`
+                pub script_pubkey: ::buffa::MessageFieldView<
+                    super::super::super::super::super::common::v1::__buffa::view::ConsensusHexView<
+                        'a,
+                    >,
+                >,
+                /// Field 6: `scheme`
+                pub scheme: ::buffa::EnumValue<super::super::super::P2qhScheme>,
+                /// Field 7: `index`
+                pub index: ::buffa::MessageFieldView<
+                    ::buffa_types::google::protobuf::__buffa::view::UInt32ValueView<'a>,
+                >,
+                /// Field 8: `address`
+                pub address: &'a str,
+            }
+            impl<'a> ::buffa::MessageView<'a> for OutputView<'a> {
+                type Owned = super::super::super::list_p2qh_outputs_response::Output;
+                fn decode_view(
+                    buf: &'a [u8],
+                ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                    let __limit = ::core::cell::Cell::new(
+                        ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                    );
+                    <Self as ::buffa::MessageView>::decode_view_ctx(
+                        buf,
+                        ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit),
+                    )
+                }
+                fn decode_view_with_ctx(
+                    buf: &'a [u8],
+                    ctx: ::buffa::DecodeContext<'_>,
+                ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                    <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+                }
+                #[inline]
+                fn merge_view_field(
+                    &mut self,
+                    tag: ::buffa::encoding::Tag,
+                    cur: &'a [u8],
+                    _before_tag: &'a [u8],
+                    ctx: ::buffa::DecodeContext<'_>,
+                ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                    let _ = ctx;
+                    #[allow(unused_variables)]
+                    let view = self;
+                    let mut cur = cur;
+                    match tag.field_number() {
+                        1u32 => {
+                            ::buffa::encoding::check_wire_type(
+                                tag,
+                                ::buffa::encoding::WireType::LengthDelimited,
+                            )?;
+                            let __sub_ctx = ctx.descend()?;
+                            let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                            match view.txid.as_mut() {
+                                Some(existing) => {
+                                    ::buffa::MessageView::merge_into_view(
+                                        existing,
+                                        sub,
+                                        __sub_ctx,
+                                    )?
+                                }
+                                None => {
+                                    view.txid = ::buffa::MessageFieldView::set(
+                                        <super::super::super::super::super::common::v1::__buffa::view::ReverseHexView as ::buffa::MessageView>::decode_view_ctx(
+                                            sub,
+                                            __sub_ctx,
+                                        )?,
+                                    );
+                                }
+                            }
+                        }
+                        2u32 => {
+                            ::buffa::encoding::check_wire_type(
+                                tag,
+                                ::buffa::encoding::WireType::Varint,
+                            )?;
+                            view.vout = ::buffa::types::decode_uint32(&mut cur)?;
+                        }
+                        3u32 => {
+                            ::buffa::encoding::check_wire_type(
+                                tag,
+                                ::buffa::encoding::WireType::Varint,
+                            )?;
+                            view.value_sats = ::buffa::types::decode_uint64(&mut cur)?;
+                        }
+                        4u32 => {
+                            ::buffa::encoding::check_wire_type(
+                                tag,
+                                ::buffa::encoding::WireType::LengthDelimited,
+                            )?;
+                            let __sub_ctx = ctx.descend()?;
+                            let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                            match view.script_pubkey.as_mut() {
+                                Some(existing) => {
+                                    ::buffa::MessageView::merge_into_view(
+                                        existing,
+                                        sub,
+                                        __sub_ctx,
+                                    )?
+                                }
+                                None => {
+                                    view.script_pubkey = ::buffa::MessageFieldView::set(
+                                        <super::super::super::super::super::common::v1::__buffa::view::ConsensusHexView as ::buffa::MessageView>::decode_view_ctx(
+                                            sub,
+                                            __sub_ctx,
+                                        )?,
+                                    );
+                                }
+                            }
+                        }
+                        6u32 => {
+                            ::buffa::encoding::check_wire_type(
+                                tag,
+                                ::buffa::encoding::WireType::Varint,
+                            )?;
+                            view.scheme = ::buffa::EnumValue::from(
+                                ::buffa::types::decode_int32(&mut cur)?,
+                            );
+                        }
+                        7u32 => {
+                            ::buffa::encoding::check_wire_type(
+                                tag,
+                                ::buffa::encoding::WireType::LengthDelimited,
+                            )?;
+                            let __sub_ctx = ctx.descend()?;
+                            let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                            match view.index.as_mut() {
+                                Some(existing) => {
+                                    ::buffa::MessageView::merge_into_view(
+                                        existing,
+                                        sub,
+                                        __sub_ctx,
+                                    )?
+                                }
+                                None => {
+                                    view.index = ::buffa::MessageFieldView::set(
+                                        <::buffa_types::google::protobuf::__buffa::view::UInt32ValueView as ::buffa::MessageView>::decode_view_ctx(
+                                            sub,
+                                            __sub_ctx,
+                                        )?,
+                                    );
+                                }
+                            }
+                        }
+                        8u32 => {
+                            ::buffa::encoding::check_wire_type(
+                                tag,
+                                ::buffa::encoding::WireType::LengthDelimited,
+                            )?;
+                            view.address = ::buffa::types::borrow_str(&mut cur)?;
+                        }
+                        _ => {
+                            ::buffa::encoding::skip_field_depth(
+                                tag,
+                                &mut cur,
+                                ctx.depth(),
+                            )?;
+                        }
+                    }
+                    ::core::result::Result::Ok(cur)
+                }
+                fn to_owned_message(
+                    &self,
+                ) -> ::core::result::Result<
+                    super::super::super::list_p2qh_outputs_response::Output,
+                    ::buffa::DecodeError,
+                > {
+                    self.to_owned_from_source(None)
+                }
+                #[allow(clippy::useless_conversion, clippy::needless_update)]
+                fn to_owned_from_source(
+                    &self,
+                    __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+                ) -> ::core::result::Result<
+                    super::super::super::list_p2qh_outputs_response::Output,
+                    ::buffa::DecodeError,
+                > {
+                    #[allow(unused_imports)]
+                    use ::buffa::alloc::string::ToString as _;
+                    let _ = __buffa_src;
+                    ::core::result::Result::Ok(super::super::super::list_p2qh_outputs_response::Output {
+                        txid: match self.txid.as_option() {
+                            Some(v) => {
+                                ::buffa::MessageField::<
+                                    super::super::super::super::super::common::v1::ReverseHex,
+                                    ::buffa::Inline<
+                                        super::super::super::super::super::common::v1::ReverseHex,
+                                    >,
+                                >::some(v.to_owned_from_source(__buffa_src)?)
+                            }
+                            None => ::buffa::MessageField::none(),
+                        },
+                        vout: self.vout,
+                        value_sats: self.value_sats,
+                        script_pubkey: match self.script_pubkey.as_option() {
+                            Some(v) => {
+                                ::buffa::MessageField::<
+                                    super::super::super::super::super::common::v1::ConsensusHex,
+                                    ::buffa::Inline<
+                                        super::super::super::super::super::common::v1::ConsensusHex,
+                                    >,
+                                >::some(v.to_owned_from_source(__buffa_src)?)
+                            }
+                            None => ::buffa::MessageField::none(),
+                        },
+                        scheme: self.scheme,
+                        index: match self.index.as_option() {
+                            Some(v) => {
+                                ::buffa::MessageField::<
+                                    ::buffa_types::google::protobuf::UInt32Value,
+                                    ::buffa::Inline<
+                                        ::buffa_types::google::protobuf::UInt32Value,
+                                    >,
+                                >::some(v.to_owned_from_source(__buffa_src)?)
+                            }
+                            None => ::buffa::MessageField::none(),
+                        },
+                        address: self.address.to_string(),
+                        ..::core::default::Default::default()
+                    })
+                }
+            }
+            impl<'a> ::buffa::ViewEncode<'a> for OutputView<'a> {
+                #[allow(clippy::needless_borrow, clippy::let_and_return)]
+                fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+                    #[allow(unused_imports)]
+                    use ::buffa::Enumeration as _;
+                    let mut size = 0u64;
+                    if self.txid.is_set() {
+                        let __slot = __cache.reserve();
+                        let inner_size = self.txid.compute_size(__cache);
+                        __cache.set(__slot, inner_size);
+                        size
+                            += 1u64
+                                + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                                + inner_size as u64;
+                    }
+                    if self.vout != 0u32 {
+                        size
+                            += 1u64
+                                + ::buffa::types::uint32_encoded_len(self.vout) as u64;
+                    }
+                    if self.value_sats != 0u64 {
+                        size
+                            += 1u64
+                                + ::buffa::types::uint64_encoded_len(self.value_sats)
+                                    as u64;
+                    }
+                    if self.script_pubkey.is_set() {
+                        let __slot = __cache.reserve();
+                        let inner_size = self.script_pubkey.compute_size(__cache);
+                        __cache.set(__slot, inner_size);
+                        size
+                            += 1u64
+                                + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                                + inner_size as u64;
+                    }
+                    {
+                        let val = self.scheme.to_i32();
+                        if val != 0 {
+                            size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+                        }
+                    }
+                    if self.index.is_set() {
+                        let __slot = __cache.reserve();
+                        let inner_size = self.index.compute_size(__cache);
+                        __cache.set(__slot, inner_size);
+                        size
+                            += 1u64
+                                + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                                + inner_size as u64;
+                    }
+                    if !self.address.is_empty() {
+                        size
+                            += 1u64
+                                + ::buffa::types::string_encoded_len(&self.address) as u64;
+                    }
+                    ::buffa::saturate_size(size)
+                }
+                #[allow(clippy::needless_borrow)]
+                fn write_to(
+                    &self,
+                    __cache: &mut ::buffa::SizeCache,
+                    buf: &mut impl ::buffa::EncodeSink,
+                ) {
+                    #[allow(unused_imports)]
+                    use ::buffa::Enumeration as _;
+                    if self.txid.is_set() {
+                        ::buffa::types::put_len_delimited_header(
+                            1u32,
+                            u64::from(__cache.consume_next()),
+                            buf,
+                        );
+                        self.txid.write_to(__cache, buf);
+                    }
+                    if self.vout != 0u32 {
+                        ::buffa::types::put_uint32_field(2u32, self.vout, buf);
+                    }
+                    if self.value_sats != 0u64 {
+                        ::buffa::types::put_uint64_field(3u32, self.value_sats, buf);
+                    }
+                    if self.script_pubkey.is_set() {
+                        ::buffa::types::put_len_delimited_header(
+                            4u32,
+                            u64::from(__cache.consume_next()),
+                            buf,
+                        );
+                        self.script_pubkey.write_to(__cache, buf);
+                    }
+                    {
+                        let val = self.scheme.to_i32();
+                        if val != 0 {
+                            ::buffa::types::put_int32_field(6u32, val, buf);
+                        }
+                    }
+                    if self.index.is_set() {
+                        ::buffa::types::put_len_delimited_header(
+                            7u32,
+                            u64::from(__cache.consume_next()),
+                            buf,
+                        );
+                        self.index.write_to(__cache, buf);
+                    }
+                    if !self.address.is_empty() {
+                        ::buffa::types::put_string_field(8u32, &self.address, buf);
+                    }
+                }
+            }
+            /// Serializes this view as protobuf JSON.
+            ///
+            /// Implicit-presence fields with default values are omitted, `required`
+            /// fields are always emitted, explicit-presence (`optional`) fields are
+            /// emitted only when set, bytes fields are base64-encoded, and enum
+            /// values are their proto name strings.
+            ///
+            /// This impl uses `serialize_map(None)` because the number of emitted
+            /// fields depends on default-omission rules; serializers that require
+            /// known map lengths (e.g. `bincode`) will return a runtime error.
+            /// Use the owned message type for those formats.
+            impl<'__a> ::serde::Serialize for OutputView<'__a> {
+                fn serialize<__S: ::serde::Serializer>(
+                    &self,
+                    __s: __S,
+                ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                    use ::serde::ser::SerializeMap as _;
+                    let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                    {
+                        if let ::core::option::Option::Some(__v) = self.txid.as_option()
+                        {
+                            __map.serialize_entry("txid", __v)?;
+                        }
+                    }
+                    if !::buffa::json_helpers::skip_if::is_zero_u32(&self.vout) {
+                        __map
+                            .serialize_entry(
+                                "vout",
+                                &::buffa::json_helpers::ProtoJson(&self.vout),
+                            )?;
+                    }
+                    if !::buffa::json_helpers::skip_if::is_zero_u64(&self.value_sats) {
+                        __map
+                            .serialize_entry(
+                                "valueSats",
+                                &::buffa::json_helpers::ProtoJson(&self.value_sats),
+                            )?;
+                    }
+                    {
+                        if let ::core::option::Option::Some(__v) = self
+                            .script_pubkey
+                            .as_option()
+                        {
+                            __map.serialize_entry("scriptPubkey", __v)?;
+                        }
+                    }
+                    if !::buffa::json_helpers::skip_if::is_default_enum_value(
+                        &self.scheme,
+                    ) {
+                        __map.serialize_entry("scheme", &self.scheme)?;
+                    }
+                    {
+                        if let ::core::option::Option::Some(__v) = self.index.as_option()
+                        {
+                            __map.serialize_entry("index", __v)?;
+                        }
+                    }
+                    if !::buffa::json_helpers::skip_if::is_empty_str(self.address) {
+                        __map.serialize_entry("address", self.address)?;
+                    }
+                    __map.end()
+                }
+            }
+            impl<'a> ::buffa::MessageName for OutputView<'a> {
+                const PACKAGE: &'static str = "cusf.mainchain.v1";
+                const NAME: &'static str = "ListP2qhOutputsResponse.Output";
+                const FULL_NAME: &'static str = "cusf.mainchain.v1.ListP2qhOutputsResponse.Output";
+                const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.ListP2qhOutputsResponse.Output";
+            }
+            ::buffa::impl_default_view_instance!(OutputView);
+            ::buffa::impl_view_reborrow!(OutputView);
+            /** Self-contained, `'static` owned view of a `Output` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`OutputView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`OutputView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+            #[derive(Clone, Debug)]
+            pub struct OutputOwnedView(::buffa::OwnedView<OutputView<'static>>);
+            impl OutputOwnedView {
+                /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+                ///
+                /// The view borrows directly from the buffer's data; the buffer is
+                /// retained inside the returned handle.
+                ///
+                /// # Errors
+                ///
+                /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+                /// protobuf data.
+                pub fn decode(
+                    bytes: ::buffa::bytes::Bytes,
+                ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                    ::core::result::Result::Ok(
+                        OutputOwnedView(::buffa::OwnedView::decode(bytes)?),
+                    )
+                }
+                /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+                /// max message size).
+                ///
+                /// # Errors
+                ///
+                /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+                /// exceeds the configured limits.
+                pub fn decode_with_options(
+                    bytes: ::buffa::bytes::Bytes,
+                    opts: &::buffa::DecodeOptions,
+                ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                    ::core::result::Result::Ok(
+                        OutputOwnedView(
+                            ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                        ),
+                    )
+                }
+                /// Build from an owned message via an encode → decode round-trip.
+                ///
+                /// # Errors
+                ///
+                /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+                /// message's encoded size exceeds the 2 GiB protobuf limit, or
+                /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+                /// somehow invalid (should not happen for well-formed messages).
+                pub fn from_owned(
+                    msg: &super::super::super::list_p2qh_outputs_response::Output,
+                ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                    ::core::result::Result::Ok(
+                        OutputOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                    )
+                }
+                /// Borrow the full [`OutputView`] with its lifetime tied to `&self`.
+                #[must_use]
+                pub fn view(&self) -> &OutputView<'_> {
+                    self.0.reborrow()
+                }
+                /// Convert to the owned message type.
+                ///
+                /// Infallible: this type's constructors wire-decode their
+                /// buffer, and a view produced by wire decoding always
+                /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+                /// whose contract also governs handles converted from a raw
+                /// [`::buffa::OwnedView`].
+                #[must_use]
+                pub fn to_owned_message(
+                    &self,
+                ) -> super::super::super::list_p2qh_outputs_response::Output {
+                    self.0.to_owned_message()
+                }
+                /// The underlying bytes buffer.
+                #[must_use]
+                pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                    self.0.bytes()
+                }
+                /// Consume the handle, returning the underlying bytes buffer.
+                #[must_use]
+                pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                    self.0.into_bytes()
+                }
+                /// Field 1: `txid`
+                #[must_use]
+                pub fn txid(
+                    &self,
+                ) -> &::buffa::MessageFieldView<
+                    super::super::super::super::super::common::v1::__buffa::view::ReverseHexView<
+                        '_,
+                    >,
+                > {
+                    &self.0.reborrow().txid
+                }
+                /// Field 2: `vout`
+                #[must_use]
+                pub fn vout(&self) -> u32 {
+                    self.0.reborrow().vout
+                }
+                /// Field 3: `value_sats`
+                #[must_use]
+                pub fn value_sats(&self) -> u64 {
+                    self.0.reborrow().value_sats
+                }
+                /// Field 4: `script_pubkey`
+                #[must_use]
+                pub fn script_pubkey(
+                    &self,
+                ) -> &::buffa::MessageFieldView<
+                    super::super::super::super::super::common::v1::__buffa::view::ConsensusHexView<
+                        '_,
+                    >,
+                > {
+                    &self.0.reborrow().script_pubkey
+                }
+                /// Field 6: `scheme`
+                #[must_use]
+                pub fn scheme(
+                    &self,
+                ) -> ::buffa::EnumValue<super::super::super::P2qhScheme> {
+                    self.0.reborrow().scheme
+                }
+                /// Field 7: `index`
+                #[must_use]
+                pub fn index(
+                    &self,
+                ) -> &::buffa::MessageFieldView<
+                    ::buffa_types::google::protobuf::__buffa::view::UInt32ValueView<'_>,
+                > {
+                    &self.0.reborrow().index
+                }
+                /// Field 8: `address`
+                #[must_use]
+                pub fn address(&self) -> &'_ str {
+                    self.0.reborrow().address
+                }
+            }
+            impl ::core::convert::From<::buffa::OwnedView<OutputView<'static>>>
+            for OutputOwnedView {
+                fn from(inner: ::buffa::OwnedView<OutputView<'static>>) -> Self {
+                    OutputOwnedView(inner)
+                }
+            }
+            impl ::core::convert::From<OutputOwnedView>
+            for ::buffa::OwnedView<OutputView<'static>> {
+                fn from(wrapper: OutputOwnedView) -> Self {
+                    wrapper.0
+                }
+            }
+            impl ::core::convert::AsRef<::buffa::OwnedView<OutputView<'static>>>
+            for OutputOwnedView {
+                fn as_ref(&self) -> &::buffa::OwnedView<OutputView<'static>> {
+                    &self.0
+                }
+            }
+            impl ::buffa::HasMessageView
+            for super::super::super::list_p2qh_outputs_response::Output {
+                type View<'a> = OutputView<'a>;
+                type ViewHandle = OutputOwnedView;
+            }
+            impl ::serde::Serialize for OutputOwnedView {
+                fn serialize<__S: ::serde::Serializer>(
+                    &self,
+                    __s: __S,
+                ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                    ::serde::Serialize::serialize(&self.0, __s)
+                }
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct SpendP2qhRequestView<'a> {
+            /// Field 1: `txid`
+            pub txid: ::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ReverseHexView<'a>,
+            >,
+            /// Field 2: `vout`
+            pub vout: u32,
+            /// Destination address for the spend.
+            ///
+            /// Field 3: `destination`
+            pub destination: &'a str,
+            /// Field 4: `amount_sats`
+            pub amount_sats: u64,
+            /// Absolute fee in sats. If unset, the spend pays the queue's minimum
+            /// feerate (the node's mempool minimum, at least 1 sat/vB). The remainder
+            /// (`prevout_value - amount_sats - fee`) is returned as change to a freshly
+            /// minted P2QH address of the same scheme, not burned as fee. Sub-dust change
+            /// folds back into the fee.
+            ///
+            /// Field 5: `fee_sats`
+            pub fee_sats: ::buffa::MessageFieldView<
+                ::buffa_types::google::protobuf::__buffa::view::UInt64ValueView<'a>,
+            >,
+        }
+        impl<'a> ::buffa::MessageView<'a> for SpendP2qhRequestView<'a> {
+            type Owned = super::super::SpendP2qhRequest;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                _before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.txid.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.txid = ::buffa::MessageFieldView::set(
+                                    <super::super::super::super::common::v1::__buffa::view::ReverseHexView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.vout = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    3u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.destination = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    4u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.amount_sats = ::buffa::types::decode_uint64(&mut cur)?;
+                    }
+                    5u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.fee_sats.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.fee_sats = ::buffa::MessageFieldView::set(
+                                    <::buffa_types::google::protobuf::__buffa::view::UInt64ValueView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::SpendP2qhRequest,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::SpendP2qhRequest,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::SpendP2qhRequest {
+                    txid: match self.txid.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::super::super::common::v1::ReverseHex,
+                                ::buffa::Inline<
+                                    super::super::super::super::common::v1::ReverseHex,
+                                >,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
+                    vout: self.vout,
+                    destination: self.destination.to_string(),
+                    amount_sats: self.amount_sats,
+                    fee_sats: match self.fee_sats.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                ::buffa_types::google::protobuf::UInt64Value,
+                                ::buffa::Inline<
+                                    ::buffa_types::google::protobuf::UInt64Value,
+                                >,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for SpendP2qhRequestView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if self.txid.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.txid.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                if self.vout != 0u32 {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(self.vout) as u64;
+                }
+                if !self.destination.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.destination)
+                                as u64;
+                }
+                if self.amount_sats != 0u64 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint64_encoded_len(self.amount_sats)
+                                as u64;
+                }
+                if self.fee_sats.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.fee_sats.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                __cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if self.txid.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        1u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.txid.write_to(__cache, buf);
+                }
+                if self.vout != 0u32 {
+                    ::buffa::types::put_uint32_field(2u32, self.vout, buf);
+                }
+                if !self.destination.is_empty() {
+                    ::buffa::types::put_string_field(3u32, &self.destination, buf);
+                }
+                if self.amount_sats != 0u64 {
+                    ::buffa::types::put_uint64_field(4u32, self.amount_sats, buf);
+                }
+                if self.fee_sats.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        5u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.fee_sats.write_to(__cache, buf);
+                }
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for SpendP2qhRequestView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                {
+                    if let ::core::option::Option::Some(__v) = self.txid.as_option() {
+                        __map.serialize_entry("txid", __v)?;
+                    }
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u32(&self.vout) {
+                    __map
+                        .serialize_entry(
+                            "vout",
+                            &::buffa::json_helpers::ProtoJson(&self.vout),
+                        )?;
+                }
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.destination) {
+                    __map.serialize_entry("destination", self.destination)?;
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u64(&self.amount_sats) {
+                    __map
+                        .serialize_entry(
+                            "amountSats",
+                            &::buffa::json_helpers::ProtoJson(&self.amount_sats),
+                        )?;
+                }
+                {
+                    if let ::core::option::Option::Some(__v) = self.fee_sats.as_option()
+                    {
+                        __map.serialize_entry("feeSats", __v)?;
+                    }
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for SpendP2qhRequestView<'a> {
+            const PACKAGE: &'static str = "cusf.mainchain.v1";
+            const NAME: &'static str = "SpendP2qhRequest";
+            const FULL_NAME: &'static str = "cusf.mainchain.v1.SpendP2qhRequest";
+            const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.SpendP2qhRequest";
+        }
+        ::buffa::impl_default_view_instance!(SpendP2qhRequestView);
+        ::buffa::impl_view_reborrow!(SpendP2qhRequestView);
+        /** Self-contained, `'static` owned view of a `SpendP2qhRequest` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`SpendP2qhRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`SpendP2qhRequestView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct SpendP2qhRequestOwnedView(
+            ::buffa::OwnedView<SpendP2qhRequestView<'static>>,
+        );
+        impl SpendP2qhRequestOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    SpendP2qhRequestOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    SpendP2qhRequestOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::SpendP2qhRequest,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    SpendP2qhRequestOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                )
+            }
+            /// Borrow the full [`SpendP2qhRequestView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &SpendP2qhRequestView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::SpendP2qhRequest {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Field 1: `txid`
+            #[must_use]
+            pub fn txid(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ReverseHexView<'_>,
+            > {
+                &self.0.reborrow().txid
+            }
+            /// Field 2: `vout`
+            #[must_use]
+            pub fn vout(&self) -> u32 {
+                self.0.reborrow().vout
+            }
+            /// Destination address for the spend.
+            ///
+            /// Field 3: `destination`
+            #[must_use]
+            pub fn destination(&self) -> &'_ str {
+                self.0.reborrow().destination
+            }
+            /// Field 4: `amount_sats`
+            #[must_use]
+            pub fn amount_sats(&self) -> u64 {
+                self.0.reborrow().amount_sats
+            }
+            /// Absolute fee in sats. If unset, the spend pays the queue's minimum
+            /// feerate (the node's mempool minimum, at least 1 sat/vB). The remainder
+            /// (`prevout_value - amount_sats - fee`) is returned as change to a freshly
+            /// minted P2QH address of the same scheme, not burned as fee. Sub-dust change
+            /// folds back into the fee.
+            ///
+            /// Field 5: `fee_sats`
+            #[must_use]
+            pub fn fee_sats(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                ::buffa_types::google::protobuf::__buffa::view::UInt64ValueView<'_>,
+            > {
+                &self.0.reborrow().fee_sats
+            }
+        }
+        impl ::core::convert::From<::buffa::OwnedView<SpendP2qhRequestView<'static>>>
+        for SpendP2qhRequestOwnedView {
+            fn from(inner: ::buffa::OwnedView<SpendP2qhRequestView<'static>>) -> Self {
+                SpendP2qhRequestOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<SpendP2qhRequestOwnedView>
+        for ::buffa::OwnedView<SpendP2qhRequestView<'static>> {
+            fn from(wrapper: SpendP2qhRequestOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<::buffa::OwnedView<SpendP2qhRequestView<'static>>>
+        for SpendP2qhRequestOwnedView {
+            fn as_ref(&self) -> &::buffa::OwnedView<SpendP2qhRequestView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::SpendP2qhRequest {
+            type View<'a> = SpendP2qhRequestView<'a>;
+            type ViewHandle = SpendP2qhRequestOwnedView;
+        }
+        impl ::serde::Serialize for SpendP2qhRequestOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct SpendP2qhResponseView<'a> {
+            /// Field 1: `txid`
+            pub txid: ::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ReverseHexView<'a>,
+            >,
+            /// The P2QH change address the remainder was sent to, if a change output was
+            /// created. Empty on a full drain or when sub-dust change folded into the fee.
+            ///
+            /// Field 2: `change_address`
+            pub change_address: &'a str,
+            /// The change amount in sats (0 when there is no change output).
+            ///
+            /// Field 3: `change_sats`
+            pub change_sats: u64,
+        }
+        impl<'a> ::buffa::MessageView<'a> for SpendP2qhResponseView<'a> {
+            type Owned = super::super::SpendP2qhResponse;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                _before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.txid.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.txid = ::buffa::MessageFieldView::set(
+                                    <super::super::super::super::common::v1::__buffa::view::ReverseHexView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.change_address = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    3u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.change_sats = ::buffa::types::decode_uint64(&mut cur)?;
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::SpendP2qhResponse,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::SpendP2qhResponse,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::SpendP2qhResponse {
+                    txid: match self.txid.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::super::super::common::v1::ReverseHex,
+                                ::buffa::Inline<
+                                    super::super::super::super::common::v1::ReverseHex,
+                                >,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
+                    change_address: self.change_address.to_string(),
+                    change_sats: self.change_sats,
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for SpendP2qhResponseView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if self.txid.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.txid.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                if !self.change_address.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.change_address)
+                                as u64;
+                }
+                if self.change_sats != 0u64 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint64_encoded_len(self.change_sats)
+                                as u64;
+                }
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                __cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if self.txid.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        1u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.txid.write_to(__cache, buf);
+                }
+                if !self.change_address.is_empty() {
+                    ::buffa::types::put_string_field(2u32, &self.change_address, buf);
+                }
+                if self.change_sats != 0u64 {
+                    ::buffa::types::put_uint64_field(3u32, self.change_sats, buf);
+                }
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for SpendP2qhResponseView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                {
+                    if let ::core::option::Option::Some(__v) = self.txid.as_option() {
+                        __map.serialize_entry("txid", __v)?;
+                    }
+                }
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.change_address) {
+                    __map.serialize_entry("changeAddress", self.change_address)?;
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u64(&self.change_sats) {
+                    __map
+                        .serialize_entry(
+                            "changeSats",
+                            &::buffa::json_helpers::ProtoJson(&self.change_sats),
+                        )?;
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for SpendP2qhResponseView<'a> {
+            const PACKAGE: &'static str = "cusf.mainchain.v1";
+            const NAME: &'static str = "SpendP2qhResponse";
+            const FULL_NAME: &'static str = "cusf.mainchain.v1.SpendP2qhResponse";
+            const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.SpendP2qhResponse";
+        }
+        ::buffa::impl_default_view_instance!(SpendP2qhResponseView);
+        ::buffa::impl_view_reborrow!(SpendP2qhResponseView);
+        /** Self-contained, `'static` owned view of a `SpendP2qhResponse` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`SpendP2qhResponseView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`SpendP2qhResponseView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct SpendP2qhResponseOwnedView(
+            ::buffa::OwnedView<SpendP2qhResponseView<'static>>,
+        );
+        impl SpendP2qhResponseOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    SpendP2qhResponseOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    SpendP2qhResponseOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::SpendP2qhResponse,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    SpendP2qhResponseOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                )
+            }
+            /// Borrow the full [`SpendP2qhResponseView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &SpendP2qhResponseView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::SpendP2qhResponse {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Field 1: `txid`
+            #[must_use]
+            pub fn txid(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ReverseHexView<'_>,
+            > {
+                &self.0.reborrow().txid
+            }
+            /// The P2QH change address the remainder was sent to, if a change output was
+            /// created. Empty on a full drain or when sub-dust change folded into the fee.
+            ///
+            /// Field 2: `change_address`
+            #[must_use]
+            pub fn change_address(&self) -> &'_ str {
+                self.0.reborrow().change_address
+            }
+            /// The change amount in sats (0 when there is no change output).
+            ///
+            /// Field 3: `change_sats`
+            #[must_use]
+            pub fn change_sats(&self) -> u64 {
+                self.0.reborrow().change_sats
+            }
+        }
+        impl ::core::convert::From<::buffa::OwnedView<SpendP2qhResponseView<'static>>>
+        for SpendP2qhResponseOwnedView {
+            fn from(inner: ::buffa::OwnedView<SpendP2qhResponseView<'static>>) -> Self {
+                SpendP2qhResponseOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<SpendP2qhResponseOwnedView>
+        for ::buffa::OwnedView<SpendP2qhResponseView<'static>> {
+            fn from(wrapper: SpendP2qhResponseOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<::buffa::OwnedView<SpendP2qhResponseView<'static>>>
+        for SpendP2qhResponseOwnedView {
+            fn as_ref(&self) -> &::buffa::OwnedView<SpendP2qhResponseView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::SpendP2qhResponse {
+            type View<'a> = SpendP2qhResponseView<'a>;
+            type ViewHandle = SpendP2qhResponseOwnedView;
+        }
+        impl ::serde::Serialize for SpendP2qhResponseOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
         pub mod oneof {
             #[allow(unused_imports)]
             use super::*;
@@ -26312,6 +30805,13 @@ pub mod __buffa {
         reg.register_json_any(super::__LIST_UNSPENT_OUTPUTS_REQUEST_JSON_ANY);
         reg.register_json_any(super::__LIST_UNSPENT_OUTPUTS_RESPONSE_JSON_ANY);
         reg.register_json_any(super::list_unspent_outputs_response::__OUTPUT_JSON_ANY);
+        reg.register_json_any(super::__CREATE_P2QH_ADDRESS_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__CREATE_P2QH_ADDRESS_RESPONSE_JSON_ANY);
+        reg.register_json_any(super::__LIST_P2QH_OUTPUTS_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__LIST_P2QH_OUTPUTS_RESPONSE_JSON_ANY);
+        reg.register_json_any(super::list_p2qh_outputs_response::__OUTPUT_JSON_ANY);
+        reg.register_json_any(super::__SPEND_P2QH_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__SPEND_P2QH_RESPONSE_JSON_ANY);
     }
     /// Reflection support: embedded descriptor pool shared by this
     /// package's [`Reflectable`](::buffa_descriptor::reflect::Reflectable)
@@ -26877,7 +31377,7 @@ pub mod __buffa {
             170u8, 2u8, 30u8, 71u8, 111u8, 111u8, 103u8, 108u8, 101u8, 46u8, 80u8, 114u8,
             111u8, 116u8, 111u8, 98u8, 117u8, 102u8, 46u8, 87u8, 101u8, 108u8, 108u8,
             75u8, 110u8, 111u8, 119u8, 110u8, 84u8, 121u8, 112u8, 101u8, 115u8, 98u8,
-            6u8, 112u8, 114u8, 111u8, 116u8, 111u8, 51u8, 10u8, 151u8, 37u8, 10u8, 30u8,
+            6u8, 112u8, 114u8, 111u8, 116u8, 111u8, 51u8, 10u8, 179u8, 49u8, 10u8, 30u8,
             99u8, 117u8, 115u8, 102u8, 47u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8,
             97u8, 105u8, 110u8, 47u8, 118u8, 49u8, 47u8, 119u8, 97u8, 108u8, 108u8,
             101u8, 116u8, 46u8, 112u8, 114u8, 111u8, 116u8, 111u8, 18u8, 17u8, 99u8,
@@ -27207,89 +31707,223 @@ pub mod __buffa {
             28u8, 46u8, 103u8, 111u8, 111u8, 103u8, 108u8, 101u8, 46u8, 112u8, 114u8,
             111u8, 116u8, 111u8, 98u8, 117u8, 102u8, 46u8, 83u8, 116u8, 114u8, 105u8,
             110u8, 103u8, 86u8, 97u8, 108u8, 117u8, 101u8, 82u8, 7u8, 97u8, 100u8, 100u8,
-            114u8, 101u8, 115u8, 115u8, 50u8, 163u8, 7u8, 10u8, 13u8, 87u8, 97u8, 108u8,
-            108u8, 101u8, 116u8, 83u8, 101u8, 114u8, 118u8, 105u8, 99u8, 101u8, 18u8,
-            107u8, 10u8, 16u8, 67u8, 114u8, 101u8, 97u8, 116u8, 101u8, 78u8, 101u8,
-            119u8, 65u8, 100u8, 100u8, 114u8, 101u8, 115u8, 115u8, 18u8, 42u8, 46u8,
-            99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8,
-            97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 67u8, 114u8, 101u8, 97u8, 116u8,
-            101u8, 78u8, 101u8, 119u8, 65u8, 100u8, 100u8, 114u8, 101u8, 115u8, 115u8,
-            82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 43u8, 46u8, 99u8,
-            117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8,
-            105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 67u8, 114u8, 101u8, 97u8, 116u8,
-            101u8, 78u8, 101u8, 119u8, 65u8, 100u8, 100u8, 114u8, 101u8, 115u8, 115u8,
-            82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 18u8, 95u8, 10u8,
-            12u8, 67u8, 114u8, 101u8, 97u8, 116u8, 101u8, 87u8, 97u8, 108u8, 108u8,
-            101u8, 116u8, 18u8, 38u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8,
-            105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 67u8,
-            114u8, 101u8, 97u8, 116u8, 101u8, 87u8, 97u8, 108u8, 108u8, 101u8, 116u8,
-            82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 39u8, 46u8, 99u8,
-            117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8,
-            105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 67u8, 114u8, 101u8, 97u8, 116u8,
-            101u8, 87u8, 97u8, 108u8, 108u8, 101u8, 116u8, 82u8, 101u8, 115u8, 112u8,
-            111u8, 110u8, 115u8, 101u8, 18u8, 83u8, 10u8, 8u8, 70u8, 117u8, 108u8, 108u8,
-            83u8, 99u8, 97u8, 110u8, 18u8, 34u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8,
+            114u8, 101u8, 115u8, 115u8, 34u8, 81u8, 10u8, 24u8, 67u8, 114u8, 101u8, 97u8,
+            116u8, 101u8, 80u8, 50u8, 113u8, 104u8, 65u8, 100u8, 100u8, 114u8, 101u8,
+            115u8, 115u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 18u8, 53u8,
+            10u8, 6u8, 115u8, 99u8, 104u8, 101u8, 109u8, 101u8, 24u8, 1u8, 32u8, 1u8,
+            40u8, 14u8, 50u8, 29u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8,
+            105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 80u8,
+            50u8, 113u8, 104u8, 83u8, 99u8, 104u8, 101u8, 109u8, 101u8, 82u8, 6u8, 115u8,
+            99u8, 104u8, 101u8, 109u8, 101u8, 34u8, 227u8, 1u8, 10u8, 25u8, 67u8, 114u8,
+            101u8, 97u8, 116u8, 101u8, 80u8, 50u8, 113u8, 104u8, 65u8, 100u8, 100u8,
+            114u8, 101u8, 115u8, 115u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8,
+            101u8, 18u8, 24u8, 10u8, 7u8, 97u8, 100u8, 100u8, 114u8, 101u8, 115u8, 115u8,
+            24u8, 1u8, 32u8, 1u8, 40u8, 9u8, 82u8, 7u8, 97u8, 100u8, 100u8, 114u8, 101u8,
+            115u8, 115u8, 18u8, 65u8, 10u8, 13u8, 115u8, 99u8, 114u8, 105u8, 112u8,
+            116u8, 95u8, 112u8, 117u8, 98u8, 107u8, 101u8, 121u8, 24u8, 2u8, 32u8, 1u8,
+            40u8, 11u8, 50u8, 28u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 99u8, 111u8,
+            109u8, 109u8, 111u8, 110u8, 46u8, 118u8, 49u8, 46u8, 67u8, 111u8, 110u8,
+            115u8, 101u8, 110u8, 115u8, 117u8, 115u8, 72u8, 101u8, 120u8, 82u8, 12u8,
+            115u8, 99u8, 114u8, 105u8, 112u8, 116u8, 80u8, 117u8, 98u8, 107u8, 101u8,
+            121u8, 18u8, 53u8, 10u8, 6u8, 115u8, 99u8, 104u8, 101u8, 109u8, 101u8, 24u8,
+            3u8, 32u8, 1u8, 40u8, 14u8, 50u8, 29u8, 46u8, 99u8, 117u8, 115u8, 102u8,
+            46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8,
+            118u8, 49u8, 46u8, 80u8, 50u8, 113u8, 104u8, 83u8, 99u8, 104u8, 101u8, 109u8,
+            101u8, 82u8, 6u8, 115u8, 99u8, 104u8, 101u8, 109u8, 101u8, 18u8, 50u8, 10u8,
+            5u8, 105u8, 110u8, 100u8, 101u8, 120u8, 24u8, 4u8, 32u8, 1u8, 40u8, 11u8,
+            50u8, 28u8, 46u8, 103u8, 111u8, 111u8, 103u8, 108u8, 101u8, 46u8, 112u8,
+            114u8, 111u8, 116u8, 111u8, 98u8, 117u8, 102u8, 46u8, 85u8, 73u8, 110u8,
+            116u8, 51u8, 50u8, 86u8, 97u8, 108u8, 117u8, 101u8, 82u8, 5u8, 105u8, 110u8,
+            100u8, 101u8, 120u8, 34u8, 24u8, 10u8, 22u8, 76u8, 105u8, 115u8, 116u8, 80u8,
+            50u8, 113u8, 104u8, 79u8, 117u8, 116u8, 112u8, 117u8, 116u8, 115u8, 82u8,
+            101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 34u8, 156u8, 3u8, 10u8, 23u8, 76u8,
+            105u8, 115u8, 116u8, 80u8, 50u8, 113u8, 104u8, 79u8, 117u8, 116u8, 112u8,
+            117u8, 116u8, 115u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8,
+            18u8, 75u8, 10u8, 7u8, 111u8, 117u8, 116u8, 112u8, 117u8, 116u8, 115u8, 24u8,
+            1u8, 32u8, 3u8, 40u8, 11u8, 50u8, 49u8, 46u8, 99u8, 117u8, 115u8, 102u8,
+            46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8,
+            118u8, 49u8, 46u8, 76u8, 105u8, 115u8, 116u8, 80u8, 50u8, 113u8, 104u8, 79u8,
+            117u8, 116u8, 112u8, 117u8, 116u8, 115u8, 82u8, 101u8, 115u8, 112u8, 111u8,
+            110u8, 115u8, 101u8, 46u8, 79u8, 117u8, 116u8, 112u8, 117u8, 116u8, 82u8,
+            7u8, 111u8, 117u8, 116u8, 112u8, 117u8, 116u8, 115u8, 26u8, 179u8, 2u8, 10u8,
+            6u8, 79u8, 117u8, 116u8, 112u8, 117u8, 116u8, 18u8, 46u8, 10u8, 4u8, 116u8,
+            120u8, 105u8, 100u8, 24u8, 1u8, 32u8, 1u8, 40u8, 11u8, 50u8, 26u8, 46u8,
+            99u8, 117u8, 115u8, 102u8, 46u8, 99u8, 111u8, 109u8, 109u8, 111u8, 110u8,
+            46u8, 118u8, 49u8, 46u8, 82u8, 101u8, 118u8, 101u8, 114u8, 115u8, 101u8,
+            72u8, 101u8, 120u8, 82u8, 4u8, 116u8, 120u8, 105u8, 100u8, 18u8, 18u8, 10u8,
+            4u8, 118u8, 111u8, 117u8, 116u8, 24u8, 2u8, 32u8, 1u8, 40u8, 13u8, 82u8, 4u8,
+            118u8, 111u8, 117u8, 116u8, 18u8, 29u8, 10u8, 10u8, 118u8, 97u8, 108u8,
+            117u8, 101u8, 95u8, 115u8, 97u8, 116u8, 115u8, 24u8, 3u8, 32u8, 1u8, 40u8,
+            4u8, 82u8, 9u8, 118u8, 97u8, 108u8, 117u8, 101u8, 83u8, 97u8, 116u8, 115u8,
+            18u8, 65u8, 10u8, 13u8, 115u8, 99u8, 114u8, 105u8, 112u8, 116u8, 95u8, 112u8,
+            117u8, 98u8, 107u8, 101u8, 121u8, 24u8, 4u8, 32u8, 1u8, 40u8, 11u8, 50u8,
+            28u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 99u8, 111u8, 109u8, 109u8,
+            111u8, 110u8, 46u8, 118u8, 49u8, 46u8, 67u8, 111u8, 110u8, 115u8, 101u8,
+            110u8, 115u8, 117u8, 115u8, 72u8, 101u8, 120u8, 82u8, 12u8, 115u8, 99u8,
+            114u8, 105u8, 112u8, 116u8, 80u8, 117u8, 98u8, 107u8, 101u8, 121u8, 18u8,
+            53u8, 10u8, 6u8, 115u8, 99u8, 104u8, 101u8, 109u8, 101u8, 24u8, 6u8, 32u8,
+            1u8, 40u8, 14u8, 50u8, 29u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8,
+            97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8,
+            80u8, 50u8, 113u8, 104u8, 83u8, 99u8, 104u8, 101u8, 109u8, 101u8, 82u8, 6u8,
+            115u8, 99u8, 104u8, 101u8, 109u8, 101u8, 18u8, 50u8, 10u8, 5u8, 105u8, 110u8,
+            100u8, 101u8, 120u8, 24u8, 7u8, 32u8, 1u8, 40u8, 11u8, 50u8, 28u8, 46u8,
+            103u8, 111u8, 111u8, 103u8, 108u8, 101u8, 46u8, 112u8, 114u8, 111u8, 116u8,
+            111u8, 98u8, 117u8, 102u8, 46u8, 85u8, 73u8, 110u8, 116u8, 51u8, 50u8, 86u8,
+            97u8, 108u8, 117u8, 101u8, 82u8, 5u8, 105u8, 110u8, 100u8, 101u8, 120u8,
+            18u8, 24u8, 10u8, 7u8, 97u8, 100u8, 100u8, 114u8, 101u8, 115u8, 115u8, 24u8,
+            8u8, 32u8, 1u8, 40u8, 9u8, 82u8, 7u8, 97u8, 100u8, 100u8, 114u8, 101u8,
+            115u8, 115u8, 34u8, 210u8, 1u8, 10u8, 16u8, 83u8, 112u8, 101u8, 110u8, 100u8,
+            80u8, 50u8, 113u8, 104u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8,
+            18u8, 46u8, 10u8, 4u8, 116u8, 120u8, 105u8, 100u8, 24u8, 1u8, 32u8, 1u8,
+            40u8, 11u8, 50u8, 26u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 99u8, 111u8,
+            109u8, 109u8, 111u8, 110u8, 46u8, 118u8, 49u8, 46u8, 82u8, 101u8, 118u8,
+            101u8, 114u8, 115u8, 101u8, 72u8, 101u8, 120u8, 82u8, 4u8, 116u8, 120u8,
+            105u8, 100u8, 18u8, 18u8, 10u8, 4u8, 118u8, 111u8, 117u8, 116u8, 24u8, 2u8,
+            32u8, 1u8, 40u8, 13u8, 82u8, 4u8, 118u8, 111u8, 117u8, 116u8, 18u8, 32u8,
+            10u8, 11u8, 100u8, 101u8, 115u8, 116u8, 105u8, 110u8, 97u8, 116u8, 105u8,
+            111u8, 110u8, 24u8, 3u8, 32u8, 1u8, 40u8, 9u8, 82u8, 11u8, 100u8, 101u8,
+            115u8, 116u8, 105u8, 110u8, 97u8, 116u8, 105u8, 111u8, 110u8, 18u8, 31u8,
+            10u8, 11u8, 97u8, 109u8, 111u8, 117u8, 110u8, 116u8, 95u8, 115u8, 97u8,
+            116u8, 115u8, 24u8, 4u8, 32u8, 1u8, 40u8, 4u8, 82u8, 10u8, 97u8, 109u8,
+            111u8, 117u8, 110u8, 116u8, 83u8, 97u8, 116u8, 115u8, 18u8, 55u8, 10u8, 8u8,
+            102u8, 101u8, 101u8, 95u8, 115u8, 97u8, 116u8, 115u8, 24u8, 5u8, 32u8, 1u8,
+            40u8, 11u8, 50u8, 28u8, 46u8, 103u8, 111u8, 111u8, 103u8, 108u8, 101u8, 46u8,
+            112u8, 114u8, 111u8, 116u8, 111u8, 98u8, 117u8, 102u8, 46u8, 85u8, 73u8,
+            110u8, 116u8, 54u8, 52u8, 86u8, 97u8, 108u8, 117u8, 101u8, 82u8, 7u8, 102u8,
+            101u8, 101u8, 83u8, 97u8, 116u8, 115u8, 34u8, 139u8, 1u8, 10u8, 17u8, 83u8,
+            112u8, 101u8, 110u8, 100u8, 80u8, 50u8, 113u8, 104u8, 82u8, 101u8, 115u8,
+            112u8, 111u8, 110u8, 115u8, 101u8, 18u8, 46u8, 10u8, 4u8, 116u8, 120u8,
+            105u8, 100u8, 24u8, 1u8, 32u8, 1u8, 40u8, 11u8, 50u8, 26u8, 46u8, 99u8,
+            117u8, 115u8, 102u8, 46u8, 99u8, 111u8, 109u8, 109u8, 111u8, 110u8, 46u8,
+            118u8, 49u8, 46u8, 82u8, 101u8, 118u8, 101u8, 114u8, 115u8, 101u8, 72u8,
+            101u8, 120u8, 82u8, 4u8, 116u8, 120u8, 105u8, 100u8, 18u8, 37u8, 10u8, 14u8,
+            99u8, 104u8, 97u8, 110u8, 103u8, 101u8, 95u8, 97u8, 100u8, 100u8, 114u8,
+            101u8, 115u8, 115u8, 24u8, 2u8, 32u8, 1u8, 40u8, 9u8, 82u8, 13u8, 99u8,
+            104u8, 97u8, 110u8, 103u8, 101u8, 65u8, 100u8, 100u8, 114u8, 101u8, 115u8,
+            115u8, 18u8, 31u8, 10u8, 11u8, 99u8, 104u8, 97u8, 110u8, 103u8, 101u8, 95u8,
+            115u8, 97u8, 116u8, 115u8, 24u8, 3u8, 32u8, 1u8, 40u8, 4u8, 82u8, 10u8, 99u8,
+            104u8, 97u8, 110u8, 103u8, 101u8, 83u8, 97u8, 116u8, 115u8, 42u8, 141u8, 1u8,
+            10u8, 10u8, 80u8, 50u8, 113u8, 104u8, 83u8, 99u8, 104u8, 101u8, 109u8, 101u8,
+            18u8, 27u8, 10u8, 23u8, 80u8, 50u8, 81u8, 72u8, 95u8, 83u8, 67u8, 72u8, 69u8,
+            77u8, 69u8, 95u8, 85u8, 78u8, 83u8, 80u8, 69u8, 67u8, 73u8, 70u8, 73u8, 69u8,
+            68u8, 16u8, 0u8, 18u8, 23u8, 10u8, 19u8, 80u8, 50u8, 81u8, 72u8, 95u8, 83u8,
+            67u8, 72u8, 69u8, 77u8, 69u8, 95u8, 77u8, 76u8, 68u8, 83u8, 65u8, 52u8, 52u8,
+            16u8, 1u8, 18u8, 23u8, 10u8, 19u8, 80u8, 50u8, 81u8, 72u8, 95u8, 83u8, 67u8,
+            72u8, 69u8, 77u8, 69u8, 95u8, 77u8, 76u8, 68u8, 83u8, 65u8, 54u8, 53u8, 16u8,
+            2u8, 18u8, 23u8, 10u8, 19u8, 80u8, 50u8, 81u8, 72u8, 95u8, 83u8, 67u8, 72u8,
+            69u8, 77u8, 69u8, 95u8, 83u8, 76u8, 72u8, 49u8, 50u8, 56u8, 83u8, 16u8, 3u8,
+            18u8, 23u8, 10u8, 19u8, 80u8, 50u8, 81u8, 72u8, 95u8, 83u8, 67u8, 72u8, 69u8,
+            77u8, 69u8, 95u8, 83u8, 76u8, 72u8, 49u8, 57u8, 50u8, 83u8, 16u8, 4u8, 50u8,
+            218u8, 9u8, 10u8, 13u8, 87u8, 97u8, 108u8, 108u8, 101u8, 116u8, 83u8, 101u8,
+            114u8, 118u8, 105u8, 99u8, 101u8, 18u8, 107u8, 10u8, 16u8, 67u8, 114u8,
+            101u8, 97u8, 116u8, 101u8, 78u8, 101u8, 119u8, 65u8, 100u8, 100u8, 114u8,
+            101u8, 115u8, 115u8, 18u8, 42u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8,
             109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8,
-            49u8, 46u8, 70u8, 117u8, 108u8, 108u8, 83u8, 99u8, 97u8, 110u8, 82u8, 101u8,
-            113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 35u8, 46u8, 99u8, 117u8, 115u8,
+            49u8, 46u8, 67u8, 114u8, 101u8, 97u8, 116u8, 101u8, 78u8, 101u8, 119u8, 65u8,
+            100u8, 100u8, 114u8, 101u8, 115u8, 115u8, 82u8, 101u8, 113u8, 117u8, 101u8,
+            115u8, 116u8, 26u8, 43u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8,
+            105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 67u8,
+            114u8, 101u8, 97u8, 116u8, 101u8, 78u8, 101u8, 119u8, 65u8, 100u8, 100u8,
+            114u8, 101u8, 115u8, 115u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8,
+            101u8, 18u8, 95u8, 10u8, 12u8, 67u8, 114u8, 101u8, 97u8, 116u8, 101u8, 87u8,
+            97u8, 108u8, 108u8, 101u8, 116u8, 18u8, 38u8, 46u8, 99u8, 117u8, 115u8,
+            102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8,
+            46u8, 118u8, 49u8, 46u8, 67u8, 114u8, 101u8, 97u8, 116u8, 101u8, 87u8, 97u8,
+            108u8, 108u8, 101u8, 116u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8,
+            26u8, 39u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8,
+            99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 67u8, 114u8, 101u8,
+            97u8, 116u8, 101u8, 87u8, 97u8, 108u8, 108u8, 101u8, 116u8, 82u8, 101u8,
+            115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 18u8, 83u8, 10u8, 8u8, 70u8, 117u8,
+            108u8, 108u8, 83u8, 99u8, 97u8, 110u8, 18u8, 34u8, 46u8, 99u8, 117u8, 115u8,
             102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8,
             46u8, 118u8, 49u8, 46u8, 70u8, 117u8, 108u8, 108u8, 83u8, 99u8, 97u8, 110u8,
-            82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 18u8, 94u8, 10u8,
-            10u8, 71u8, 101u8, 116u8, 66u8, 97u8, 108u8, 97u8, 110u8, 99u8, 101u8, 18u8,
-            36u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8,
-            104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 71u8, 101u8, 116u8, 66u8,
-            97u8, 108u8, 97u8, 110u8, 99u8, 101u8, 82u8, 101u8, 113u8, 117u8, 101u8,
-            115u8, 116u8, 26u8, 37u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8,
-            105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 71u8,
-            101u8, 116u8, 66u8, 97u8, 108u8, 97u8, 110u8, 99u8, 101u8, 82u8, 101u8,
-            115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 34u8, 3u8, 144u8, 2u8, 1u8, 18u8,
-            112u8, 10u8, 16u8, 76u8, 105u8, 115u8, 116u8, 84u8, 114u8, 97u8, 110u8,
-            115u8, 97u8, 99u8, 116u8, 105u8, 111u8, 110u8, 115u8, 18u8, 42u8, 46u8, 99u8,
+            82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 35u8, 46u8, 99u8,
             117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8,
-            105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 76u8, 105u8, 115u8, 116u8, 84u8,
-            114u8, 97u8, 110u8, 115u8, 97u8, 99u8, 116u8, 105u8, 111u8, 110u8, 115u8,
-            82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 43u8, 46u8, 99u8,
-            117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8,
-            105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 76u8, 105u8, 115u8, 116u8, 84u8,
-            114u8, 97u8, 110u8, 115u8, 97u8, 99u8, 116u8, 105u8, 111u8, 110u8, 115u8,
-            82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 34u8, 3u8, 144u8, 2u8,
-            1u8, 18u8, 118u8, 10u8, 18u8, 76u8, 105u8, 115u8, 116u8, 85u8, 110u8, 115u8,
-            112u8, 101u8, 110u8, 116u8, 79u8, 117u8, 116u8, 112u8, 117u8, 116u8, 115u8,
-            18u8, 44u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8,
-            99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 76u8, 105u8, 115u8,
-            116u8, 85u8, 110u8, 115u8, 112u8, 101u8, 110u8, 116u8, 79u8, 117u8, 116u8,
-            112u8, 117u8, 116u8, 115u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8,
-            26u8, 45u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8,
-            99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 76u8, 105u8, 115u8,
-            116u8, 85u8, 110u8, 115u8, 112u8, 101u8, 110u8, 116u8, 79u8, 117u8, 116u8,
-            112u8, 117u8, 116u8, 115u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8,
-            101u8, 34u8, 3u8, 144u8, 2u8, 1u8, 18u8, 85u8, 10u8, 7u8, 71u8, 101u8, 116u8,
-            73u8, 110u8, 102u8, 111u8, 18u8, 33u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8,
-            109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8,
-            49u8, 46u8, 71u8, 101u8, 116u8, 73u8, 110u8, 102u8, 111u8, 82u8, 101u8,
-            113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 34u8, 46u8, 99u8, 117u8, 115u8,
-            102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8,
-            46u8, 118u8, 49u8, 46u8, 71u8, 101u8, 116u8, 73u8, 110u8, 102u8, 111u8, 82u8,
-            101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 34u8, 3u8, 144u8, 2u8, 1u8,
-            18u8, 104u8, 10u8, 15u8, 83u8, 101u8, 110u8, 100u8, 84u8, 114u8, 97u8, 110u8,
-            115u8, 97u8, 99u8, 116u8, 105u8, 111u8, 110u8, 18u8, 41u8, 46u8, 99u8, 117u8,
-            115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8,
-            110u8, 46u8, 118u8, 49u8, 46u8, 83u8, 101u8, 110u8, 100u8, 84u8, 114u8, 97u8,
-            110u8, 115u8, 97u8, 99u8, 116u8, 105u8, 111u8, 110u8, 82u8, 101u8, 113u8,
-            117u8, 101u8, 115u8, 116u8, 26u8, 42u8, 46u8, 99u8, 117u8, 115u8, 102u8,
+            105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 70u8, 117u8, 108u8, 108u8, 83u8, 99u8,
+            97u8, 110u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 18u8,
+            94u8, 10u8, 10u8, 71u8, 101u8, 116u8, 66u8, 97u8, 108u8, 97u8, 110u8, 99u8,
+            101u8, 18u8, 36u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8,
+            110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 71u8, 101u8,
+            116u8, 66u8, 97u8, 108u8, 97u8, 110u8, 99u8, 101u8, 82u8, 101u8, 113u8,
+            117u8, 101u8, 115u8, 116u8, 26u8, 37u8, 46u8, 99u8, 117u8, 115u8, 102u8,
             46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8,
-            118u8, 49u8, 46u8, 83u8, 101u8, 110u8, 100u8, 84u8, 114u8, 97u8, 110u8,
-            115u8, 97u8, 99u8, 116u8, 105u8, 111u8, 110u8, 82u8, 101u8, 115u8, 112u8,
-            111u8, 110u8, 115u8, 101u8, 18u8, 100u8, 10u8, 12u8, 85u8, 110u8, 108u8,
-            111u8, 99u8, 107u8, 87u8, 97u8, 108u8, 108u8, 101u8, 116u8, 18u8, 38u8, 46u8,
-            99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8,
-            97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 85u8, 110u8, 108u8, 111u8, 99u8,
-            107u8, 87u8, 97u8, 108u8, 108u8, 101u8, 116u8, 82u8, 101u8, 113u8, 117u8,
-            101u8, 115u8, 116u8, 26u8, 39u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8,
+            118u8, 49u8, 46u8, 71u8, 101u8, 116u8, 66u8, 97u8, 108u8, 97u8, 110u8, 99u8,
+            101u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 34u8, 3u8,
+            144u8, 2u8, 1u8, 18u8, 112u8, 10u8, 16u8, 76u8, 105u8, 115u8, 116u8, 84u8,
+            114u8, 97u8, 110u8, 115u8, 97u8, 99u8, 116u8, 105u8, 111u8, 110u8, 115u8,
+            18u8, 42u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8,
+            99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 76u8, 105u8, 115u8,
+            116u8, 84u8, 114u8, 97u8, 110u8, 115u8, 97u8, 99u8, 116u8, 105u8, 111u8,
+            110u8, 115u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 43u8,
+            46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8,
+            104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 76u8, 105u8, 115u8,
+            116u8, 84u8, 114u8, 97u8, 110u8, 115u8, 97u8, 99u8, 116u8, 105u8, 111u8,
+            110u8, 115u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 34u8,
+            3u8, 144u8, 2u8, 1u8, 18u8, 118u8, 10u8, 18u8, 76u8, 105u8, 115u8, 116u8,
+            85u8, 110u8, 115u8, 112u8, 101u8, 110u8, 116u8, 79u8, 117u8, 116u8, 112u8,
+            117u8, 116u8, 115u8, 18u8, 44u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8,
             109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8,
-            49u8, 46u8, 85u8, 110u8, 108u8, 111u8, 99u8, 107u8, 87u8, 97u8, 108u8, 108u8,
-            101u8, 116u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 34u8,
-            3u8, 144u8, 2u8, 2u8, 98u8, 6u8, 112u8, 114u8, 111u8, 116u8, 111u8, 51u8,
+            49u8, 46u8, 76u8, 105u8, 115u8, 116u8, 85u8, 110u8, 115u8, 112u8, 101u8,
+            110u8, 116u8, 79u8, 117u8, 116u8, 112u8, 117u8, 116u8, 115u8, 82u8, 101u8,
+            113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 45u8, 46u8, 99u8, 117u8, 115u8,
+            102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8,
+            46u8, 118u8, 49u8, 46u8, 76u8, 105u8, 115u8, 116u8, 85u8, 110u8, 115u8,
+            112u8, 101u8, 110u8, 116u8, 79u8, 117u8, 116u8, 112u8, 117u8, 116u8, 115u8,
+            82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 34u8, 3u8, 144u8, 2u8,
+            1u8, 18u8, 85u8, 10u8, 7u8, 71u8, 101u8, 116u8, 73u8, 110u8, 102u8, 111u8,
+            18u8, 33u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8,
+            99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 71u8, 101u8, 116u8,
+            73u8, 110u8, 102u8, 111u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8,
+            26u8, 34u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8,
+            99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 71u8, 101u8, 116u8,
+            73u8, 110u8, 102u8, 111u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8,
+            101u8, 34u8, 3u8, 144u8, 2u8, 1u8, 18u8, 104u8, 10u8, 15u8, 83u8, 101u8,
+            110u8, 100u8, 84u8, 114u8, 97u8, 110u8, 115u8, 97u8, 99u8, 116u8, 105u8,
+            111u8, 110u8, 18u8, 41u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8,
+            105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 83u8,
+            101u8, 110u8, 100u8, 84u8, 114u8, 97u8, 110u8, 115u8, 97u8, 99u8, 116u8,
+            105u8, 111u8, 110u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 26u8,
+            42u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8,
+            104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 83u8, 101u8, 110u8,
+            100u8, 84u8, 114u8, 97u8, 110u8, 115u8, 97u8, 99u8, 116u8, 105u8, 111u8,
+            110u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 18u8, 100u8,
+            10u8, 12u8, 85u8, 110u8, 108u8, 111u8, 99u8, 107u8, 87u8, 97u8, 108u8, 108u8,
+            101u8, 116u8, 18u8, 38u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8,
+            105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 85u8,
+            110u8, 108u8, 111u8, 99u8, 107u8, 87u8, 97u8, 108u8, 108u8, 101u8, 116u8,
+            82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 39u8, 46u8, 99u8,
+            117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8,
+            105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 85u8, 110u8, 108u8, 111u8, 99u8,
+            107u8, 87u8, 97u8, 108u8, 108u8, 101u8, 116u8, 82u8, 101u8, 115u8, 112u8,
+            111u8, 110u8, 115u8, 101u8, 34u8, 3u8, 144u8, 2u8, 2u8, 18u8, 110u8, 10u8,
+            17u8, 67u8, 114u8, 101u8, 97u8, 116u8, 101u8, 80u8, 50u8, 113u8, 104u8, 65u8,
+            100u8, 100u8, 114u8, 101u8, 115u8, 115u8, 18u8, 43u8, 46u8, 99u8, 117u8,
+            115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8,
+            110u8, 46u8, 118u8, 49u8, 46u8, 67u8, 114u8, 101u8, 97u8, 116u8, 101u8, 80u8,
+            50u8, 113u8, 104u8, 65u8, 100u8, 100u8, 114u8, 101u8, 115u8, 115u8, 82u8,
+            101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 44u8, 46u8, 99u8, 117u8,
+            115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8,
+            110u8, 46u8, 118u8, 49u8, 46u8, 67u8, 114u8, 101u8, 97u8, 116u8, 101u8, 80u8,
+            50u8, 113u8, 104u8, 65u8, 100u8, 100u8, 114u8, 101u8, 115u8, 115u8, 82u8,
+            101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 18u8, 109u8, 10u8, 15u8,
+            76u8, 105u8, 115u8, 116u8, 80u8, 50u8, 113u8, 104u8, 79u8, 117u8, 116u8,
+            112u8, 117u8, 116u8, 115u8, 18u8, 41u8, 46u8, 99u8, 117u8, 115u8, 102u8,
+            46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8,
+            118u8, 49u8, 46u8, 76u8, 105u8, 115u8, 116u8, 80u8, 50u8, 113u8, 104u8, 79u8,
+            117u8, 116u8, 112u8, 117u8, 116u8, 115u8, 82u8, 101u8, 113u8, 117u8, 101u8,
+            115u8, 116u8, 26u8, 42u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8,
+            105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 76u8,
+            105u8, 115u8, 116u8, 80u8, 50u8, 113u8, 104u8, 79u8, 117u8, 116u8, 112u8,
+            117u8, 116u8, 115u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8,
+            34u8, 3u8, 144u8, 2u8, 1u8, 18u8, 86u8, 10u8, 9u8, 83u8, 112u8, 101u8, 110u8,
+            100u8, 80u8, 50u8, 113u8, 104u8, 18u8, 35u8, 46u8, 99u8, 117u8, 115u8, 102u8,
+            46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8,
+            118u8, 49u8, 46u8, 83u8, 112u8, 101u8, 110u8, 100u8, 80u8, 50u8, 113u8,
+            104u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 36u8, 46u8,
+            99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8,
+            97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 83u8, 112u8, 101u8, 110u8,
+            100u8, 80u8, 50u8, 113u8, 104u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8,
+            115u8, 101u8, 98u8, 6u8, 112u8, 114u8, 111u8, 116u8, 111u8, 51u8,
         ];
         /// The lazily-built descriptor pool for this package's
         /// `Reflectable` impls. Built from
@@ -27496,5 +32130,29 @@ pub use self::__buffa::view::ListUnspentOutputsRequestOwnedView;
 pub use self::__buffa::view::ListUnspentOutputsResponseView;
 #[doc(inline)]
 pub use self::__buffa::view::ListUnspentOutputsResponseOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::CreateP2qhAddressRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::CreateP2qhAddressRequestOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::CreateP2qhAddressResponseView;
+#[doc(inline)]
+pub use self::__buffa::view::CreateP2qhAddressResponseOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::ListP2qhOutputsRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::ListP2qhOutputsRequestOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::ListP2qhOutputsResponseView;
+#[doc(inline)]
+pub use self::__buffa::view::ListP2qhOutputsResponseOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::SpendP2qhRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::SpendP2qhRequestOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::SpendP2qhResponseView;
+#[doc(inline)]
+pub use self::__buffa::view::SpendP2qhResponseOwnedView;
 #[doc(inline)]
 pub use self::__buffa::register_types;

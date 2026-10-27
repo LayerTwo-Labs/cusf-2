@@ -195,6 +195,10 @@ impl WalletInner {
                     }
                 }
             }
+            // Reap mined P2QH and tapscript spends; index P2QH/vault
+            // outputs. On every replayed block, not just the live one, so a
+            // block connected while the wallet was down or locked counts too.
+            self.note_connected_block(&block).await;
             processed_blocks += 1;
             // If the wallet tip is equal to the incoming block - 1, we've applied all 'em all
             if processed_blocks == expected_blocks {
@@ -378,6 +382,7 @@ impl CusfEnforcer for Wallet {
             futures::future::Either::Right((res, _)) => {
                 let () = res.map_err(|err| SyncToTipError::Other(err.into()))?;
                 tracing::debug!(%synced_tip_hash, "Synced wallet");
+                self.inner.spawn_p2qh_maintenance();
                 Ok(())
             }
         }
@@ -413,12 +418,20 @@ impl CusfEnforcer for Wallet {
         // UnlockWallet RPC could be served. It catches up on the first block
         // connected after the unlock.
         let wallet_unlocked = self.is_initialized().await;
+        // `connect_block` above only touches the validator, so
+        // `BlockProducer`'s own `connect_block` (which would reap) never runs
+        // on this path. Reap mined spends even while the wallet is locked:
+        // `SubmitTapscriptSpend` queues without it.
+        if matches!(res, ConnectBlockAction::Accept { .. }) {
+            self.inner.producer.reap_confirmed_spends(block);
+        }
         match &res {
             ConnectBlockAction::Accept { remove_mempool_txs } if wallet_unlocked => {
                 let () = self
                     .inner
                     .sync_wallet_to_tip(block.block_hash(), Some(block))
                     .await?;
+                self.inner.spawn_p2qh_maintenance();
                 let mut wallet_write = self.inner.write_wallet().await?;
                 let mut bdk_db = self.inner.locks.db(&wallet_write).await;
                 let now = SystemTime::now()

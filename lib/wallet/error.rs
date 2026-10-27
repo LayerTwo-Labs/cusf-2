@@ -298,6 +298,8 @@ pub enum UnlockExistingWallet {
     InitWalletFromMnemonic(Box<InitWalletFromMnemonic>),
     #[error("wallet is not encrypted")]
     NotEncrypted,
+    #[error("failed to install the P2QH root")]
+    P2qhRoot(#[source] P2qhStore),
     #[error(transparent)]
     ReadSeed(#[from] ReadSeed),
     #[error(transparent)]
@@ -315,6 +317,7 @@ impl ToStatus for UnlockExistingWallet {
         match self {
             Self::InitWalletFromMnemonic(err) => err.builder(),
             Self::NotEncrypted => StatusBuilder::new(self),
+            Self::P2qhRoot(err) => StatusBuilder::with_code(self, err.builder()),
             Self::ReadSeed(err) => err.builder(),
             Self::WalletInitialization(err) => err.builder(),
         }
@@ -457,6 +460,8 @@ pub enum CreateNewWallet {
     InitFromMnemonic(Box<InitWalletFromMnemonic>),
     #[error("failed to persist wallet seed")]
     InsertSeed(#[source] InsertSeed),
+    #[error("failed to install the P2QH root")]
+    P2qhRoot(#[source] P2qhStore),
     #[error(transparent)]
     ReadSeed(#[from] ReadSeed),
     #[error("rusqlite error")]
@@ -495,6 +500,7 @@ impl ToStatus for CreateNewWallet {
             // `AlreadyExists` never lands here: `From<InsertSeed>` maps it to
             // `WalletInitialization`, keeping its status code.
             Self::InsertSeed(_) => StatusBuilder::new(self),
+            Self::P2qhRoot(err) => StatusBuilder::with_code(self, err.builder()),
             Self::ReadSeed(err) => err.builder(),
             Self::Rusqlite(_) => StatusBuilder::new(self),
             Self::WalletInitialization(err) => err.builder(),
@@ -514,6 +520,10 @@ pub enum InitWallet {
     NoSignetChallengeFound,
     #[error("failed to open connection to wallet DB")]
     OpenConnection(#[source] tokio_rusqlite::Error),
+    #[error("failed to open a wallet database")]
+    OpenLmdb(#[from] crate::wallet::lmdb::OpenEnvError),
+    #[error("failed to install the P2QH root")]
+    P2qhRoot(#[source] P2qhStore),
     #[error(transparent)]
     ParseNetwork(#[from] bitcoin::network::ParseNetworkError),
     #[error(transparent)]
@@ -870,6 +880,154 @@ impl ToStatus for GetNewAddress {
         match self {
             Self::NotUnlocked(err) => err.builder(),
             Self::Persistence(err) => StatusBuilder::new(err),
+        }
+    }
+}
+
+// ─── BIP 360 (P2QH) key store ──────────────────────────────────────────────
+
+/// The wallet's LMDB database (`p2qh.mdb`) failed.
+#[derive(Debug, Diagnostic, Error)]
+pub enum Lmdb {
+    #[error(transparent)]
+    Commit(#[from] sneed::rwtxn::error::Commit),
+    #[error(transparent)]
+    Db(#[from] sneed::db::Error),
+    #[error(transparent)]
+    ReadTxn(#[from] sneed::env::error::ReadTxn),
+    #[error(transparent)]
+    WriteTxn(#[from] sneed::env::error::WriteTxn),
+}
+
+impl Lmdb {
+    /// Wrap any table operation error.
+    pub(crate) fn db<E: Into<sneed::db::Error>>(err: E) -> Self {
+        Self::Db(err.into())
+    }
+}
+
+#[derive(Debug, Diagnostic, Error)]
+pub enum P2qhStore {
+    #[error("failed to render P2QH address")]
+    Address {
+        source: bitcoin::address::FromScriptError,
+    },
+    #[error("failed to build P2QH output: {0}")]
+    BuildOutput(String),
+    #[error("wallet P2QH database (`p2qh.mdb`) error")]
+    Db(#[from] Lmdb),
+    #[error("enforcer wallet not unlocked: no P2QH root")]
+    #[help("use the cusf.mainchain.v1.WalletService/UnlockWallet RPC to unlock the wallet")]
+    NoRoot,
+    #[error(
+        "the BIP360+ rules activate at height {activation_height} and the validator's tip is \
+         {tip:?}; until then an output paying these keys is anyone-can-spend"
+    )]
+    NotActive {
+        activation_height: u32,
+        tip: Option<u32>,
+    },
+    #[error("a different wallet seed already derived P2QH keys in this data dir")]
+    #[help("wipe the wallet data directory, or restore the seed those keys came from")]
+    RootMismatch,
+}
+
+impl ToStatus for P2qhStore {
+    fn builder(&self) -> StatusBuilder<'_> {
+        StatusBuilder::new(self).code(match self {
+            Self::NoRoot | Self::NotActive { .. } | Self::RootMismatch => {
+                connectrpc::error::ErrorCode::FailedPrecondition
+            }
+            _ => connectrpc::error::ErrorCode::Internal,
+        })
+    }
+}
+
+/// Indexing a connected block into the wallet's P2QH store.
+#[derive(Debug, Diagnostic, Error)]
+pub enum IndexBlock {
+    #[error(transparent)]
+    Db(#[from] Lmdb),
+    #[error(transparent)]
+    P2qh(#[from] P2qhStore),
+}
+
+/// Reading the wallet's P2QH keys against the validator's P2QH UTXO set.
+#[derive(Debug, Diagnostic, Error)]
+pub enum ListP2qhOutputs {
+    #[error(transparent)]
+    GetP2qhUtxos(#[from] crate::validator::GetP2qhUtxosError),
+    #[error(transparent)]
+    Store(#[from] P2qhStore),
+}
+
+impl ToStatus for ListP2qhOutputs {
+    fn builder(&self) -> StatusBuilder<'_> {
+        match self {
+            Self::GetP2qhUtxos(err) => err.builder(),
+            Self::Store(err) => err.builder(),
+        }
+    }
+}
+
+/// Recovering derived P2QH keys from the chain after a restore.
+pub type RecoverP2qh = ListP2qhOutputs;
+
+#[derive(Debug, Diagnostic, Error)]
+pub enum SpendP2qh {
+    #[error("spend amount {amount} is below the dust limit for {script_pubkey}")]
+    AmountBelowDust {
+        amount: bitcoin::Amount,
+        script_pubkey: bitcoin::ScriptBuf,
+    },
+    #[error(transparent)]
+    BitcoinCoreRPC(#[from] crate::block_producer::error::BitcoinCoreRPC),
+    #[error("amount {amount} + fee {fee} exceeds prevout value {prevout_value}")]
+    FeeExceedsRemainder {
+        amount: bitcoin::Amount,
+        fee: bitcoin::Amount,
+        prevout_value: bitcoin::Amount,
+    },
+    #[error(transparent)]
+    GetP2qhUtxos(#[from] crate::validator::GetP2qhUtxosError),
+    #[error("the signed spend breaks a BIP360+ rule")]
+    Invalid(#[source] crate::validator::rules::RuleError),
+    #[error(
+        "this enforcer is not serving block templates \
+         (`--enable-mempool --enable-block-template-server`); a queued spend would never be mined"
+    )]
+    NoBlockTemplateServer,
+    #[error("P2QH UTXO at `{outpoint}` is not controlled by this wallet")]
+    NotOurs { outpoint: bitcoin::OutPoint },
+    #[error(transparent)]
+    QueueSpend(#[from] crate::block_producer::error::QueueSpend),
+    #[error(transparent)]
+    Store(#[from] P2qhStore),
+    #[error("no known P2QH UTXO at outpoint `{outpoint}`")]
+    UnknownUtxo { outpoint: bitcoin::OutPoint },
+}
+
+impl ToStatus for SpendP2qh {
+    fn builder(&self) -> StatusBuilder<'_> {
+        match self {
+            Self::GetP2qhUtxos(err) => err.builder(),
+            Self::Store(err) => err.builder(),
+            Self::BitcoinCoreRPC(err) => err.builder(),
+            Self::QueueSpend(err) => err.builder(),
+            Self::NoBlockTemplateServer => {
+                StatusBuilder::new(self).code(connectrpc::error::ErrorCode::FailedPrecondition)
+            }
+            Self::UnknownUtxo { .. } => {
+                StatusBuilder::new(self).code(connectrpc::error::ErrorCode::NotFound)
+            }
+            Self::Invalid(_) => {
+                StatusBuilder::new(self).code(connectrpc::error::ErrorCode::Internal)
+            }
+            Self::NotOurs { .. }
+            | Self::AmountBelowDust { .. }
+            | Self::FeeExceedsRemainder { .. } => {
+                StatusBuilder::new(self).code(connectrpc::error::ErrorCode::InvalidArgument)
+            }
         }
     }
 }

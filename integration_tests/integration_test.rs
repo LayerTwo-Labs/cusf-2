@@ -304,6 +304,22 @@ pub fn tests(
             &failure_collector,
             crate::test_bip360_vault_enforcement::test_bip360_vault_enforcement,
         ),
+        new_trial_with_setup(
+            "bip360_wallet_lifecycle".to_owned(),
+            components(Network::Regtest, Mode::GetBlockTemplate),
+            crate::test_bip360_wallet_lifecycle::test_bip360_wallet_lifecycle,
+        ),
+        // The same lifecycle mined through `GenerateToAddress`, and on signet.
+        new_trial_with_setup(
+            "bip360_wallet_lifecycle (mode: Mempool)".to_owned(),
+            components(Network::Regtest, Mode::Mempool),
+            crate::test_bip360_wallet_lifecycle::test_bip360_wallet_lifecycle,
+        ),
+        new_trial_with_setup(
+            "bip360_wallet_lifecycle (network: Signet)".to_owned(),
+            components(Network::Signet, Mode::GetBlockTemplate),
+            crate::test_bip360_wallet_lifecycle::test_bip360_wallet_lifecycle,
+        ),
         new_trial(
             "file_based_block_parser",
             Network::Regtest,

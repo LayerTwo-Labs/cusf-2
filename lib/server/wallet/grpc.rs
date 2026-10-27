@@ -4,33 +4,36 @@ use std::{collections::HashMap, str::FromStr};
 
 use bdk_wallet::{IsDust, bip39::Mnemonic};
 use bitcoin::{Address, Amount};
-use buffa::MessageField;
+use buffa::{Inline, MessageField};
+use buffa_types::google::protobuf::UInt32Value;
 use connectrpc::{ConnectError, RequestContext, Response, ServiceRequest, ServiceResult};
 
 use crate::{
     cli::WalletSyncSource,
     proto::{
         ToStatus,
-        common::ReverseHex,
+        common::{ConsensusHex, ReverseHex},
         mainchain::{
-            CreateNewAddressRequest, CreateNewAddressResponse, CreateWalletRequest,
-            CreateWalletResponse, FullScanRequest, FullScanResponse, GetBalanceRequest,
-            GetBalanceResponse, GetInfoRequest, GetInfoResponse, ListTransactionsRequest,
-            ListTransactionsResponse, ListUnspentOutputsRequest, ListUnspentOutputsResponse,
-            SendTransactionRequest, SendTransactionResponse, UnlockWalletRequest,
+            CreateNewAddressRequest, CreateNewAddressResponse, CreateP2qhAddressRequest,
+            CreateP2qhAddressResponse, CreateWalletRequest, CreateWalletResponse, FullScanRequest,
+            FullScanResponse, GetBalanceRequest, GetBalanceResponse, GetInfoRequest,
+            GetInfoResponse, ListP2qhOutputsRequest, ListP2qhOutputsResponse,
+            ListTransactionsRequest, ListTransactionsResponse, ListUnspentOutputsRequest,
+            ListUnspentOutputsResponse, P2qhScheme, SendTransactionRequest,
+            SendTransactionResponse, SpendP2qhRequest, SpendP2qhResponse, UnlockWalletRequest,
             UnlockWalletResponse, WalletTransaction,
             get_info_response::{
                 self,
                 sync_source::{Kind, State},
             },
-            list_unspent_outputs_response,
+            list_p2qh_outputs_response, list_unspent_outputs_response,
             send_transaction_request::RequiredUtxo,
         },
         mainchain_service::WalletService,
         wrap_timestamp,
     },
     server::missing_field,
-    wallet::{CreateTransactionParams, error::WalletInitialization},
+    wallet::{CreateTransactionParams, error::WalletInitialization, p2qh_store},
 };
 
 fn sync_source_kind(kind: WalletSyncSource) -> Kind {
@@ -69,6 +72,61 @@ fn sync_source_message(info: &crate::wallet::SyncSourceInfo) -> get_info_respons
                 wrap_timestamp(elapsed.as_secs() as i64)
             }),
     }
+}
+
+fn map_scheme<M: buffa::MessageName>(
+    scheme: buffa::EnumValue<P2qhScheme>,
+) -> Result<p2qh_store::P2qhScheme, ConnectError> {
+    match scheme.as_known() {
+        Some(P2qhScheme::P2QH_SCHEME_MLDSA44) => Ok(p2qh_store::P2qhScheme::MlDsa44),
+        Some(P2qhScheme::P2QH_SCHEME_MLDSA65) => Ok(p2qh_store::P2qhScheme::MlDsa65),
+        Some(P2qhScheme::P2QH_SCHEME_SLH128S) => Ok(p2qh_store::P2qhScheme::SlhDsaSha2_128s),
+        Some(P2qhScheme::P2QH_SCHEME_SLH192S) => Ok(p2qh_store::P2qhScheme::SlhDsaSha2_192s),
+        _ => Err(crate::server::invalid_field_value::<M, _>(
+            "scheme",
+            "unspecified",
+            std::io::Error::other("P2QH scheme must be specified"),
+        )),
+    }
+}
+
+fn store_scheme_to_proto(scheme: p2qh_store::P2qhScheme) -> P2qhScheme {
+    match scheme {
+        p2qh_store::P2qhScheme::MlDsa44 => P2qhScheme::P2QH_SCHEME_MLDSA44,
+        p2qh_store::P2qhScheme::MlDsa65 => P2qhScheme::P2QH_SCHEME_MLDSA65,
+        p2qh_store::P2qhScheme::SlhDsaSha2_128s => P2qhScheme::P2QH_SCHEME_SLH128S,
+        p2qh_store::P2qhScheme::SlhDsaSha2_192s => P2qhScheme::P2QH_SCHEME_SLH192S,
+    }
+}
+
+fn index_field(value: u32) -> MessageField<UInt32Value, Inline<UInt32Value>> {
+    MessageField::some(UInt32Value {
+        value,
+        ..Default::default()
+    })
+}
+
+fn outpoint_from<M: buffa::MessageName>(
+    txid: MessageField<ReverseHex, Inline<ReverseHex>>,
+    vout: u32,
+) -> Result<bitcoin::OutPoint, ConnectError> {
+    let txid = txid
+        .into_option()
+        .ok_or_else(|| missing_field::<M>("txid"))?
+        .decode_status::<M, _>("txid")?;
+    Ok(bitcoin::OutPoint {
+        txid: bitcoin::Txid::from_raw_hash(bitcoin::hashes::Hash::from_byte_array(txid)),
+        vout,
+    })
+}
+
+fn parse_address(address: &str, network: bitcoin::Network) -> Result<Address, ConnectError> {
+    Address::from_str(address)
+        .map_err(|err| ConnectError::invalid_argument(format!("invalid destination: {err:#}")))?
+        .require_network(network)
+        .map_err(|err| {
+            ConnectError::invalid_argument(format!("destination on wrong network: {err:#}"))
+        })
 }
 
 #[expect(refining_impl_trait_reachable)]
@@ -380,6 +438,88 @@ impl WalletService for crate::wallet::Wallet {
             .map_err(|err| err.builder().to_connect_error())?;
         Ok(Response::new(FullScanResponse {
             tip_hash: MessageField::some(ReverseHex::encode(&tip_hash)),
+        }))
+    }
+
+    async fn create_p2qh_address(
+        &self,
+        _ctx: RequestContext,
+        request: ServiceRequest<'_, CreateP2qhAddressRequest>,
+    ) -> ServiceResult<CreateP2qhAddressResponse> {
+        let CreateP2qhAddressRequest { scheme, .. } = request.to_owned_message();
+        let store_scheme = map_scheme::<CreateP2qhAddressRequest>(scheme)?;
+        let record = self
+            .create_p2qh_address(store_scheme)
+            .map_err(|err| err.builder().to_connect_error())?;
+        let address = record
+            .address(self.validator().network())
+            .map_err(|err| err.builder().to_connect_error())?;
+        Ok(Response::new(CreateP2qhAddressResponse {
+            address: address.to_string(),
+            script_pubkey: MessageField::some(ConsensusHex::encode(
+                &record.script_pubkey().into_bytes(),
+            )),
+            scheme: store_scheme_to_proto(store_scheme).into(),
+            index: index_field(record.index),
+        }))
+    }
+
+    async fn list_p2qh_outputs(
+        &self,
+        _ctx: RequestContext,
+        _request: ServiceRequest<'_, ListP2qhOutputsRequest>,
+    ) -> ServiceResult<ListP2qhOutputsResponse> {
+        let network = self.validator().network();
+        let outputs = self
+            .list_p2qh_outputs()
+            .map_err(|err| err.builder().to_connect_error())?
+            .into_iter()
+            .map(|o| {
+                let address = o
+                    .record
+                    .address(network)
+                    .map(|a| a.to_string())
+                    .unwrap_or_default();
+                list_p2qh_outputs_response::Output {
+                    txid: MessageField::some(ReverseHex::encode(&o.outpoint.txid)),
+                    vout: o.outpoint.vout,
+                    value_sats: o.txout.value.to_sat(),
+                    script_pubkey: MessageField::some(ConsensusHex::encode(
+                        &o.txout.script_pubkey.into_bytes(),
+                    )),
+                    scheme: store_scheme_to_proto(o.record.scheme).into(),
+                    index: index_field(o.record.index),
+                    address,
+                }
+            })
+            .collect();
+        Ok(Response::new(ListP2qhOutputsResponse { outputs }))
+    }
+
+    async fn spend_p2qh(
+        &self,
+        _ctx: RequestContext,
+        request: ServiceRequest<'_, SpendP2qhRequest>,
+    ) -> ServiceResult<SpendP2qhResponse> {
+        let SpendP2qhRequest {
+            txid,
+            vout,
+            destination,
+            amount_sats,
+            fee_sats,
+            ..
+        } = request.to_owned_message();
+        let outpoint = outpoint_from::<SpendP2qhRequest>(txid, vout)?;
+        let destination = parse_address(&destination, self.validator().network())?;
+        let fee = fee_sats.into_option().map(|v| Amount::from_sat(v.value));
+        let outcome = self
+            .spend_p2qh(outpoint, destination, Amount::from_sat(amount_sats), fee)
+            .await
+            .map_err(|err| err.builder().to_connect_error())?;
+        Ok(Response::new(SpendP2qhResponse {
+            txid: MessageField::some(ReverseHex::encode(&outcome.txid)),
+            change_address: outcome.change_address.unwrap_or_default(),
+            change_sats: outcome.change_sats,
         }))
     }
 }
