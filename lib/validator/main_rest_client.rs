@@ -30,7 +30,7 @@ pub enum MainRestClientError {
     #[error("Invalid binary block-header response length: {length} bytes is not a multiple of 80")]
     InvalidBlockHeadersLength { length: usize },
     #[error("Bitcoin Core REST server is not enabled")]
-    #[diagnostic(code(cusf_enforcer::rest_server_not_enabled))]
+    #[diagnostic(code(bip360p_enforcer::rest_server_not_enabled))]
     #[help("do this with the `-rest` flag or `rest=1` in your Bitcoin Core configuration file")]
     RestServerNotEnabled,
     #[error("Bitcoin Core REST server at `{url}` is not reachable")]

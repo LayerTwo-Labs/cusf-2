@@ -10,11 +10,7 @@ use std::{
 };
 
 use bdk_wallet::bip39::{Language, Mnemonic};
-use bitcoin_jsonrpsee::{MainClient, jsonrpsee::http_client::transport};
-use connectrpc::Router;
-use connectrpc_health::{HealthExt, HealthService, StaticChecker};
-use connectrpc_reflection::Reflector;
-use cusf_enforcer_lib::{
+use bip360p_enforcer_lib::{
     block_producer::BlockProducer,
     cli::{self, WalletSyncSource},
     errors::ErrorChain,
@@ -31,6 +27,10 @@ use cusf_enforcer_lib::{
     validator::{SyncStateSummary, Validator, main_rest_client::MainRestClient},
     version, wallet,
 };
+use bitcoin_jsonrpsee::{MainClient, jsonrpsee::http_client::transport};
+use connectrpc::Router;
+use connectrpc_health::{HealthExt, HealthService, StaticChecker};
+use connectrpc_reflection::Reflector;
 use cusf_enforcer_mempool::cusf_block_producer::CusfBlockProducer;
 use either::Either;
 use futures::{FutureExt as _, TryFutureExt as _, channel::oneshot};
@@ -775,7 +775,7 @@ async fn run_connect_server(
     // in buf.gen.yaml). Each generated package embeds the full file closure, so
     // any one package's pool covers every service.
     let reflector = Reflector::from_descriptor_pool(Arc::clone(
-        cusf_enforcer_lib::proto::mainchain::descriptor_pool(),
+        bip360p_enforcer_lib::proto::mainchain::descriptor_pool(),
     ))
     .map_err(error::ConnectServer::Reflection)?
     .with_services(service_names.iter().copied());
@@ -1287,7 +1287,7 @@ where
                 #[error(
                     "Bitcoin Core has no P2P peers connected and refuses to serve block template requests"
                 )]
-                #[diagnostic(code(cusf_enforcer::bitcoin_core_not_connected))]
+                #[diagnostic(code(bip360p_enforcer::bitcoin_core_not_connected))]
                 struct NotConnected;
 
                 return Err(NotConnected.into());
@@ -1682,7 +1682,7 @@ async fn main() -> Result<()> {
         data_dir = %cli.data_dir.display(),
         git_hash = cli.git_hash(),
         build = if cfg!(debug_assertions) { "debug" } else { "release" },
-        "Starting up cusf_enforcer",
+        "Starting up bip360p_enforcer",
     );
     cli::log_effective_config(&arg_matches);
 
@@ -1757,7 +1757,7 @@ async fn main() -> Result<()> {
                 };
                 #[derive(Debug, Diagnostic, Error)]
                 #[error("Invalid Bitcoin Core RPC credentials")]
-                #[diagnostic(code(cusf_enforcer::rpc_credentials))]
+                #[diagnostic(code(bip360p_enforcer::rpc_credentials))]
                 struct UnauthorizedError {
                     #[help]
                     message: String,
@@ -1837,9 +1837,9 @@ async fn main() -> Result<()> {
             )]
             #[diagnostic(
                 help("run against a custom signet with its own challenge"),
-                code(cusf_enforcer::standard_signet),
+                code(bip360p_enforcer::standard_signet),
                 url(
-                    "https://github.com/LayerTwo-Labs/cusf_enforcer?tab=readme-ov-file#requirements"
+                    "https://github.com/LayerTwo-Labs/bip360p_enforcer?tab=readme-ov-file#requirements"
                 )
             )]
             struct StandardSignetError;
@@ -2271,12 +2271,12 @@ async fn main() -> Result<()> {
 mod tests {
     use std::sync::{Arc, Mutex};
 
+    use bip360p_enforcer_lib::proto::mainchain::{StopRequest, StopResponse};
     use bitcoin_jsonrpsee::jsonrpsee::{
         core::client::{ClientT as _, Error},
         http_client::HttpClient,
         rpc_params,
     };
-    use cusf_enforcer_lib::proto::mainchain::{StopRequest, StopResponse};
     use futures::channel::oneshot;
     use jsonrpsee::{
         server::{

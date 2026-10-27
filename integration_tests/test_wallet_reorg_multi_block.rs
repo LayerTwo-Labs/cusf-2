@@ -3,7 +3,7 @@
 //! connects/disconnects one at a time, so several catch-up code paths only
 //! ever run after a restart with a real gap to cross.
 
-use cusf_enforcer_lib::proto::mainchain::{GetBalanceRequest, SendTransactionRequest};
+use bip360p_enforcer_lib::proto::mainchain::{GetBalanceRequest, SendTransactionRequest};
 use futures::channel::mpsc;
 
 use crate::{

@@ -16,7 +16,7 @@
 
 use std::time::Duration;
 
-use cusf_enforcer_lib::proto::mainchain::{CreateNewAddressRequest, GetBalanceRequest};
+use bip360p_enforcer_lib::proto::mainchain::{CreateNewAddressRequest, GetBalanceRequest};
 use futures::channel::mpsc;
 use tokio::time::sleep;
 

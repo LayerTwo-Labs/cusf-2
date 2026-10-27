@@ -1,10 +1,11 @@
 //! In-process signet miner for the harness.
 //!
 //! Fetches a template, finishes the block with the enforcer's own
-//! [`cusf_enforcer_lib::mining`] helpers, and submits it. Signs with the
+//! [`bip360p_enforcer_lib::mining`] helpers, and submits it. Signs with the
 //! challenge key directly rather than through the node wallet, so blocks can be
 //! mined before the node has one, as when building the cached chain.
 
+use bip360p_enforcer_lib::mining::{self, SignetTxs};
 use bitcoin::{
     Amount, Block, BlockHash, OutPoint, ScriptBuf, Sequence, Transaction, TxIn, TxOut, Witness,
     absolute::LockTime,
@@ -18,7 +19,6 @@ use bitcoin::{
     transaction,
 };
 use bitcoin_jsonrpsee::client::CoinbaseTxnOrValue;
-use cusf_enforcer_lib::mining::{self, SignetTxs};
 use cusf_enforcer_mempool::server::RpcClient as _;
 use jsonrpsee::{core::client::ClientT as _, rpc_params};
 use thiserror::Error;
@@ -83,7 +83,7 @@ impl SignetMiner {
             rules: vec![
                 "signet".to_owned(),
                 "segwit".to_owned(),
-                cusf_enforcer_lib::rpc_client::ECASH_TEMPLATE_RULE.to_owned(),
+                bip360p_enforcer_lib::rpc_client::ECASH_TEMPLATE_RULE.to_owned(),
             ],
             ..Default::default()
         };

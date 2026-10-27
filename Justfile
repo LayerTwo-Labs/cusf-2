@@ -1,7 +1,7 @@
 import? 'local.just'
 
-env_file := env_var_or_default('CUSF_ENFORCER_INTEGRATION_TEST_ENV', 'integrationtests.env')
-enforcer_bin := env_var_or_default('CUSF_ENFORCER', 'target/debug/cusf_enforcer')
+env_file := env_var_or_default('BIP360P_ENFORCER_INTEGRATION_TEST_ENV', 'integrationtests.env')
+enforcer_bin := env_var_or_default('BIP360P_ENFORCER', 'target/debug/bip360p_enforcer')
 
 default:
     @just --list
@@ -170,7 +170,7 @@ fmt:
 
 # All cargo unit tests (no bitcoind trials).
 test-unit:
-    cargo test -p cusf_enforcer_lib
+    cargo test -p bip360p_enforcer_lib
 
 check-integration-build:
     cargo check --example integration_tests
@@ -221,10 +221,21 @@ setup-core:
         echo "Stock bitcoin: cached"
     fi
     ENV_FILE="$REPO_ROOT/integrationtests.env"
+    # Most trials start electrs: take it from the environment, or from a
+    # checkout built beside this repository.
+    ELECTRS="${ELECTRS:-$REPO_ROOT/../electrs/target/release/electrs}"
     {
-        echo "CUSF_ENFORCER='target/debug/cusf_enforcer'"
+        echo "BIP360P_ENFORCER='target/debug/bip360p_enforcer'"
         echo "BITCOIND='$STOCK_DIR/bitcoind'"
+        if [ -x "$ELECTRS" ]; then
+            echo "ELECTRS='$ELECTRS'"
+        fi
+        # The signet trials mine a chain on first use and reuse it from here.
+        echo "SIGNET_CHAIN_DIR='$DEPS_DIR/signet-chain'"
     } > "$ENV_FILE"
+    if [ ! -x "$ELECTRS" ]; then
+        echo "WARN: no electrs at $ELECTRS; set ELECTRS in $ENV_FILE before running trials" >&2
+    fi
     echo
     echo "Wrote $ENV_FILE"
     echo "Deps cache: $DEPS_DIR"
@@ -233,7 +244,7 @@ setup-core:
 # The only channel is `mainnet` (the latest release). Needs curl, jq, unzip and
 # the GitHub CLI (`gh`, no login) to verify build provenance. Run trials against
 # the build with
-#   CUSF_ENFORCER_INTEGRATION_TEST_ENV=integrationtests.ecash-<channel>.env just it-all
+#   BIP360P_ENFORCER_INTEGRATION_TEST_ENV=integrationtests.ecash-<channel>.env just it-all
 # Fetch an eCash build of Bitcoin Core and write its integration env file.
 setup-ecash channel='mainnet':
     #!/usr/bin/env bash
@@ -259,10 +270,14 @@ setup-ecash channel='mainnet':
     ECASH_DIR="$DEPS_DIR/bitcoin-ecash-$CHANNEL"
     ./scripts/fetch_ecash_bitcoin.sh "$CHANNEL" "$TARGET" "$ECASH_DIR"
     ENV_FILE="$REPO_ROOT/integrationtests.ecash-$CHANNEL.env"
+    ELECTRS="${ELECTRS:-$REPO_ROOT/../electrs/target/release/electrs}"
     {
-        echo "CUSF_ENFORCER='target/debug/cusf_enforcer'"
+        echo "BIP360P_ENFORCER='target/debug/bip360p_enforcer'"
         echo "BITCOIND='$ECASH_DIR/bitcoind'"
         echo "BITCOIND_FORK='$FORK'"
+        if [ -x "$ELECTRS" ]; then
+            echo "ELECTRS='$ELECTRS'"
+        fi
         # eCash signets frame blocks with their own magic, so their cached
         # chain cannot be shared with stock Core's.
         echo "SIGNET_CHAIN_DIR='$DEPS_DIR/signet-chain-ecash-$CHANNEL'"
@@ -332,20 +347,23 @@ _run-it trial auto_setup='':
     # shellcheck disable=SC1090
     source "$ENV_FILE"
     set +a
-    if [ "${TEMPLATE_SKIP_REBUILD:-}" != "1" ]; then
-        echo "==> building enforcer binaries"
-        just build
-    fi
-    export CUSF_ENFORCER_INTEGRATION_TEST_ENV="$ENV_FILE"
-    export CUSF_ENFORCER="$ENFORCER"
+    echo "==> building enforcer binaries"
+    just build
+    export BIP360P_ENFORCER_INTEGRATION_TEST_ENV="$ENV_FILE"
+    export BIP360P_ENFORCER="$ENFORCER"
     if [ -z "${BITCOIND:-}" ] || [ ! -x "$BITCOIND" ]; then
         echo "BITCOIND not set or not executable — run: just setup-core" >&2
         exit 1
     fi
     export BITCOIND
     echo "==> using bitcoind: $BITCOIND"
-    echo "==> running integration trial: $TRIAL"
-    cargo run --example integration_tests -- --exact "$TRIAL"
+    if [ -z "$TRIAL" ]; then
+        echo "==> running every integration trial"
+        cargo run --example integration_tests
+    else
+        echo "==> running integration trial: $TRIAL"
+        cargo run --example integration_tests -- --exact "$TRIAL"
+    fi
 
 verify-reflection:
     #!/usr/bin/env bash

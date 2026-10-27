@@ -2,7 +2,7 @@
 
 use std::net::SocketAddr;
 
-use cusf_enforcer_lib::errors::ErrorChain;
+use bip360p_enforcer_lib::errors::ErrorChain;
 use cusf_enforcer_mempool::{
     cusf_enforcer::{CusfEnforcer, InitialSyncError, TaskError},
     mempool::{InitialSyncMempoolError, SyncTaskError},

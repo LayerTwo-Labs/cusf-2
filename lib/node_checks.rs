@@ -20,7 +20,7 @@ struct BlockchainInfoPruning {
 
 #[derive(Debug, Diagnostic, Error)]
 #[error("Bitcoin Core node has pruning enabled")]
-#[diagnostic(code(cusf_enforcer::pruned_node))]
+#[diagnostic(code(bip360p_enforcer::pruned_node))]
 pub struct PrunedNode {
     #[help]
     pub help: String,
@@ -32,7 +32,7 @@ pub enum PruneCheckError {
     #[diagnostic(transparent)]
     Pruned(#[from] PrunedNode),
     #[error("failed to call `getblockchaininfo` on Bitcoin Core")]
-    #[diagnostic(code(cusf_enforcer::getblockchaininfo_failed))]
+    #[diagnostic(code(bip360p_enforcer::getblockchaininfo_failed))]
     Rpc(#[source] jsonrpsee::core::client::Error),
 }
 
@@ -69,14 +69,14 @@ where
 #[derive(Debug, Diagnostic, Error)]
 pub enum RestServerCheckError {
     #[error("mainchain REST server still unavailable after {retries} retries")]
-    #[diagnostic(code(cusf_enforcer::rest_server_unavailable))]
+    #[diagnostic(code(bip360p_enforcer::rest_server_unavailable))]
     StillWarmingUp {
         retries: u32,
         #[source]
         source: MainRestClientError,
     },
     #[error("unable to check availability of mainchain REST server")]
-    #[diagnostic(code(cusf_enforcer::rest_server_check_failed))]
+    #[diagnostic(code(bip360p_enforcer::rest_server_check_failed))]
     Failed(#[source] MainRestClientError),
 }
 
@@ -149,12 +149,12 @@ pub enum ZmqSequenceCheckError {
         help(
             "Your Bitcoin Core instance is not configured to send ZMQ notifications for the `pubsequence` notification type"
         ),
-        code(cusf_enforcer::zmq_pubsequence_notification_missing),
-        url("https://github.com/LayerTwo-Labs/cusf_enforcer?tab=readme-ov-file#requirements")
+        code(bip360p_enforcer::zmq_pubsequence_notification_missing),
+        url("https://github.com/LayerTwo-Labs/bip360p_enforcer?tab=readme-ov-file#requirements")
     )]
     Missing,
     #[error("failed to call `getzmqnotifications` on Bitcoin Core")]
-    #[diagnostic(code(cusf_enforcer::getzmqnotifications_failed))]
+    #[diagnostic(code(bip360p_enforcer::getzmqnotifications_failed))]
     Rpc(#[source] jsonrpsee::core::client::Error),
 }
 
@@ -186,7 +186,7 @@ struct IndexInfo {
 pub enum TxindexCheckError {
     #[error("`txindex` is not enabled on the mainchain client")]
     #[diagnostic(
-        code(cusf_enforcer::txindex_not_enabled),
+        code(bip360p_enforcer::txindex_not_enabled),
         help(
             "restart Bitcoin Core with `-txindex=1`; the index is built in the \
              background, no reindex is required"
@@ -194,7 +194,7 @@ pub enum TxindexCheckError {
     )]
     NotEnabled,
     #[error("failed to call `getindexinfo` on Bitcoin Core")]
-    #[diagnostic(code(cusf_enforcer::getindexinfo_failed))]
+    #[diagnostic(code(bip360p_enforcer::getindexinfo_failed))]
     Rpc(#[source] jsonrpsee::core::client::Error),
 }
 

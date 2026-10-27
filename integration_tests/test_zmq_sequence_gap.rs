@@ -11,7 +11,7 @@
 
 use std::time::Duration;
 
-use cusf_enforcer_lib::proto::mainchain::GetChainInfoRequest;
+use bip360p_enforcer_lib::proto::mainchain::GetChainInfoRequest;
 use jsonrpsee::{core::client::ClientT as _, rpc_params};
 
 use crate::{

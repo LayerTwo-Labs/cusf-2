@@ -1,5 +1,5 @@
 [package]
-name = "cusf_enforcer"
+name = "bip360p_enforcer"
 authors.workspace = true
 edition.workspace = true
 publish.workspace = true
@@ -8,6 +8,7 @@ version.workspace = true
 [dependencies]
 axum = { workspace = true, features = ["http2", "tokio"] }
 bdk_wallet = { workspace = true }
+bip360p_enforcer_lib = { path = "../lib", default-features = false }
 bitcoin = { workspace = true }
 bitcoin-jsonrpsee = { workspace = true }
 buffa = { workspace = true }
@@ -15,7 +16,6 @@ connectrpc = { workspace = true, features = ["axum"] }
 connectrpc-health = { workspace = true }
 connectrpc-reflection = { workspace = true }
 cusf-enforcer-mempool = { workspace = true }
-cusf_enforcer_lib = { path = "../lib", default-features = false }
 either = { workspace = true }
 futures = { workspace = true }
 http = { workspace = true }
@@ -41,13 +41,13 @@ tokio = { workspace = true, features = ["macros"] }
 
 [features]
 default = ["rustls"]
-openssl = ["cusf_enforcer_lib/openssl"]
-rustls = ["cusf_enforcer_lib/rustls"]
-rustls-ring = ["cusf_enforcer_lib/rustls-ring"]
+openssl = ["bip360p_enforcer_lib/openssl"]
+rustls = ["bip360p_enforcer_lib/rustls"]
+rustls-ring = ["bip360p_enforcer_lib/rustls-ring"]
 
 [lints]
 workspace = true
 
 [[bin]]
-name = "cusf_enforcer"
+name = "bip360p_enforcer"
 path = "main.rs"

@@ -2,7 +2,7 @@
 
 use std::{convert::Infallible, future::Future, panic::AssertUnwindSafe};
 
-use cusf_enforcer_lib::proto::mainchain::{
+use bip360p_enforcer_lib::proto::mainchain::{
     CreateNewAddressRequest, GetChainTipRequest, GetInfoRequest,
 };
 use futures::{FutureExt as _, channel::mpsc};

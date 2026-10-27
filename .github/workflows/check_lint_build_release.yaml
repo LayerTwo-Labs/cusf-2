@@ -122,13 +122,13 @@ jobs:
         run: cargo check --workspace --all-targets
 
       - name: Unit tests
-        run: cargo test -p cusf_enforcer_lib
+        run: cargo test -p bip360p_enforcer_lib
 
       - name: Clippy (lib)
-        run: cargo clippy -p cusf_enforcer_lib -- -D warnings
+        run: cargo clippy -p bip360p_enforcer_lib -- -D warnings
 
       - name: Clippy (integration_tests)
-        run: cargo clippy -p cusf_enforcer_integration_tests -- -D warnings
+        run: cargo clippy -p bip360p_enforcer_integration_tests -- -D warnings
 
       - name: Check integration_tests example
         run: cargo check --example integration_tests
@@ -247,16 +247,16 @@ jobs:
       - name: Build integration-test binaries
         run: |
           cargo build --locked \
-            --package cusf_enforcer \
-            --bin cusf_enforcer
+            --package bip360p_enforcer \
+            --bin bip360p_enforcer
           cargo build --locked \
-            --package cusf_enforcer_integration_tests \
+            --package bip360p_enforcer_integration_tests \
             --example integration_tests
 
       - name: Stage integration-test binaries
         run: |
           mkdir -p "$RUNNER_TEMP/integration-test-binaries"
-          cp target/debug/cusf_enforcer \
+          cp target/debug/bip360p_enforcer \
             "$RUNNER_TEMP/integration-test-binaries/"
           cp target/debug/examples/integration_tests \
             "$RUNNER_TEMP/integration-test-binaries/"
@@ -419,12 +419,12 @@ jobs:
         run: |
           export PATH="$HOME/grpcurl-bin:$PATH"
           export BITCOIND="$RUNNER_TEMP/bitcoin-stock/bitcoind"
-          export CUSF_ENFORCER="$RUNNER_TEMP/integration-test-binaries/cusf_enforcer"
+          export BIP360P_ENFORCER="$RUNNER_TEMP/integration-test-binaries/bip360p_enforcer"
           just verify-reflection
 
       - name: Run integration tests
         run: |
-          export CUSF_ENFORCER="$RUNNER_TEMP/integration-test-binaries/cusf_enforcer"
+          export BIP360P_ENFORCER="$RUNNER_TEMP/integration-test-binaries/bip360p_enforcer"
           INTEGRATION_TEST_RUNNER="$RUNNER_TEMP/integration-test-binaries/integration_tests"
           if [ -n '${{ matrix.ecash }}' ]; then
             export BITCOIND="$RUNNER_TEMP/bitcoin-ecash/bitcoind"
@@ -540,7 +540,7 @@ jobs:
       - name: Build
         run: |
           cargo build --release --target ${{ matrix.name }} \
-            --package cusf_enforcer --bin cusf_enforcer
+            --package bip360p_enforcer --bin bip360p_enforcer
         env:
           RUSTFLAGS: ${{ matrix.rustflags }}
 
@@ -548,9 +548,9 @@ jobs:
         run: |
           # We still capture the version, but won't use it in the final binary name
           APP_VERSION=$(cargo metadata --format-version 1 | \
-            jq -er '.packages | map(select(.name == "cusf_enforcer") | .version) | .[0]')
+            jq -er '.packages | map(select(.name == "bip360p_enforcer") | .version) | .[0]')
           # Use 'latest' in the filename instead of the version
-          APP_DIRNAME="cusf-enforcer-latest-${{ matrix.name }}"
+          APP_DIRNAME="bip360p-enforcer-latest-${{ matrix.name }}"
           APP_FILENAME="${APP_DIRNAME}${{ matrix.binary-suffix }}"
           echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
           echo "APP_FILENAME=$APP_FILENAME" >> "$GITHUB_ENV"
@@ -558,7 +558,7 @@ jobs:
 
       - run: |
           mkdir release
-          cp target/${{ matrix.name }}/release/cusf_enforcer${{ matrix.binary-suffix }} release/${{ env.APP_FILENAME }}
+          cp target/${{ matrix.name }}/release/bip360p_enforcer${{ matrix.binary-suffix }} release/${{ env.APP_FILENAME }}
 
       - name: "Upload artifacts"
         uses: actions/upload-artifact@v7

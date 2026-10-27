@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use cusf_enforcer_lib::proto::{
+use bip360p_enforcer_lib::proto::{
     self,
     mainchain::{SendTransactionRequest, SendTransactionResponse},
 };

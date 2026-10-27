@@ -1,4 +1,4 @@
-# cusf_enforcer
+# bip360p_enforcer
 
 A template for building a **CUSF** ("Core Untouched Soft Fork") enforcer: a
 daemon that runs beside an unmodified Bitcoin Core or eCash node and enforces
@@ -74,7 +74,7 @@ bitcoind -server -rest -txindex \
 ### Start the enforcer
 
 ```bash
-cusf_enforcer \
+bip360p_enforcer \
   --node-rpc-addr=127.0.0.1:8332 \
   --node-rpc-user=user --node-rpc-pass=password \
   --enable-mempool --enable-block-template-server \
@@ -266,7 +266,7 @@ just it-all
 
 just setup-ecash
 export ELECTRS=/path/to/electrs
-CUSF_ENFORCER_INTEGRATION_TEST_ENV=integrationtests.ecash-mainnet.env just it-all
+BIP360P_ENFORCER_INTEGRATION_TEST_ENV=integrationtests.ecash-mainnet.env just it-all
 ```
 
 ## Several soft forks on one node

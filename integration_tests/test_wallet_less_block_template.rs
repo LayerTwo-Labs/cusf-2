@@ -20,7 +20,7 @@ pub async fn test_wallet_less_block_template(setup: PreSetup) -> anyhow::Result<
     // Verify there's really no wallet here
     let balance = post_setup
         .wallet_service_client
-        .get_balance(cusf_enforcer_lib::proto::mainchain::GetBalanceRequest::default())
+        .get_balance(bip360p_enforcer_lib::proto::mainchain::GetBalanceRequest::default())
         .await;
     let status = balance.err().ok_or_else(|| {
         anyhow::anyhow!("GetBalance succeeded, but the enforcer was started without a wallet")

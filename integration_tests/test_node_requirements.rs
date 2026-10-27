@@ -16,13 +16,13 @@
 
 use std::time::Duration;
 
+use bip360p_enforcer_lib::{
+    proto::{mainchain::GetChainTipRequest, mainchain_service::ValidatorServiceClient},
+    types::Fork,
+};
 use connectrpc::{
     client::{ClientConfig, HttpClient},
     error::ErrorCode,
-};
-use cusf_enforcer_lib::{
-    proto::{mainchain::GetChainTipRequest, mainchain_service::ValidatorServiceClient},
-    types::Fork,
 };
 use futures::{StreamExt as _, channel::mpsc};
 use jsonrpsee::{core::client::ClientT as _, rpc_params};
@@ -78,7 +78,9 @@ async fn node_major_version(bitcoind_client: &BitcoindClient) -> anyhow::Result<
     let version = network_info["version"]
         .as_u64()
         .ok_or_else(|| anyhow::anyhow!("missing `version` in getnetworkinfo: {network_info}"))?;
-    Ok(cusf_enforcer_lib::version::major_from_version_int(version))
+    Ok(bip360p_enforcer_lib::version::major_from_version_int(
+        version,
+    ))
 }
 
 /// How long we give the enforcer to notice an unusable node and exit.
@@ -157,7 +159,7 @@ fn spawn_enforcer_with_args(
     args: &[String],
 ) -> anyhow::Result<SpawnedEnforcer> {
     let enforcer = Enforcer {
-        path: setup.bin_paths.cusf_enforcer()?.clone(),
+        path: setup.bin_paths.bip360p_enforcer()?.clone(),
         data_dir: setup.directories.enforcer_dir.clone(),
         enable_mempool: false,
         enable_wallet: false,

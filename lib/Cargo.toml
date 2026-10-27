@@ -1,5 +1,5 @@
 [package]
-name = "cusf_enforcer_lib"
+name = "bip360p_enforcer_lib"
 authors.workspace = true
 edition.workspace = true
 publish.workspace = true
@@ -70,6 +70,6 @@ workspace = true
 
 
 [lib]
-name = "cusf_enforcer_lib"
+name = "bip360p_enforcer_lib"
 path = "lib.rs"
 doctest = false

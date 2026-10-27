@@ -7,7 +7,7 @@
 //! the wallet syncs through is `--wallet-sync-source`, esplora by default.
 
 use anyhow::Context as _;
-use cusf_enforcer_lib::proto::mainchain::{GetInfoRequest, get_info_response::sync_source};
+use bip360p_enforcer_lib::proto::mainchain::{GetInfoRequest, get_info_response::sync_source};
 use futures::channel::mpsc;
 
 use crate::{

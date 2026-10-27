@@ -1,7 +1,7 @@
 //! `MiningService.GenerateToAddress` mines blocks from the enforcer's own
 //! block templates, and refuses when the template server is off.
 
-use cusf_enforcer_lib::proto::{self, mainchain::GenerateToAddressRequest};
+use bip360p_enforcer_lib::proto::{self, mainchain::GenerateToAddressRequest};
 use futures::channel::mpsc;
 use jsonrpsee::{core::client::ClientT as _, rpc_params};
 

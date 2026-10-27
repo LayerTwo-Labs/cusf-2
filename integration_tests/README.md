@@ -6,23 +6,26 @@ via a `libtest-mimic` harness.
 ## Setup
 
 ```bash
-just setup-core   # downloads Bitcoin Core, writes integrationtests.env (export ELECTRS too)
+just setup-core   # downloads Bitcoin Core, writes integrationtests.env
 ```
+
+It takes electrs from `$ELECTRS`, or from `../electrs/target/release/electrs`,
+and warns if neither is there.
 
 or point the harness at binaries you already have:
 
 ```bash
-export CUSF_ENFORCER_INTEGRATION_TEST_ENV=$PWD/integration_tests/example.env
+export BIP360P_ENFORCER_INTEGRATION_TEST_ENV=$PWD/integration_tests/example.env
 ```
 
-Env vars (see `example.env`): `CUSF_ENFORCER`, `BITCOIND`, `BITCOIND_FORK`,
+Env vars (see `example.env`): `BIP360P_ENFORCER`, `BITCOIND`, `BITCOIND_FORK`,
 `ELECTRS`.
 
 To run against an eCash build instead of Bitcoin Core:
 
 ```bash
 just setup-ecash          # fetches the latest eCash release, writes integrationtests.ecash-mainnet.env
-CUSF_ENFORCER_INTEGRATION_TEST_ENV=integrationtests.ecash-mainnet.env just it-all
+BIP360P_ENFORCER_INTEGRATION_TEST_ENV=integrationtests.ecash-mainnet.env just it-all
 ```
 
 `BITCOIND_FORK` names the build, and every enforcer the harness starts gets it

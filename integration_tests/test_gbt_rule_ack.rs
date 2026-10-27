@@ -1,7 +1,7 @@
 //! Templates the enforcer serves never mark the rule eCash nodes require
 //! acknowledged as required, so miners that do not know it still mine them.
 
-use cusf_enforcer_lib::{rpc_client::ECASH_TEMPLATE_RULE, types::Fork};
+use bip360p_enforcer_lib::{rpc_client::ECASH_TEMPLATE_RULE, types::Fork};
 use cusf_enforcer_mempool::server::RpcClient as _;
 use serde::Deserialize;
 

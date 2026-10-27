@@ -10,7 +10,7 @@ use std::{
     time::Duration,
 };
 
-use cusf_enforcer_lib::types::Fork;
+use bip360p_enforcer_lib::types::Fork;
 use jsonrpsee::core::{client::ClientT as _, params::ArrayParams};
 use thiserror::Error;
 use tokio::task::JoinHandle;
@@ -307,7 +307,7 @@ impl<T> OnceLockExt for OnceLock<T> {
 #[derive(Clone, Debug, Default)]
 pub struct BinPaths {
     bitcoind: OnceLock<PathBuf>,
-    cusf_enforcer: OnceLock<PathBuf>,
+    bip360p_enforcer: OnceLock<PathBuf>,
     electrs: OnceLock<PathBuf>,
 }
 
@@ -320,9 +320,9 @@ impl BinPaths {
         self.bitcoind.get_or_try_init_from_env("BITCOIND")
     }
 
-    pub fn cusf_enforcer(&self) -> Result<&PathBuf, VarError> {
-        self.cusf_enforcer
-            .get_or_try_init_from_env_or("CUSF_ENFORCER", "./target/debug/cusf_enforcer")
+    pub fn bip360p_enforcer(&self) -> Result<&PathBuf, VarError> {
+        self.bip360p_enforcer
+            .get_or_try_init_from_env_or("BIP360P_ENFORCER", "./target/debug/bip360p_enforcer")
     }
 
     pub fn electrs(&self) -> Result<&PathBuf, VarError> {
@@ -812,9 +812,9 @@ pub enum GrindError {
     Join(#[from] tokio::task::JoinError),
 }
 
-/// [`cusf_enforcer_lib::mining::grind`], off the async runtime.
+/// [`bip360p_enforcer_lib::mining::grind`], off the async runtime.
 pub async fn grind(header: bitcoin::block::Header) -> Result<bitcoin::block::Header, GrindError> {
-    tokio::task::spawn_blocking(move || cusf_enforcer_lib::mining::grind(header))
+    tokio::task::spawn_blocking(move || bip360p_enforcer_lib::mining::grind(header))
         .await?
         .ok_or(GrindError::Exhausted)
 }
@@ -845,15 +845,15 @@ impl Bitcoind {
     /// rather than a `/wallet/<name>` one: harness nodes load at most one
     /// wallet, and Bitcoin Core routes to it.
     pub fn rpc_client(&self) -> anyhow::Result<BitcoindClient> {
-        let conf = cusf_enforcer_lib::cli::NodeRpcConfig {
+        let conf = bip360p_enforcer_lib::cli::NodeRpcConfig {
             addr: std::net::SocketAddr::new(self.rpc_host.parse()?, self.rpc_port),
             cookie_path: None,
             user: Some(self.rpc_user.clone()),
-            pass: Some(cusf_enforcer_lib::cli::SecretString::new(
+            pass: Some(bip360p_enforcer_lib::cli::SecretString::new(
                 self.rpc_pass.clone(),
             )),
         };
-        Ok(cusf_enforcer_lib::rpc_client::create_client(&conf)?)
+        Ok(bip360p_enforcer_lib::rpc_client::create_client(&conf)?)
     }
 
     #[must_use]
