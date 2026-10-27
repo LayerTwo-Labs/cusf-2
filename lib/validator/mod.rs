@@ -2,11 +2,12 @@
 //! and records the outcome.
 
 use std::{
+    collections::HashMap,
     path::{Path, PathBuf},
     sync::Arc,
 };
 
-use bitcoin::{self, BlockHash};
+use bitcoin::{self, BlockHash, OutPoint, TxOut};
 use bitcoin_jsonrpsee::jsonrpsee;
 use fallible_iterator::FallibleIterator as _;
 use futures::{StreamExt as _, stream::FusedStream};
@@ -27,6 +28,8 @@ pub mod enforcer;
 pub mod main_rest_client;
 pub mod parse_block_files;
 pub mod pqc;
+pub mod rule_params;
+pub mod rules;
 mod sync_state_summary;
 pub mod tapscript;
 mod task;
@@ -34,6 +37,13 @@ mod task;
 mod test_utils;
 
 use self::dbs::Dbs;
+
+/// Every outpoint `txs` spend: all the P2QH UTXO lookups validating them needs.
+fn spent_outpoints(txs: &[bitcoin::Transaction]) -> impl Iterator<Item = OutPoint> + '_ {
+    txs.iter()
+        .flat_map(|tx| &tx.input)
+        .map(|input| input.previous_output)
+}
 pub use self::sync_state_summary::SyncStateSummary;
 
 #[derive(Debug, Error)]
@@ -281,6 +291,34 @@ impl ToStatus for TryGetMainchainTipHeightError {
     }
 }
 
+/// What a block built on the current tip is validated against. See
+/// [`Validator::p2qh_view_on`].
+pub struct P2qhView {
+    /// The height of a block built on the tip.
+    pub height: u32,
+    pub utxos: HashMap<OutPoint, TxOut>,
+}
+
+#[derive(Debug, Diagnostic, Error)]
+pub enum GetP2qhUtxosError {
+    #[error(transparent)]
+    Db(#[from] db::Error),
+    #[error(transparent)]
+    DbTryGet(#[from] db::error::TryGet),
+    #[error(transparent)]
+    ReadTxn(#[from] env::error::ReadTxn),
+}
+
+impl ToStatus for GetP2qhUtxosError {
+    fn builder(&self) -> StatusBuilder<'_> {
+        match self {
+            Self::Db(err) => StatusBuilder::new(err),
+            Self::DbTryGet(err) => StatusBuilder::new(err),
+            Self::ReadTxn(err) => StatusBuilder::new(err),
+        }
+    }
+}
+
 #[derive(Debug, Diagnostic, Error)]
 pub enum EventsStreamError {
     #[error("Events stream closed due to overflow")]
@@ -326,6 +364,7 @@ impl Validator {
         let (events_tx, _) = broadcast::channel(EVENTS_CHANNEL_CAPACITY);
 
         let dbs = Dbs::new(data_dir, network)?;
+        dbs.check_or_stamp_rule_params(rule_params::RuleParams::from(&network_params))?;
         Ok(Self {
             dbs,
             events_tx,
@@ -342,6 +381,12 @@ impl Validator {
     /// [`NetworkParams`].
     pub fn activation_height(&self) -> u32 {
         self.network_params.activation_height
+    }
+
+    /// The parameters this enforcer's rules run under, from the selected
+    /// [`NetworkParams`].
+    pub fn rule_params(&self) -> rule_params::RuleParams {
+        rule_params::RuleParams::from(&self.network_params)
     }
 
     pub fn network(&self) -> bitcoin::Network {
@@ -562,6 +607,58 @@ impl Validator {
         };
         let height = self.dbs.block_hashes.height().get(&rotxn, &tip)?;
         Ok(Some(height))
+    }
+
+    /// The confirmed-chain P2QH (BIP 360) UTXO set, tracked automatically as
+    /// blocks connect. This is the wallet's source of spendable P2QH outputs.
+    pub fn p2qh_utxos(&self) -> Result<HashMap<OutPoint, TxOut>, GetP2qhUtxosError> {
+        let rotxn = self.dbs.read_txn()?;
+        let map = self.dbs.p2qh_utxos.load_map(&rotxn)?;
+        Ok(map)
+    }
+
+    /// The confirmed-chain P2QH UTXOs among `outpoints`, by point lookup.
+    pub fn p2qh_utxos_for(
+        &self,
+        outpoints: impl IntoIterator<Item = OutPoint>,
+    ) -> Result<HashMap<OutPoint, TxOut>, GetP2qhUtxosError> {
+        let rotxn = self.dbs.read_txn()?;
+        Ok(self.dbs.p2qh_utxos.load_for(&rotxn, outpoints)?)
+    }
+
+    /// The height of a block built on `parent` and the P2QH UTXOs among
+    /// `outpoints`, read in one snapshot. `None` unless `parent` is the
+    /// current tip: the UTXO set says nothing about a block built elsewhere.
+    pub fn p2qh_view_on(
+        &self,
+        parent: BlockHash,
+        outpoints: impl IntoIterator<Item = OutPoint>,
+    ) -> Result<Option<P2qhView>, GetP2qhUtxosError> {
+        let rotxn = self.dbs.read_txn()?;
+        if self.dbs.current_chain_tip.try_get(&rotxn, &())? != Some(parent) {
+            return Ok(None);
+        }
+        let Some(tip_height) = self.dbs.block_hashes.height().try_get(&rotxn, &parent)? else {
+            return Ok(None);
+        };
+        let utxos = self.dbs.p2qh_utxos.load_for(&rotxn, outpoints)?;
+        Ok(Some(P2qhView {
+            height: tip_height + 1,
+            utxos,
+        }))
+    }
+
+    /// Look up a single P2QH UTXO by outpoint. Returns `None` if it is not a
+    /// tracked, unspent P2QH output.
+    pub fn get_p2qh_utxo(&self, outpoint: &OutPoint) -> Result<Option<TxOut>, GetP2qhUtxosError> {
+        Ok(self.p2qh_utxos_for([*outpoint])?.remove(outpoint))
+    }
+
+    /// Whether a P2QH scriptPubKey has ever been paid to on the connected
+    /// chain, spent or not. Backs the wallet's derived-key recovery.
+    pub fn has_seen_p2qh_spk(&self, spk: &bitcoin::Script) -> Result<bool, GetP2qhUtxosError> {
+        let rotxn = self.dbs.read_txn()?;
+        Ok(self.dbs.p2qh_utxos.has_seen_spk(&rotxn, spk)?)
     }
 }
 

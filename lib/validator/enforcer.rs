@@ -1,8 +1,11 @@
 //! Implementation of [`cusf_enforcer_mempool::cusf_enforcer::CusfEnforcer`]
 
-use std::{collections::HashSet, future::Future};
+use std::{
+    collections::{HashMap, HashSet},
+    future::Future,
+};
 
-use bitcoin::{Block, BlockHash, Transaction, Txid, hashes::Hash as _};
+use bitcoin::{Block, BlockHash, OutPoint, Transaction, TxOut, Txid, hashes::Hash as _};
 use cusf_enforcer_mempool::cusf_enforcer::{
     ConnectBlockAction, CusfEnforcer, DisconnectBlockAction, SyncToTipError, TxAcceptAction,
 };
@@ -36,9 +39,15 @@ pub struct SyncError(#[from] task::error::Sync);
 #[repr(transparent)]
 pub struct InvalidBlockReason(Box<<task::error::ConnectBlock as Split>::Jfyi>);
 
+/// What [`CusfEnforcer::validate_block`] answers for a block that does not
+/// build on this enforcer's tip, as Bitcoin Core does in proposal mode.
+pub const NOT_BEST_PREVBLK: &str = "inconclusive-not-best-prevblk";
+
 /// Error from the read-only [`CusfEnforcer::validate_block`] dry run (DB reads).
 #[derive(Debug, Diagnostic, Error)]
 pub enum ValidateBlockError {
+    #[error(transparent)]
+    P2qhUtxos(#[from] crate::validator::GetP2qhUtxosError),
     #[error(transparent)]
     TipHeight(#[from] crate::validator::TryGetMainchainTipHeightError),
 }
@@ -57,6 +66,8 @@ enum ConnectBlockErrorInner {
     DbTryGet(#[from] db::error::TryGet),
     #[error(transparent)]
     NestedWriteTxn(#[from] env::error::NestedWriteTxn),
+    #[error(transparent)]
+    P2qhUtxos(#[from] crate::validator::GetP2qhUtxosError),
     #[error(transparent)]
     WriteTxn(#[from] env::error::WriteTxn),
 }
@@ -156,6 +167,7 @@ fn connect_block_with_mode<'validator, Mode>(
     mode: Mode,
     validator: &'validator Validator,
     block: &Block,
+    extra_prevouts: HashMap<OutPoint, TxOut>,
 ) -> Result<Mode::Output, ConnectBlockError>
 where
     Mode: ConnectBlockMode<'validator>,
@@ -190,7 +202,7 @@ where
     let mut child_rwtxn = validator.dbs.nested_write_txn(&mut parent_rwtxn)?;
     let handler = BlockHandler::new(&validator.dbs, validator.network, validator.network_params);
     match handler
-        .connect_block(&mut child_rwtxn, block)
+        .connect_block(&mut child_rwtxn, block, &extra_prevouts)
         .into_nested()?
     {
         Ok(event) => {
@@ -214,6 +226,7 @@ trait ConnectBlockMode<'validator>: Sized {
         self,
         validator: &'validator Validator,
         block: &Block,
+        extra_prevouts: HashMap<OutPoint, TxOut>,
     ) -> Result<Self::Output, ConnectBlockError>;
 
     /// The block was accepted in `child_rwtxn`. Commit or abort it.
@@ -251,8 +264,9 @@ impl<'validator> ConnectBlockMode<'validator> for ConnectBlockCommit {
         self,
         validator: &'validator Validator,
         block: &Block,
+        extra_prevouts: HashMap<OutPoint, TxOut>,
     ) -> Result<Self::Output, ConnectBlockError> {
-        connect_block_with_mode(self, validator, block)
+        connect_block_with_mode(self, validator, block, extra_prevouts)
     }
 
     fn finish_child(
@@ -361,7 +375,9 @@ impl CusfEnforcer for Validator {
         &mut self,
         block: &Block,
     ) -> Result<ConnectBlockAction, Self::ConnectBlockError> {
-        ConnectBlockCommit.connect_block(self, block)
+        // Prevouts outside the P2QH UTXO set and the block itself are not
+        // resolved yet, so a spend that needs one fails closed.
+        ConnectBlockCommit.connect_block(self, block, HashMap::new())
     }
 
     type DisconnectBlockError = DisconnectBlockError;
@@ -400,18 +416,83 @@ impl CusfEnforcer for Validator {
 
     type ValidateBlockError = ValidateBlockError;
 
-    /// Dry-run the enforcer's rules against `block` without mutating any
+    /// Dry-run the enforcer's BIP360+ rules against `block` without mutating any
     /// state (used by `getblocktemplate` proposal mode). `Ok(None)` accepts,
     /// `Ok(Some(reason))` rejects.
     ///
-    /// Fork point: validate `block` at height `tip_height + 1` here. This is
-    /// synchronous and read-only, so anything it cannot resolve locally should
-    /// fail closed.
+    /// This is synchronous, so unlike the connect path it cannot `getblock`-v3
+    /// prefetch external prevouts: a proposed block spending a prior-block vault
+    /// or multi-input-P2QH co-input whose prevout is not locally known fails
+    /// closed (reported invalid) — safe and conservative for a dry run.
     fn validate_block(&self, block: &Block) -> Result<Option<String>, Self::ValidateBlockError> {
-        let Some(_tip_height) = self.try_get_block_height()? else {
-            return Ok(None); // not synced yet; nothing to enforce
+        // A block built on anything but this enforcer's tip (it lags the
+        // node, or has no tip yet) cannot be judged: its prevouts may not be
+        // indexed here. Answer as the node does for a stale proposal, which
+        // callers retry, rather than accept it unchecked.
+        let Some(crate::validator::P2qhView {
+            height,
+            utxos: chain_p2qh,
+        }) = self.p2qh_view_on(
+            block.header.prev_blockhash,
+            super::spent_outpoints(&block.txdata),
+        )?
+        else {
+            return Ok(Some(NOT_BEST_PREVBLK.to_owned()));
         };
-        let _ = block;
-        Ok(None)
+        let params = self.rule_params();
+        match crate::validator::rules::validate_block_transactions(
+            block,
+            height,
+            params,
+            &chain_p2qh,
+        ) {
+            Ok(()) => Ok(None),
+            Err(err) => Ok(Some(format!("{:#}", crate::errors::ErrorChain::new(&err)))),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bitcoin::{BlockHash, hashes::Hash as _};
+    use cusf_enforcer_mempool::cusf_enforcer::CusfEnforcer as _;
+
+    use super::NOT_BEST_PREVBLK;
+    use crate::validator::test_utils::{TestBlockParts, build_test_block, dummy_validator};
+
+    /// A proposal is judged only on this enforcer's tip: without a tip, or
+    /// built on another block, it is refused as inconclusive, not accepted.
+    #[test]
+    fn a_proposal_off_the_tip_is_inconclusive() {
+        let dir = temp_dir::TempDir::new().unwrap();
+        let validator = dummy_validator(dir.path());
+        let genesis = build_test_block(BlockHash::all_zeros(), TestBlockParts::default());
+        let on_genesis = build_test_block(genesis.block_hash(), TestBlockParts::default());
+        assert_eq!(
+            validator.validate_block(&on_genesis).unwrap().as_deref(),
+            Some(NOT_BEST_PREVBLK),
+            "no tip yet"
+        );
+
+        let mut rwtxn = validator.dbs.write_txn().unwrap();
+        validator
+            .dbs
+            .block_hashes
+            .put_headers(&mut rwtxn, &[(genesis.header, 0)])
+            .unwrap();
+        validator
+            .dbs
+            .current_chain_tip
+            .put(&mut rwtxn, &(), &genesis.block_hash())
+            .unwrap();
+        rwtxn.commit().unwrap();
+        assert_eq!(validator.validate_block(&on_genesis).unwrap(), None);
+
+        let elsewhere = build_test_block(on_genesis.block_hash(), TestBlockParts::default());
+        assert_eq!(
+            validator.validate_block(&elsewhere).unwrap().as_deref(),
+            Some(NOT_BEST_PREVBLK),
+            "built on a block that is not the tip"
+        );
     }
 }

@@ -1863,6 +1863,26 @@ async fn main() -> Result<()> {
     if let Some(height) = cli.activation_height {
         network_params.activation_height = height;
         tracing::info!(activation_height = height, "Overriding activation height");
+    } else if network_params.activation_height == 0
+        && matches!(
+            info.chain,
+            bitcoin::Network::Bitcoin | bitcoin::Network::Testnet | bitcoin::Network::Testnet4
+        )
+    {
+        #[derive(Debug, Diagnostic, Error)]
+        #[error(
+            "the BIP360+ rules have no activation height on {chain}, so they would apply to \
+             its whole history"
+        )]
+        #[diagnostic(
+            help("pass --activation-height with the height they activate at on this chain"),
+            code(bip360p_enforcer::no_activation_height)
+        )]
+        struct NoActivationHeight {
+            chain: bitcoin::Network,
+        }
+
+        return Err(NoActivationHeight { chain: info.chain }.into());
     }
     tracing::info!(
         %fork,

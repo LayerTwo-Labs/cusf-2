@@ -9,6 +9,7 @@ pub mod leaf_script;
 pub mod limits;
 pub mod merkle;
 pub mod p2qh_output;
+pub mod p2qh_utxo;
 pub mod pq;
 pub mod schemes;
 pub mod signer;

@@ -101,7 +101,12 @@ fn connect_pending_blocks(
     total_handled_blocks: &mut usize,
 ) -> Result<bool, error::Sync> {
     let rwtxn = handler.dbs.write_txn()?;
-    let invalid_block = handler.handle_block_batch_and_commit(rwtxn, pending_blocks, event_tx)?;
+    let invalid_block = handler.handle_block_batch_and_commit(
+        rwtxn,
+        pending_blocks,
+        &std::collections::HashMap::new(),
+        event_tx,
+    )?;
     let Some(invalid_block) = invalid_block else {
         *total_handled_blocks += pending_blocks.len();
         pending_blocks.clear();

@@ -7,8 +7,11 @@ use sneed::{DatabaseUnique, Env, RoTxn, RwTxn, UnitKey, env, rwtxn};
 use thiserror::Error;
 use transitive::Transitive;
 
+use crate::validator::rule_params::RuleParams;
+
 mod block_hashes;
 pub(in crate::validator) mod diff;
+mod p2qh_utxos;
 
 pub use self::block_hashes::{BlockHashDbs, error as block_hash_dbs_error};
 
@@ -51,6 +54,25 @@ pub enum CreateDbsError {
          the datadir and resync (the enforcer state is rebuilt from the chain)."
     )]
     MissingSchemaVersion { path: PathBuf },
+    #[error(transparent)]
+    RuleParamsDb(#[from] sneed::db::Error),
+    #[error(
+        "this data dir holds a chain synced without recording the BIP360+ rule \
+         parameters, so not under these rules; sync into a fresh data dir."
+    )]
+    RuleParamsMissing,
+    #[error(
+        "this data dir was synced with activation height {stored_activation_height} \
+         and replay-protection lock time {stored_lock_time:?}, not \
+         {activation_height} and {lock_time:?}; blocks it already judged would not be \
+         judged again. Pass the same parameters, or sync into a fresh data dir."
+    )]
+    RuleParamsMismatch {
+        stored_activation_height: u32,
+        stored_lock_time: Option<u32>,
+        activation_height: u32,
+        lock_time: Option<u32>,
+    },
     #[error("Error reading database version file (`{path}`)")]
     ReadVersion {
         path: PathBuf,
@@ -106,10 +128,18 @@ pub(super) struct Dbs {
     pub block_hashes: BlockHashDbs,
     /// Tip that the enforcer is synced to
     pub current_chain_tip: DatabaseUnique<UnitKey, SerdeBincode<bitcoin::BlockHash>>,
+    /// Unspent P2QH outputs, providing prevouts for validating P2QH spends
+    /// (which reference outputs the block-only `connect_block` does not carry).
+    pub p2qh_utxos: p2qh_utxos::P2qhUtxoDbs,
+    /// The activation height and replay-protection lock time the data dir
+    /// was synced under.
+    rule_params: DatabaseUnique<UnitKey, SerdeBincode<(u32, Option<u32>)>>,
 }
 
 impl Dbs {
-    const NUM_DBS: u32 = BlockHashDbs::NUM_DBS + 1 + 1;
+    /// Block hashes, the current chain tip, the P2QH UTXO set, the set of
+    /// P2QH scriptPubKeys ever seen, and the rule parameters.
+    const NUM_DBS: u32 = BlockHashDbs::NUM_DBS + 1 + 2 + 1;
 
     pub fn new(data_dir: &Path, network: bitcoin::Network) -> Result<Self, CreateDbsError> {
         let db_dir = data_dir.join(format!("{network}.mdb"));
@@ -133,6 +163,8 @@ impl Dbs {
         let mut rwtxn = env.write_txn()?;
         let block_hashes = BlockHashDbs::new(&env, &mut rwtxn)?;
         let current_chain_tip = DatabaseUnique::create(&env, &mut rwtxn, "current_chain_tip")?;
+        let p2qh_utxos = p2qh_utxos::P2qhUtxoDbs::new(&env, &mut rwtxn)?;
+        let rule_params = DatabaseUnique::create(&env, &mut rwtxn, "rule_params")?;
         let () = rwtxn.commit()?;
 
         tracing::info!("Created validator DBs in {}", db_dir.display());
@@ -140,7 +172,47 @@ impl Dbs {
             env,
             block_hashes,
             current_chain_tip,
+            p2qh_utxos,
+            rule_params,
         })
+    }
+
+    /// Stamp `params` on a fresh data dir, or refuse one synced under other
+    /// parameters, or under none (a chain synced without these rules): the
+    /// blocks it already accepted or rejected would never be judged again.
+    pub fn check_or_stamp_rule_params(&self, params: RuleParams) -> Result<(), CreateDbsError> {
+        let wanted = (params.activation_height, params.replay_protection_lock_time);
+        let mut rwtxn = self.env.write_txn()?;
+        match self
+            .rule_params
+            .try_get(&rwtxn, &())
+            .map_err(sneed::db::Error::from)?
+        {
+            Some(stored) if stored == wanted => Ok(()),
+            Some((stored_activation_height, stored_lock_time)) => {
+                Err(CreateDbsError::RuleParamsMismatch {
+                    stored_activation_height,
+                    stored_lock_time,
+                    activation_height: wanted.0,
+                    lock_time: wanted.1,
+                })
+            }
+            None if self
+                .current_chain_tip
+                .try_get(&rwtxn, &())
+                .map_err(sneed::db::Error::from)?
+                .is_some() =>
+            {
+                Err(CreateDbsError::RuleParamsMissing)
+            }
+            None => {
+                self.rule_params
+                    .put(&mut rwtxn, &(), &wanted)
+                    .map_err(sneed::db::Error::from)?;
+                rwtxn.commit()?;
+                Ok(())
+            }
+        }
     }
 
     pub fn read_txn(&self) -> Result<RoTxn<'_, heed::WithTls>, env::error::ReadTxn> {
@@ -174,6 +246,45 @@ mod tests {
         // Re-opening succeeds against the stamped marker.
         drop(dbs);
         assert!(Dbs::new(dir.path(), bitcoin::Network::Regtest).is_ok());
+    }
+
+    /// A data dir remembers the rule parameters it was synced under.
+    #[test]
+    fn rule_params_are_stamped_and_checked() {
+        let dir = temp_dir::TempDir::new().unwrap();
+        let dbs = Dbs::new(dir.path(), bitcoin::Network::Regtest).unwrap();
+        let params = RuleParams::active_from(100);
+        dbs.check_or_stamp_rule_params(params).unwrap();
+        dbs.check_or_stamp_rule_params(params).unwrap();
+        assert!(matches!(
+            dbs.check_or_stamp_rule_params(RuleParams::active_from(0)),
+            Err(CreateDbsError::RuleParamsMismatch {
+                stored_activation_height: 100,
+                activation_height: 0,
+                ..
+            })
+        ));
+    }
+
+    /// A data dir holding a chain but no rule parameters was synced by
+    /// something that did not apply these rules; it is refused, not stamped.
+    #[test]
+    fn a_chain_without_rule_params_is_refused() {
+        let dir = temp_dir::TempDir::new().unwrap();
+        let dbs = Dbs::new(dir.path(), bitcoin::Network::Regtest).unwrap();
+        let mut rwtxn = dbs.write_txn().unwrap();
+        dbs.current_chain_tip
+            .put(
+                &mut rwtxn,
+                &(),
+                &<bitcoin::BlockHash as bitcoin::hashes::Hash>::all_zeros(),
+            )
+            .unwrap();
+        rwtxn.commit().unwrap();
+        assert!(matches!(
+            dbs.check_or_stamp_rule_params(RuleParams::active_from(100)),
+            Err(CreateDbsError::RuleParamsMissing)
+        ));
     }
 
     #[test]

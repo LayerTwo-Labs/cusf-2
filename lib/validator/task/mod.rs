@@ -1,9 +1,9 @@
 //! Connecting and disconnecting blocks, and syncing headers and blocks to
 //! the node's tip.
 
-use std::{path::PathBuf, time::Instant};
+use std::{collections::HashMap, path::PathBuf, time::Instant};
 
-use bitcoin::{Block, BlockHash, Network, Transaction, Work, hashes::Hash as _};
+use bitcoin::{Block, BlockHash, Network, OutPoint, Transaction, TxOut, Work, hashes::Hash as _};
 use error_fatality::Split;
 use fallible_iterator::FallibleIterator as _;
 use futures::FutureExt as _;
@@ -24,6 +24,8 @@ use crate::{
             diff::{self, Diff as _},
         },
         main_rest_client::MainRestClient,
+        rule_params::RuleParams,
+        rules,
     },
 };
 
@@ -49,9 +51,10 @@ pub(in crate::validator) struct InvalidBlock {
 pub(in crate::validator) struct BlockHandler<'a> {
     pub(super) dbs: &'a Dbs,
     pub(super) network: Network,
-    /// Network parameters, including the height at which the soft fork's
-    /// rules activate. Blocks below it are plain Bitcoin history: still
-    /// recorded, but not validated.
+    /// Network parameters, including the height at which the P2QH and
+    /// tapscript rules activate. Blocks below it are plain Bitcoin history:
+    /// still recorded (and their P2QH outputs still indexed), but spends are
+    /// not validated.
     pub(super) params: NetworkParams,
 }
 
@@ -78,13 +81,25 @@ impl BlockHandler<'_> {
             .try_get(&child_rwtxn, &())?
             .ok_or(error::ValidateTransactionInner::NoChainTip)?;
         let tip_height = dbs.block_hashes.height().get(&child_rwtxn, &tip_hash)?;
-        // Fork point: validate `transaction` against your soft fork's mempool
-        // rules here, returning Ok(false) to keep it out of the enforcer's
-        // mempool. The template accepts everything.
-        let _ = (transaction, tip_height, self.params.activation_height);
-        Ok(true)
+
+        // Without parent prevouts: see `rules::validate_mempool_transaction`
+        // for what that leaves unchecked.
+        match rules::validate_mempool_transaction(
+            transaction,
+            tip_height + 1,
+            RuleParams::from(&self.params),
+        ) {
+            Ok(()) => Ok(true),
+            Err(_) => Ok(false),
+        }
     }
 
+    /// `extra_prevouts` are the prevouts resolved from bitcoind before connect
+    /// (see [`prevouts`]).
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the block, its place in the chain, and the prefetched prevouts"
+    )]
     fn connect_block_pass_through(
         &self,
         rwtxn: &mut RwTxn,
@@ -93,20 +108,27 @@ impl BlockHandler<'_> {
         coinbase: &Transaction,
         block_hash: BlockHash,
         prev_mainchain_block_hash: BlockHash,
+        extra_prevouts: &HashMap<OutPoint, TxOut>,
     ) -> Result<Event, error::ConnectBlock> {
         let dbs = self.dbs;
-        // Fork point: validate `block` (at `height`, against your soft fork's
-        // rules once `height >= self.params.activation_height`) and compute the
-        // reversible state diff it produces. A validation failure must be a
-        // non-fatal `error::ConnectBlock` variant: the driver then has Bitcoin
-        // Core `invalidateblock` it. The template accepts every block and
-        // tracks no state.
-        let _ = (block, height, self.params.activation_height);
+        // A rule violation is a non-fatal rejection: the driver
+        // invalidateblocks it via Core RPC.
+        let chain_utxos = dbs
+            .p2qh_utxos
+            .load_for(rwtxn, super::spent_outpoints(&block.txdata))?;
+        let p2qh_utxo = rules::validate_and_diff_block_transactions(
+            block,
+            height,
+            RuleParams::from(&self.params),
+            &chain_utxos,
+            extra_prevouts,
+        )
+        .map_err(|err| error::ConnectBlock::from_rule(block_hash, err))?;
 
         let block_info = BlockInfo {
             coinbase_txid: coinbase.compute_txid(),
         };
-        let block_diff = diff::Block {};
+        let block_diff = diff::Block { p2qh_utxo };
         let () = block_diff.apply(rwtxn, dbs, height)?;
         let () = dbs
             .block_hashes
@@ -170,14 +192,15 @@ impl BlockHandler<'_> {
         }
     }
 
-    /// Block header should be stored before calling this. Runs the soft
-    /// fork's validation via [`Self::connect_block_pass_through`]; an invalid
-    /// block produces a non-fatal rejection.
+    /// Block header should be stored before calling this. Runs the P2QH and
+    /// tapscript rule groups via [`Self::connect_block_pass_through`]; a block
+    /// that breaks either produces a non-fatal rejection.
     #[tracing::instrument(skip_all)]
     pub(in crate::validator) fn connect_block(
         &self,
         rwtxn: &mut RwTxn,
         block: &Block,
+        extra_prevouts: &HashMap<OutPoint, TxOut>,
     ) -> Result<Event, error::ConnectBlock> {
         let dbs = self.dbs;
         let parent = block.header.prev_blockhash;
@@ -192,7 +215,15 @@ impl BlockHandler<'_> {
             return Err(error::ConnectBlock::NoCoinbase);
         };
 
-        self.connect_block_pass_through(rwtxn, block, height, coinbase, block_hash, parent)
+        self.connect_block_pass_through(
+            rwtxn,
+            block,
+            height,
+            coinbase,
+            block_hash,
+            parent,
+            extra_prevouts,
+        )
     }
 
     pub(in crate::validator) fn disconnect_block(
@@ -685,10 +716,12 @@ impl BlockHandler<'_> {
         &self,
         mut rwtxn: RwTxn<'_>,
         blocks: &[Block],
+        extra_prevouts: &HashMap<OutPoint, TxOut>,
         event_tx: &broadcast::Sender<Event>,
     ) -> Result<Option<InvalidBlock>, error::Sync> {
         let mut events = Vec::new();
-        let invalid_block = self.handle_block_batch(&mut rwtxn, blocks, &mut events)?;
+        let invalid_block =
+            self.handle_block_batch(&mut rwtxn, blocks, extra_prevouts, &mut events)?;
         rwtxn.commit()?;
         broadcast_events(event_tx, events);
         Ok(invalid_block)
@@ -701,6 +734,7 @@ impl BlockHandler<'_> {
         &self,
         rwtxn: &mut RwTxn<'a>,
         blocks: &[Block],
+        extra_prevouts: &HashMap<OutPoint, TxOut>,
         events: &mut Vec<Event>,
     ) -> Result<Option<InvalidBlock>, error::Sync> {
         let dbs = self.dbs;
@@ -724,7 +758,7 @@ impl BlockHandler<'_> {
             // FIXME: handle disconnects
             let connect_res = {
                 let mut child_rwtxn = dbs.nested_write_txn(rwtxn)?;
-                match self.connect_block(&mut child_rwtxn, block) {
+                match self.connect_block(&mut child_rwtxn, block, extra_prevouts) {
                     Ok(event) => {
                         let () = child_rwtxn.commit()?;
                         Ok(event)
@@ -1021,8 +1055,12 @@ impl BlockHandler<'_> {
                     .await?;
             total_blocks_synced += blocks.len();
 
+            // Prevouts outside the batch and the P2QH UTXO set are not
+            // resolved yet, so a spend that needs one fails closed.
+            let extra_prevouts = HashMap::new();
             let rwtxn = dbs.write_txn()?;
-            let invalid_block = self.handle_block_batch_and_commit(rwtxn, &blocks, event_tx)?;
+            let invalid_block =
+                self.handle_block_batch_and_commit(rwtxn, &blocks, &extra_prevouts, event_tx)?;
             if let Some(invalid_block) = invalid_block {
                 tracing::warn!(
                     block_hash = %invalid_block.block_hash,
@@ -1139,8 +1177,8 @@ mod tests {
         }
     }
 
-    /// Template smoke: a block connects (accepted, tip advances, event
-    /// emitted) and disconnects (tip rewinds) with the empty rule set.
+    /// A block with no P2QH or tapscript spends connects (accepted, tip
+    /// advances, event emitted) and disconnects (tip rewinds).
     #[test]
     fn connect_disconnect_roundtrip_through_handler() -> Result<()> {
         let (_dir, dbs) = create_test_dbs()?;
@@ -1154,7 +1192,7 @@ mod tests {
             .into_diagnostic()?;
 
         let event = handler
-            .connect_block(&mut rwtxn, &block)
+            .connect_block(&mut rwtxn, &block, &std::collections::HashMap::new())
             .into_diagnostic()?;
         match event {
             super::Event::ConnectBlock { header_info, .. } => {
@@ -1205,8 +1243,12 @@ mod tests {
 
         let (event_tx, mut event_rx) = tokio::sync::broadcast::channel(16);
         let rwtxn = dbs.write_txn().into_diagnostic()?;
-        let result =
-            test_handler(&dbs).handle_block_batch_and_commit(rwtxn, &[block_a, block_b], &event_tx);
+        let result = test_handler(&dbs).handle_block_batch_and_commit(
+            rwtxn,
+            &[block_a, block_b],
+            &std::collections::HashMap::new(),
+            &event_tx,
+        );
 
         assert!(result.is_err(), "the missing header must fail the batch");
         assert!(
@@ -1247,7 +1289,12 @@ mod tests {
         let (event_tx, mut event_rx) = tokio::sync::broadcast::channel(16);
         let rwtxn = dbs.write_txn().into_diagnostic()?;
         let invalid_block = test_handler(&dbs)
-            .handle_block_batch_and_commit(rwtxn, &[block_a, block_b], &event_tx)
+            .handle_block_batch_and_commit(
+                rwtxn,
+                &[block_a, block_b],
+                &std::collections::HashMap::new(),
+                &event_tx,
+            )
             .into_diagnostic()?
             .expect("block_b must be reported as invalid");
 

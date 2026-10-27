@@ -299,6 +299,8 @@ it-all auto='':
     just build
     export TEMPLATE_SKIP_REBUILD=1
     trials=(
+        bip360_activation_height
+        bip360_enforcement
         file_based_block_parser
         gbt_during_initial_sync
         gbt_rule_ack

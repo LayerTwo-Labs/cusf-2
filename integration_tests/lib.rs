@@ -1,11 +1,16 @@
 //! The integration-test harness: processes, setup, mining and the trials.
 
+pub mod bip360_enforce;
+pub mod bip360_flows;
 pub mod block_verdict;
 pub mod integration_test;
 pub mod mine;
 pub mod setup;
 pub mod signet_chain_params;
 pub mod signet_miner;
+mod test_bip360_activation_height;
+mod test_bip360_enforcement;
+mod test_bip360_invalid_spends;
 mod test_file_based_block_parser;
 mod test_gbt_during_initial_sync;
 mod test_gbt_rule_ack;

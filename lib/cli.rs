@@ -436,10 +436,11 @@ pub struct Config {
     // Hidden: only needed for tests and dev purposes.
     #[arg(long, value_parser = parse_network_magic, hide = true)]
     pub network_magic: Option<[u8; 4]>,
-    /// Overrides the height at which the enforcer's rules activate.
-    //
-    // Hidden: lets integration tests exercise activation on a fresh chain.
-    #[arg(long, hide = true)]
+    /// The height at which the enforcer's rules activate. Each eCash fork's
+    /// mainnet has one built in; Bitcoin mainnet, testnet3 and testnet4 and
+    /// the eCash test chains have none and require this, since the rules
+    /// would otherwise apply to their whole history.
+    #[arg(long)]
     pub activation_height: Option<u32>,
     /// Bitcoin node ZMQ endpoint for `sequence`. If not set, we try to find
     /// it via `bitcoin-cli getzmqnotifications`.

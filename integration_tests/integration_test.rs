@@ -273,6 +273,22 @@ pub fn tests(
     };
     let mut async_trials = vec![
         new_trial(
+            "bip360_activation_height",
+            Network::Regtest,
+            bin_paths,
+            &file_registry,
+            &failure_collector,
+            crate::test_bip360_activation_height::test_bip360_activation_height,
+        ),
+        new_trial(
+            "bip360_enforcement",
+            Network::Regtest,
+            bin_paths,
+            &file_registry,
+            &failure_collector,
+            crate::test_bip360_enforcement::test_bip360_enforcement,
+        ),
+        new_trial(
             "file_based_block_parser",
             Network::Regtest,
             bin_paths,
@@ -403,6 +419,14 @@ pub fn tests(
             "unconfirmed_transactions (mode: Mempool, network: Regtest)".to_owned(),
             components(Network::Regtest, Mode::Mempool),
             crate::test_unconfirmed_transactions::test_unconfirmed_transactions,
+        ),
+        new_trial(
+            "bip360_invalid_spends",
+            Network::Regtest,
+            bin_paths,
+            &file_registry,
+            &failure_collector,
+            crate::test_bip360_invalid_spends::test_bip360_invalid_spends,
         ),
         new_bespoke_trial(
             "wallet_encrypted_restart",

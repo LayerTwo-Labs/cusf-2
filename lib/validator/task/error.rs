@@ -8,7 +8,7 @@ use transitive::Transitive;
 
 use crate::{
     errors::Splittable,
-    validator::{dbs, main_rest_client::MainRestClientError, parse_block_files},
+    validator::{dbs, main_rest_client::MainRestClientError, parse_block_files, rules::RuleError},
 };
 
 #[derive(Debug, Error, Transitive)]
@@ -71,6 +71,71 @@ pub(in crate::validator) enum ConnectBlock {
     #[error(transparent)]
     #[fatal(true)]
     PutBlockInfo(#[from] dbs::block_hash_dbs_error::PutBlockInfo),
+    #[error("BIP 360 P2QH validation failed for block `{block_hash}`, tx `{txid}`")]
+    #[fatal(false)]
+    P2qh {
+        block_hash: bitcoin::BlockHash,
+        txid: bitcoin::Txid,
+        #[source]
+        source: crate::validator::pqc::spend::SpendError,
+    },
+    /// A prevout the rules need is missing from the enforcer's own view. The
+    /// prefetch resolves every one at block connect, so this is a fault in the
+    /// enforcer, never a verdict on the block.
+    #[error("block `{block_hash}`, tx `{txid}`: a prevout the rules need was not fetched")]
+    #[fatal(true)]
+    MissingPrevout {
+        block_hash: bitcoin::BlockHash,
+        txid: bitcoin::Txid,
+        #[source]
+        source: Box<crate::validator::rules::RuleError>,
+    },
+    #[error("BIP360+ tapscript validation failed for block `{block_hash}`, tx `{txid}`")]
+    #[fatal(false)]
+    Tapscript {
+        block_hash: bitcoin::BlockHash,
+        txid: bitcoin::Txid,
+        #[source]
+        source: crate::validator::tapscript::TapscriptError,
+    },
+}
+
+impl ConnectBlock {
+    /// A rule violation in `block_hash`, keeping the rule group that fired.
+    pub(in crate::validator) fn from_rule(
+        block_hash: bitcoin::BlockHash,
+        err: crate::validator::rules::RuleError,
+    ) -> Self {
+        use crate::validator::{pqc::spend::SpendError, tapscript::TapscriptError};
+        match err {
+            RuleError::P2qh {
+                txid,
+                source: SpendError::MissingPrevout { .. } | SpendError::UnverifiableSpend { .. },
+            }
+            | RuleError::Tapscript {
+                txid,
+                source:
+                    TapscriptError::Interp {
+                        source: crate::validator::tapscript::InterpError::MissingPrevout,
+                        ..
+                    },
+            } => Self::MissingPrevout {
+                block_hash,
+                txid,
+                source: Box::new(err),
+            },
+            RuleError::P2qh { txid, source } => Self::P2qh {
+                block_hash,
+                txid,
+                source,
+            },
+            RuleError::Tapscript { txid, source } => Self::Tapscript {
+                block_hash,
+                txid,
+                source,
+            },
+        }
+    }
 }
 
 impl From<db::Error> for ConnectBlock {
@@ -203,5 +268,39 @@ pub(in crate::validator) enum Sync {
 impl From<ConnectBlock> for Sync {
     fn from(err: ConnectBlock) -> Self {
         Self::ConnectBlock(Box::new(Splittable(err)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bitcoin::hashes::Hash as _;
+
+    use super::*;
+
+    /// A P2QH spend the enforcer cannot verify for want of a prevout it
+    /// should have fetched halts it; a bad signature is a verdict.
+    #[test]
+    fn unverifiable_spend_is_fatal_but_a_bad_one_is_not() {
+        use crate::validator::{
+            pqc::{schemes::SchemeError, spend::SpendError},
+            rules::RuleError,
+        };
+        let rule = |source| RuleError::P2qh {
+            txid: bitcoin::Txid::all_zeros(),
+            source,
+        };
+        let block_hash = bitcoin::BlockHash::all_zeros();
+        let unverifiable = ConnectBlock::from_rule(
+            block_hash,
+            rule(SpendError::UnverifiableSpend { input_index: 0 }),
+        );
+        assert!(unverifiable.is_fatal());
+        let bad = ConnectBlock::from_rule(
+            block_hash,
+            rule(SpendError::Scheme(SchemeError::UnrecognizedSize {
+                size: 1,
+            })),
+        );
+        assert!(!bad.is_fatal());
     }
 }
