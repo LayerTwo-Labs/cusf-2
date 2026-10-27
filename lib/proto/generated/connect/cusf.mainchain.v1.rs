@@ -2472,6 +2472,54 @@ pub type OwnedRecoverVaultResponseView = ::buffa::view::OwnedView<
         'static,
     >,
 >;
+///Shorthand for `OwnedView<NewTapscriptKeyRequestView<'static>>`.
+pub type OwnedNewTapscriptKeyRequestView = ::buffa::view::OwnedView<
+    crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::NewTapscriptKeyRequestView<
+        'static,
+    >,
+>;
+///Shorthand for `OwnedView<NewTapscriptKeyResponseView<'static>>`.
+pub type OwnedNewTapscriptKeyResponseView = ::buffa::view::OwnedView<
+    crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::NewTapscriptKeyResponseView<
+        'static,
+    >,
+>;
+///Shorthand for `OwnedView<CreateTapscriptAddressRequestView<'static>>`.
+pub type OwnedCreateTapscriptAddressRequestView = ::buffa::view::OwnedView<
+    crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::CreateTapscriptAddressRequestView<
+        'static,
+    >,
+>;
+///Shorthand for `OwnedView<CreateTapscriptAddressResponseView<'static>>`.
+pub type OwnedCreateTapscriptAddressResponseView = ::buffa::view::OwnedView<
+    crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::CreateTapscriptAddressResponseView<
+        'static,
+    >,
+>;
+///Shorthand for `OwnedView<ListTapscriptOutputsRequestView<'static>>`.
+pub type OwnedListTapscriptOutputsRequestView = ::buffa::view::OwnedView<
+    crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::ListTapscriptOutputsRequestView<
+        'static,
+    >,
+>;
+///Shorthand for `OwnedView<ListTapscriptOutputsResponseView<'static>>`.
+pub type OwnedListTapscriptOutputsResponseView = ::buffa::view::OwnedView<
+    crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::ListTapscriptOutputsResponseView<
+        'static,
+    >,
+>;
+///Shorthand for `OwnedView<SpendTapscriptRequestView<'static>>`.
+pub type OwnedSpendTapscriptRequestView = ::buffa::view::OwnedView<
+    crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SpendTapscriptRequestView<
+        'static,
+    >,
+>;
+///Shorthand for `OwnedView<SpendTapscriptResponseView<'static>>`.
+pub type OwnedSpendTapscriptResponseView = ::buffa::view::OwnedView<
+    crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SpendTapscriptResponseView<
+        'static,
+    >,
+>;
 impl ::connectrpc::Encodable<
     crate::proto::generated::buffa::cusf::mainchain::v1::CreateNewAddressResponse,
 >
@@ -3186,6 +3234,174 @@ for ::buffa::view::OwnedView<
         )
     }
 }
+impl ::connectrpc::Encodable<
+    crate::proto::generated::buffa::cusf::mainchain::v1::NewTapscriptKeyResponse,
+>
+for crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::NewTapscriptKeyResponseView<
+    '_,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self, codec)
+    }
+}
+impl ::connectrpc::Encodable<
+    crate::proto::generated::buffa::cusf::mainchain::v1::NewTapscriptKeyResponse,
+>
+for ::buffa::view::OwnedView<
+    crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::NewTapscriptKeyResponseView<
+        'static,
+    >,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
+    }
+    /// An `OwnedView` still holds the buffer it was decoded from, so
+    /// its large fields can be handed to the response body by
+    /// reference count instead of copied. The bare view impl above
+    /// cannot do this: it has borrows but no buffer to name.
+    fn encode_segments(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body_segments(
+            self.reborrow(),
+            self.bytes(),
+            codec,
+        )
+    }
+}
+impl ::connectrpc::Encodable<
+    crate::proto::generated::buffa::cusf::mainchain::v1::CreateTapscriptAddressResponse,
+>
+for crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::CreateTapscriptAddressResponseView<
+    '_,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self, codec)
+    }
+}
+impl ::connectrpc::Encodable<
+    crate::proto::generated::buffa::cusf::mainchain::v1::CreateTapscriptAddressResponse,
+>
+for ::buffa::view::OwnedView<
+    crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::CreateTapscriptAddressResponseView<
+        'static,
+    >,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
+    }
+    /// An `OwnedView` still holds the buffer it was decoded from, so
+    /// its large fields can be handed to the response body by
+    /// reference count instead of copied. The bare view impl above
+    /// cannot do this: it has borrows but no buffer to name.
+    fn encode_segments(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body_segments(
+            self.reborrow(),
+            self.bytes(),
+            codec,
+        )
+    }
+}
+impl ::connectrpc::Encodable<
+    crate::proto::generated::buffa::cusf::mainchain::v1::ListTapscriptOutputsResponse,
+>
+for crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::ListTapscriptOutputsResponseView<
+    '_,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self, codec)
+    }
+}
+impl ::connectrpc::Encodable<
+    crate::proto::generated::buffa::cusf::mainchain::v1::ListTapscriptOutputsResponse,
+>
+for ::buffa::view::OwnedView<
+    crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::ListTapscriptOutputsResponseView<
+        'static,
+    >,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
+    }
+    /// An `OwnedView` still holds the buffer it was decoded from, so
+    /// its large fields can be handed to the response body by
+    /// reference count instead of copied. The bare view impl above
+    /// cannot do this: it has borrows but no buffer to name.
+    fn encode_segments(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body_segments(
+            self.reborrow(),
+            self.bytes(),
+            codec,
+        )
+    }
+}
+impl ::connectrpc::Encodable<
+    crate::proto::generated::buffa::cusf::mainchain::v1::SpendTapscriptResponse,
+>
+for crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SpendTapscriptResponseView<
+    '_,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self, codec)
+    }
+}
+impl ::connectrpc::Encodable<
+    crate::proto::generated::buffa::cusf::mainchain::v1::SpendTapscriptResponse,
+>
+for ::buffa::view::OwnedView<
+    crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SpendTapscriptResponseView<
+        'static,
+    >,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
+    }
+    /// An `OwnedView` still holds the buffer it was decoded from, so
+    /// its large fields can be handed to the response body by
+    /// reference count instead of copied. The bare view impl above
+    /// cannot do this: it has borrows but no buffer to name.
+    fn encode_segments(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body_segments(
+            self.reborrow(),
+            self.bytes(),
+            codec,
+        )
+    }
+}
 /// Full service name for this service.
 pub const WALLET_SERVICE_SERVICE_NAME: &str = "cusf.mainchain.v1.WalletService";
 /// Static [`Spec`](::connectrpc::Spec) for the `CreateNewAddress` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
@@ -3287,6 +3503,30 @@ pub const WALLET_SERVICE_COMPLETE_UNVAULT_SPEC: ::connectrpc::Spec = ::connectrp
 /// Static [`Spec`](::connectrpc::Spec) for the `RecoverVault` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
 pub const WALLET_SERVICE_RECOVER_VAULT_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
         "/cusf.mainchain.v1.WalletService/RecoverVault",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
+/// Static [`Spec`](::connectrpc::Spec) for the `NewTapscriptKey` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const WALLET_SERVICE_NEW_TAPSCRIPT_KEY_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/cusf.mainchain.v1.WalletService/NewTapscriptKey",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
+/// Static [`Spec`](::connectrpc::Spec) for the `CreateTapscriptAddress` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const WALLET_SERVICE_CREATE_TAPSCRIPT_ADDRESS_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/cusf.mainchain.v1.WalletService/CreateTapscriptAddress",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
+/// Static [`Spec`](::connectrpc::Spec) for the `ListTapscriptOutputs` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const WALLET_SERVICE_LIST_TAPSCRIPT_OUTPUTS_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/cusf.mainchain.v1.WalletService/ListTapscriptOutputs",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
+/// Static [`Spec`](::connectrpc::Spec) for the `SpendTapscript` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const WALLET_SERVICE_SPEND_TAPSCRIPT_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/cusf.mainchain.v1.WalletService/SpendTapscript",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
@@ -3751,6 +3991,122 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::RecoverVaultResponse,
+            > + Send + use<'a, Self>,
+        >,
+    > + Send;
+    /// Generic tapscript trees, the construction side of OP_CAT and
+    /// OP_CHECKTEMPLATEVERIFY leaves.
+    ///
+    /// Derive the next Schnorr key a wallet-built leaf may require, from the
+    /// wallet seed. Requires an unlocked wallet. The key is never stored; the
+    /// same seed yields the same key at the same index.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn new_tapscript_key<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::proto::generated::buffa::cusf::mainchain::v1::NewTapscriptKeyRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::proto::generated::buffa::cusf::mainchain::v1::NewTapscriptKeyResponse,
+            > + Send + use<'a, Self>,
+        >,
+    > + Send;
+    /// Commit caller-supplied raw tapscript leaves (leaf version 0xc0) to a
+    /// Taproot tree under a NUMS internal key, persist it, and scan the node's
+    /// UTXO set for outputs already paying it. A leaf holding an OP_SUCCESSx other
+    /// than the BIP360+ opcodes, or an upgradable no-op (OP_NOP1, OP_NOP4 to
+    /// OP_NOP10), is refused: coins paid to it would be anyone's, or held by
+    /// nothing it checks. The wallet does not otherwise interpret the leaves; it
+    /// remembers them so a spend can reveal one later. Leaves are not
+    /// derivable from the seed: keep the wallet directory (tapscript.mdb), or
+    /// supply the same leaves again after a restore to find the coins.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn create_tapscript_address<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::proto::generated::buffa::cusf::mainchain::v1::CreateTapscriptAddressRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::proto::generated::buffa::cusf::mainchain::v1::CreateTapscriptAddressResponse,
+            > + Send + use<'a, Self>,
+        >,
+    > + Send;
+    /// Every confirmed output paying one of the wallet's tapscript trees, spent
+    /// or not. An output whose block was disconnected drops out until it
+    /// confirms again.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn list_tapscript_outputs<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::proto::generated::buffa::cusf::mainchain::v1::ListTapscriptOutputsRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::proto::generated::buffa::cusf::mainchain::v1::ListTapscriptOutputsResponse,
+            > + Send + use<'a, Self>,
+        >,
+    > + Send;
+    /// Spend a tracked tapscript output by revealing one leaf of its tree. The
+    /// caller supplies the initial witness stack (literal items, or placeholders
+    /// the wallet fills with BIP341 script-path signatures of its keys) and the
+    /// outputs; the wallet appends the leaf and control block. A leaf using a
+    /// BIP360+ opcode is validated exactly as block-connect will validate it and
+    /// queued for the block templates this enforcer serves
+    /// (`--enable-block-template-server`), with the queue's errors (see
+    /// MiningService.SubmitTapscriptSpend). Any other leaf is ordinary Taproot,
+    /// which the node enforces and relays itself, so it is broadcast with
+    /// `sendrawtransaction`. Fee is the input value minus the outputs.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn spend_tapscript<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::proto::generated::buffa::cusf::mainchain::v1::SpendTapscriptRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::proto::generated::buffa::cusf::mainchain::v1::SpendTapscriptResponse,
             > + Send + use<'a, Self>,
         >,
     > + Send;
@@ -4279,6 +4635,122 @@ impl<S: WalletService> WalletServiceExt for S {
                 },
             )
             .with_spec(WALLET_SERVICE_RECOVER_VAULT_SPEC)
+            .route_view(
+                WALLET_SERVICE_SERVICE_NAME,
+                "NewTapscriptKey",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::NewTapscriptKeyRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::proto::generated::buffa::cusf::mainchain::v1::NewTapscriptKeyRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.new_tapscript_key(ctx, sreq)
+                                .await?
+                                .encode::<
+                                    crate::proto::generated::buffa::cusf::mainchain::v1::NewTapscriptKeyResponse,
+                                >(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(WALLET_SERVICE_NEW_TAPSCRIPT_KEY_SPEC)
+            .route_view(
+                WALLET_SERVICE_SERVICE_NAME,
+                "CreateTapscriptAddress",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::CreateTapscriptAddressRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::proto::generated::buffa::cusf::mainchain::v1::CreateTapscriptAddressRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.create_tapscript_address(ctx, sreq)
+                                .await?
+                                .encode::<
+                                    crate::proto::generated::buffa::cusf::mainchain::v1::CreateTapscriptAddressResponse,
+                                >(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(WALLET_SERVICE_CREATE_TAPSCRIPT_ADDRESS_SPEC)
+            .route_view_idempotent(
+                WALLET_SERVICE_SERVICE_NAME,
+                "ListTapscriptOutputs",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::ListTapscriptOutputsRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::proto::generated::buffa::cusf::mainchain::v1::ListTapscriptOutputsRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.list_tapscript_outputs(ctx, sreq)
+                                .await?
+                                .encode::<
+                                    crate::proto::generated::buffa::cusf::mainchain::v1::ListTapscriptOutputsResponse,
+                                >(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(WALLET_SERVICE_LIST_TAPSCRIPT_OUTPUTS_SPEC)
+            .route_view(
+                WALLET_SERVICE_SERVICE_NAME,
+                "SpendTapscript",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SpendTapscriptRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::proto::generated::buffa::cusf::mainchain::v1::SpendTapscriptRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.spend_tapscript(ctx, sreq)
+                                .await?
+                                .encode::<
+                                    crate::proto::generated::buffa::cusf::mainchain::v1::SpendTapscriptResponse,
+                                >(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(WALLET_SERVICE_SPEND_TAPSCRIPT_SPEC)
     }
 }
 /// Type-inference marker used by [`Router::add_service`](::connectrpc::Router::add_service).
@@ -4433,6 +4905,30 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
                 Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(WALLET_SERVICE_RECOVER_VAULT_SPEC),
+                )
+            }
+            "NewTapscriptKey" => {
+                Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(WALLET_SERVICE_NEW_TAPSCRIPT_KEY_SPEC),
+                )
+            }
+            "CreateTapscriptAddress" => {
+                Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(WALLET_SERVICE_CREATE_TAPSCRIPT_ADDRESS_SPEC),
+                )
+            }
+            "ListTapscriptOutputs" => {
+                Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
+                        .with_spec(WALLET_SERVICE_LIST_TAPSCRIPT_OUTPUTS_SPEC),
+                )
+            }
+            "SpendTapscript" => {
+                Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(WALLET_SERVICE_SPEND_TAPSCRIPT_SPEC),
                 )
             }
             _ => None,
@@ -4821,6 +5317,94 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
                         .await?
                         .encode::<
                             crate::proto::generated::buffa::cusf::mainchain::v1::RecoverVaultResponse,
+                        >(format)
+                })
+            }
+            "NewTapscriptKey" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::proto::generated::buffa::cusf::mainchain::v1::NewTapscriptKeyRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::NewTapscriptKeyRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::proto::generated::buffa::cusf::mainchain::v1::NewTapscriptKeyRequest,
+                    >::from_parts(&req, &body);
+                    svc.new_tapscript_key(ctx, req)
+                        .await?
+                        .encode::<
+                            crate::proto::generated::buffa::cusf::mainchain::v1::NewTapscriptKeyResponse,
+                        >(format)
+                })
+            }
+            "CreateTapscriptAddress" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::proto::generated::buffa::cusf::mainchain::v1::CreateTapscriptAddressRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::CreateTapscriptAddressRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::proto::generated::buffa::cusf::mainchain::v1::CreateTapscriptAddressRequest,
+                    >::from_parts(&req, &body);
+                    svc.create_tapscript_address(ctx, req)
+                        .await?
+                        .encode::<
+                            crate::proto::generated::buffa::cusf::mainchain::v1::CreateTapscriptAddressResponse,
+                        >(format)
+                })
+            }
+            "ListTapscriptOutputs" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::proto::generated::buffa::cusf::mainchain::v1::ListTapscriptOutputsRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::ListTapscriptOutputsRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::proto::generated::buffa::cusf::mainchain::v1::ListTapscriptOutputsRequest,
+                    >::from_parts(&req, &body);
+                    svc.list_tapscript_outputs(ctx, req)
+                        .await?
+                        .encode::<
+                            crate::proto::generated::buffa::cusf::mainchain::v1::ListTapscriptOutputsResponse,
+                        >(format)
+                })
+            }
+            "SpendTapscript" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::proto::generated::buffa::cusf::mainchain::v1::SpendTapscriptRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SpendTapscriptRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::proto::generated::buffa::cusf::mainchain::v1::SpendTapscriptRequest,
+                    >::from_parts(&req, &body);
+                    svc.spend_tapscript(ctx, req)
+                        .await?
+                        .encode::<
+                            crate::proto::generated::buffa::cusf::mainchain::v1::SpendTapscriptResponse,
                         >(format)
                 })
             }
@@ -5708,6 +6292,186 @@ where
                 &self.transport,
                 &self.config,
                 WALLET_SERVICE_RECOVER_VAULT_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the NewTapscriptKey RPC. Sends a request to /cusf.mainchain.v1.WalletService/NewTapscriptKey.
+    pub async fn new_tapscript_key(
+        &self,
+        request: crate::proto::generated::buffa::cusf::mainchain::v1::NewTapscriptKeyRequest,
+    ) -> Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::NewTapscriptKeyResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.new_tapscript_key_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the NewTapscriptKey RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn new_tapscript_key_with_options(
+        &self,
+        request: crate::proto::generated::buffa::cusf::mainchain::v1::NewTapscriptKeyRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::NewTapscriptKeyResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                WALLET_SERVICE_NEW_TAPSCRIPT_KEY_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the CreateTapscriptAddress RPC. Sends a request to /cusf.mainchain.v1.WalletService/CreateTapscriptAddress.
+    pub async fn create_tapscript_address(
+        &self,
+        request: crate::proto::generated::buffa::cusf::mainchain::v1::CreateTapscriptAddressRequest,
+    ) -> Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::CreateTapscriptAddressResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.create_tapscript_address_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the CreateTapscriptAddress RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn create_tapscript_address_with_options(
+        &self,
+        request: crate::proto::generated::buffa::cusf::mainchain::v1::CreateTapscriptAddressRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::CreateTapscriptAddressResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                WALLET_SERVICE_CREATE_TAPSCRIPT_ADDRESS_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the ListTapscriptOutputs RPC. Sends a request to /cusf.mainchain.v1.WalletService/ListTapscriptOutputs.
+    pub async fn list_tapscript_outputs(
+        &self,
+        request: crate::proto::generated::buffa::cusf::mainchain::v1::ListTapscriptOutputsRequest,
+    ) -> Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::ListTapscriptOutputsResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.list_tapscript_outputs_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the ListTapscriptOutputs RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn list_tapscript_outputs_with_options(
+        &self,
+        request: crate::proto::generated::buffa::cusf::mainchain::v1::ListTapscriptOutputsRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::ListTapscriptOutputsResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                WALLET_SERVICE_LIST_TAPSCRIPT_OUTPUTS_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the SpendTapscript RPC. Sends a request to /cusf.mainchain.v1.WalletService/SpendTapscript.
+    pub async fn spend_tapscript(
+        &self,
+        request: crate::proto::generated::buffa::cusf::mainchain::v1::SpendTapscriptRequest,
+    ) -> Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SpendTapscriptResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.spend_tapscript_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the SpendTapscript RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn spend_tapscript_with_options(
+        &self,
+        request: crate::proto::generated::buffa::cusf::mainchain::v1::SpendTapscriptRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SpendTapscriptResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                WALLET_SERVICE_SPEND_TAPSCRIPT_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

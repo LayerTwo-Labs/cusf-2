@@ -16,15 +16,18 @@ use crate::{
         mainchain::{
             CompleteUnvaultRequest, CompleteUnvaultResponse, ConfigureVaultRequest,
             ConfigureVaultResponse, CreateNewAddressRequest, CreateNewAddressResponse,
-            CreateP2qhAddressRequest, CreateP2qhAddressResponse, CreateWalletRequest,
-            CreateWalletResponse, FullScanRequest, FullScanResponse, GetBalanceRequest,
-            GetBalanceResponse, GetInfoRequest, GetInfoResponse, GetVaultInfoRequest,
-            GetVaultInfoResponse, ListP2qhOutputsRequest, ListP2qhOutputsResponse,
-            ListTransactionsRequest, ListTransactionsResponse, ListUnspentOutputsRequest,
-            ListUnspentOutputsResponse, P2qhScheme, RecoverVaultRequest, RecoverVaultResponse,
+            CreateP2qhAddressRequest, CreateP2qhAddressResponse, CreateTapscriptAddressRequest,
+            CreateTapscriptAddressResponse, CreateWalletRequest, CreateWalletResponse,
+            FullScanRequest, FullScanResponse, GetBalanceRequest, GetBalanceResponse,
+            GetInfoRequest, GetInfoResponse, GetVaultInfoRequest, GetVaultInfoResponse,
+            ListP2qhOutputsRequest, ListP2qhOutputsResponse, ListTapscriptOutputsRequest,
+            ListTapscriptOutputsResponse, ListTransactionsRequest, ListTransactionsResponse,
+            ListUnspentOutputsRequest, ListUnspentOutputsResponse, NewTapscriptKeyRequest,
+            NewTapscriptKeyResponse, P2qhScheme, RecoverVaultRequest, RecoverVaultResponse,
             SendTransactionRequest, SendTransactionResponse, SpendP2qhRequest, SpendP2qhResponse,
-            TriggerUnvaultRequest, TriggerUnvaultResponse, UnlockWalletRequest,
-            UnlockWalletResponse, VaultConfig, VaultOutput, WalletTransaction,
+            SpendTapscriptRequest, SpendTapscriptResponse, TapscriptOutput, TriggerUnvaultRequest,
+            TriggerUnvaultResponse, UnlockWalletRequest, UnlockWalletResponse, VaultConfig,
+            VaultOutput, WalletTransaction,
             get_info_response::{
                 self,
                 sync_source::{Kind, State},
@@ -37,7 +40,9 @@ use crate::{
         wrap_timestamp,
     },
     server::missing_field,
-    wallet::{CreateTransactionParams, error::WalletInitialization, p2qh_store, vault_store},
+    wallet::{
+        CreateTransactionParams, WitnessItem, error::WalletInitialization, p2qh_store, vault_store,
+    },
 };
 
 fn sync_source_kind(kind: WalletSyncSource) -> Kind {
@@ -718,6 +723,132 @@ impl WalletService for crate::wallet::Wallet {
             .map_err(|err| err.builder().to_connect_error())?;
         Ok(Response::new(RecoverVaultResponse {
             txid: MessageField::some(ReverseHex::encode(&txid)),
+        }))
+    }
+
+    async fn new_tapscript_key(
+        &self,
+        _ctx: RequestContext,
+        _request: ServiceRequest<'_, NewTapscriptKeyRequest>,
+    ) -> ServiceResult<NewTapscriptKeyResponse> {
+        let key = self
+            .new_tapscript_key()
+            .map_err(|err| err.builder().to_connect_error())?;
+        Ok(Response::new(NewTapscriptKeyResponse {
+            key_index: key.index,
+            xonly_pubkey: MessageField::some(Hex::encode(&key.xonly_pubkey.serialize())),
+        }))
+    }
+
+    async fn create_tapscript_address(
+        &self,
+        _ctx: RequestContext,
+        request: ServiceRequest<'_, CreateTapscriptAddressRequest>,
+    ) -> ServiceResult<CreateTapscriptAddressResponse> {
+        let CreateTapscriptAddressRequest { leaf_scripts, .. } = request.to_owned_message();
+        let leaves = leaf_scripts
+            .into_iter()
+            .map(|leaf| {
+                leaf.decode_status::<CreateTapscriptAddressRequest, Vec<u8>>("leaf_scripts")
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let created = self
+            .create_tapscript_address(leaves)
+            .await
+            .map_err(|err| err.builder().to_connect_error())?;
+        Ok(Response::new(CreateTapscriptAddressResponse {
+            tree_id: created.tree.id,
+            address: created.address.to_string(),
+            script_pubkey: MessageField::some(ConsensusHex::encode(
+                &created.tree.script_pubkey().into_bytes(),
+            )),
+            discovered_outputs: created.discovered_outputs,
+        }))
+    }
+
+    async fn list_tapscript_outputs(
+        &self,
+        _ctx: RequestContext,
+        _request: ServiceRequest<'_, ListTapscriptOutputsRequest>,
+    ) -> ServiceResult<ListTapscriptOutputsResponse> {
+        let listed = self
+            .list_tapscript_outputs()
+            .map_err(|err| err.builder().to_connect_error())?;
+        let outputs = listed
+            .outputs
+            .iter()
+            .map(|o| TapscriptOutput {
+                txid: MessageField::some(ReverseHex::encode(&o.txid)),
+                vout: o.vout,
+                value_sats: o.value_sats,
+                tree_id: o.tree_id,
+                confirmed_height: o.confirmed_height.unwrap_or(0),
+                spent_by: o.spent_by.map_or_else(MessageField::none, |txid| {
+                    MessageField::some(ReverseHex::encode(&txid))
+                }),
+            })
+            .collect();
+        Ok(Response::new(ListTapscriptOutputsResponse {
+            outputs,
+            tip_height: listed.tip_height,
+        }))
+    }
+
+    async fn spend_tapscript(
+        &self,
+        _ctx: RequestContext,
+        request: ServiceRequest<'_, SpendTapscriptRequest>,
+    ) -> ServiceResult<SpendTapscriptResponse> {
+        let SpendTapscriptRequest {
+            txid,
+            vout,
+            leaf_index,
+            witness,
+            outputs,
+            lock_time,
+            sequence,
+            ..
+        } = request.to_owned_message();
+        let outpoint = outpoint_from::<SpendTapscriptRequest>(txid, vout)?;
+        let network = self.validator().network();
+        let mut items = Vec::with_capacity(witness.len());
+        for (index, item) in witness.into_iter().enumerate() {
+            let raw = item.raw.into_option();
+            let key = item.wallet_signature_key.into_option();
+            items.push(match (raw, key) {
+                (Some(raw), None) => WitnessItem::Raw(
+                    raw.decode_status::<SpendTapscriptRequest, Vec<u8>>("witness.raw")?,
+                ),
+                (None, Some(key)) => WitnessItem::WalletSignature {
+                    key_index: key.value,
+                },
+                _ => {
+                    return Err(crate::wallet::error::Tapscript::BadWitnessItem { index }
+                        .builder()
+                        .to_connect_error());
+                }
+            });
+        }
+        let outputs = outputs
+            .into_iter()
+            .map(|output| {
+                Ok((
+                    parse_address(&output.address, network)?,
+                    Amount::from_sat(output.value_sats),
+                ))
+            })
+            .collect::<Result<Vec<_>, ConnectError>>()?;
+        let lock_time = lock_time
+            .into_option()
+            .map(|v| bitcoin::absolute::LockTime::from_consensus(v.value));
+        let sequence = sequence.into_option().map(|v| bitcoin::Sequence(v.value));
+        let (txid, fee) = self
+            .spend_tapscript(outpoint, leaf_index, items, outputs, lock_time, sequence)
+            .await
+            .map_err(|err| err.builder().to_connect_error())?;
+        Ok(Response::new(SpendTapscriptResponse {
+            txid: MessageField::some(ReverseHex::encode(&txid)),
+            fee_sats: fee.to_sat(),
         }))
     }
 }

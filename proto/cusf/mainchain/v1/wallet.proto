@@ -95,6 +95,41 @@ service WalletService {
   // The fee comes from a confirmed coin of this wallet, or from a caller's
   // `funding_psbt` when the wallet has none left.
   rpc RecoverVault(RecoverVaultRequest) returns (RecoverVaultResponse);
+
+  // Generic tapscript trees, the construction side of OP_CAT and
+  // OP_CHECKTEMPLATEVERIFY leaves.
+  //
+  // Derive the next Schnorr key a wallet-built leaf may require, from the
+  // wallet seed. Requires an unlocked wallet. The key is never stored; the
+  // same seed yields the same key at the same index.
+  rpc NewTapscriptKey(NewTapscriptKeyRequest) returns (NewTapscriptKeyResponse);
+  // Commit caller-supplied raw tapscript leaves (leaf version 0xc0) to a
+  // Taproot tree under a NUMS internal key, persist it, and scan the node's
+  // UTXO set for outputs already paying it. A leaf holding an OP_SUCCESSx other
+  // than the BIP360+ opcodes, or an upgradable no-op (OP_NOP1, OP_NOP4 to
+  // OP_NOP10), is refused: coins paid to it would be anyone's, or held by
+  // nothing it checks. The wallet does not otherwise interpret the leaves; it
+  // remembers them so a spend can reveal one later. Leaves are not
+  // derivable from the seed: keep the wallet directory (tapscript.mdb), or
+  // supply the same leaves again after a restore to find the coins.
+  rpc CreateTapscriptAddress(CreateTapscriptAddressRequest) returns (CreateTapscriptAddressResponse);
+  // Every confirmed output paying one of the wallet's tapscript trees, spent
+  // or not. An output whose block was disconnected drops out until it
+  // confirms again.
+  rpc ListTapscriptOutputs(ListTapscriptOutputsRequest) returns (ListTapscriptOutputsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Spend a tracked tapscript output by revealing one leaf of its tree. The
+  // caller supplies the initial witness stack (literal items, or placeholders
+  // the wallet fills with BIP341 script-path signatures of its keys) and the
+  // outputs; the wallet appends the leaf and control block. A leaf using a
+  // BIP360+ opcode is validated exactly as block-connect will validate it and
+  // queued for the block templates this enforcer serves
+  // (`--enable-block-template-server`), with the queue's errors (see
+  // MiningService.SubmitTapscriptSpend). Any other leaf is ordinary Taproot,
+  // which the node enforces and relays itself, so it is broadcast with
+  // `sendrawtransaction`. Fee is the input value minus the outputs.
+  rpc SpendTapscript(SpendTapscriptRequest) returns (SpendTapscriptResponse);
 }
 
 message CreateNewAddressRequest {}
@@ -445,4 +480,75 @@ message RecoverVaultRequest {
 }
 message RecoverVaultResponse {
   cusf.common.v1.ReverseHex txid = 1;
+}
+
+message NewTapscriptKeyRequest {}
+message NewTapscriptKeyResponse {
+  uint32 key_index = 1;
+  // 32-byte x-only public key, for use in a leaf (`<key> OP_CHECKSIG`).
+  cusf.common.v1.Hex xonly_pubkey = 2;
+}
+
+message CreateTapscriptAddressRequest {
+  // 1 to 8 raw tapscript leaves.
+  repeated cusf.common.v1.Hex leaf_scripts = 1;
+}
+message CreateTapscriptAddressResponse {
+  uint32 tree_id = 1;
+  string address = 2;
+  cusf.common.v1.ConsensusHex script_pubkey = 3;
+  // Unspent outputs already paying the address that are now tracked.
+  uint32 discovered_outputs = 4;
+}
+
+message TapscriptOutput {
+  cusf.common.v1.ReverseHex txid = 1;
+  uint32 vout = 2;
+  uint64 value_sats = 3;
+  uint32 tree_id = 4;
+  // Height of the block that confirmed it. Only confirmed outputs are listed.
+  uint32 confirmed_height = 5;
+  // Set once a spend of this output has confirmed.
+  cusf.common.v1.ReverseHex spent_by = 6;
+}
+message ListTapscriptOutputsRequest {}
+message ListTapscriptOutputsResponse {
+  repeated TapscriptOutput outputs = 1;
+  uint32 tip_height = 2;
+}
+
+// One initial witness stack item. Exactly one field is set.
+message WitnessItem {
+  // A literal stack element.
+  cusf.common.v1.Hex raw = 1;
+  // A BIP341 script-path Schnorr signature (SIGHASH_DEFAULT) by the wallet
+  // key at this index (from `NewTapscriptKey`), over the transaction being
+  // built.
+  google.protobuf.UInt32Value wallet_signature_key = 2;
+}
+message TxOutput {
+  string address = 1;
+  uint64 value_sats = 2;
+}
+message SpendTapscriptRequest {
+  // The tracked output to spend (single input).
+  cusf.common.v1.ReverseHex txid = 1;
+  uint32 vout = 2;
+  // Which leaf of the output's tree to reveal, in `leaf_scripts` order.
+  uint32 leaf_index = 3;
+  // Initial stack, bottom first; the leaf and control block are appended.
+  repeated WitnessItem witness = 4;
+  repeated TxOutput outputs = 5;
+  // Default 0, or the fork's replay-protection lock time on a fork that has
+  // one. Only enforced when sequence != 0xffffffff (BIP65). An
+  // OP_CHECKTEMPLATEVERIFY leaf commits to it, and OP_CHECKLOCKTIMEVERIFY never
+  // accepts the replay-protection value, so set it for those leaves.
+  google.protobuf.UInt32Value lock_time = 6;
+  // Default 0xffffffff, or 0xfffffffd when the replay-protection lock time is
+  // the default. Set a relative lock for an OP_CHECKSEQUENCEVERIFY leaf.
+  google.protobuf.UInt32Value sequence = 7;
+}
+message SpendTapscriptResponse {
+  cusf.common.v1.ReverseHex txid = 1;
+  uint64 fee_sats = 2;
 }

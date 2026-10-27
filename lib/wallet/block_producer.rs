@@ -428,8 +428,8 @@ impl CusfEnforcer for Wallet {
         // `SubmitTapscriptSpend` queues without it.
         if matches!(res, ConnectBlockAction::Accept { .. }) {
             self.inner.producer.reap_confirmed_spends(block);
-            // The vault store needs no keys, so it follows the chain while
-            // the wallet is locked too.
+            // The vault and tapscript stores need no keys, so they follow
+            // the chain while the wallet is locked too.
             self.inner
                 .note_stores_tip(block.block_hash(), Some(block))
                 .await;
@@ -483,7 +483,8 @@ impl CusfEnforcer for Wallet {
         // by another.
         // https://github.com/bitcoindevkit/bdk_wallet/issues/116
         //
-        // The vault store does track confirmations itself, so unwind those.
+        // The vault and tapscript stores do track confirmations themselves,
+        // so unwind those.
         self.inner.note_disconnected_block(block_hash).await;
         self.inner
             .producer

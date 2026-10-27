@@ -93,7 +93,6 @@ pub(crate) fn scriptnum(n: i64) -> Vec<u8> {
 }
 
 /// A version-2 transaction with one input and the given outputs.
-#[cfg_attr(not(test), expect(dead_code))]
 pub(crate) fn single_input_tx(
     prevout: OutPoint,
     outputs: Vec<TxOut>,

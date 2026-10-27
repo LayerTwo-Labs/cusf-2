@@ -295,6 +295,13 @@ pub fn tests(
             &failure_collector,
             crate::test_bip360_p2qh_recovery::test_bip360_p2qh_recovery,
         ),
+        new_bespoke_trial(
+            "bip360_reorg",
+            bin_paths,
+            &file_registry,
+            &failure_collector,
+            crate::test_bip360_reorg::test_bip360_reorg,
+        ),
         new_trial(
             "bip360_tapscript_submit",
             Network::Regtest,
@@ -302,6 +309,13 @@ pub fn tests(
             &file_registry,
             &failure_collector,
             crate::test_bip360_tapscript_submit::test_bip360_tapscript_submit,
+        ),
+        new_bespoke_trial(
+            "bip360_tapscript_wallet",
+            bin_paths,
+            &file_registry,
+            &failure_collector,
+            crate::test_bip360_tapscript_wallet::test_bip360_tapscript_wallet,
         ),
         new_trial(
             "bip360_vault_enforcement",

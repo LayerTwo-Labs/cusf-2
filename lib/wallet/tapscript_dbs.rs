@@ -1,11 +1,12 @@
 //! The wallet's state for the BIP360+ Tapscript opcodes, in LMDB
 //! (`tapscript.mdb` in the wallet data dir): the BIP 345 vault parameters and
-//! tracked vault / trigger outputs. Every table is updated inside one write
-//! transaction per connected or disconnected block, together with
-//! `stores_tip`, the last block applied.
+//! tracked vault / trigger outputs, and the generic tapscript trees
+//! (OP_CAT / OP_CHECKTEMPLATEVERIFY leaves) and the outputs paying them. Every
+//! table is updated inside one write transaction per connected or
+//! disconnected block, together with `stores_tip`, the last block applied.
 //!
-//! No secret lives here. Vault Key #1 derives from the seed root at a
-//! recorded index whenever a signature is needed.
+//! No secret lives here. Vault Key #1 and tapscript keys derive from the seed
+//! root at a recorded index whenever a signature is needed.
 
 use std::path::Path;
 
@@ -14,7 +15,7 @@ use fallible_iterator::FallibleIterator as _;
 use heed_types::{Bytes, SerdeBincode};
 use sneed::{DatabaseUnique, Env, RoTxn, RwTxn, UnitKey, env};
 
-use crate::wallet::{error::Lmdb, lmdb, vault_store};
+use crate::wallet::{error::Lmdb, lmdb, tapscript_store, vault_store};
 
 const DB_DIR_NAME: &str = "tapscript.mdb";
 /// Bump when a table's encoding changes.
@@ -117,27 +118,60 @@ impl VaultTables {
     }
 }
 
+/// Store-wide metadata for the generic tapscript trees.
+#[derive(Clone, Debug, Default, serde::Deserialize, Eq, PartialEq, serde::Serialize)]
+pub(crate) struct TapscriptMeta {
+    /// Keys handed out so far; the next derives at this index.
+    pub next_key_index: u32,
+    pub next_tree_id: u32,
+}
+
+/// Generic tapscript trees and the outputs paying them.
+#[derive(Clone)]
+pub(crate) struct TapscriptTables {
+    pub meta: DatabaseUnique<UnitKey, SerdeBincode<TapscriptMeta>>,
+    pub trees: DatabaseUnique<SerdeBincode<u32>, SerdeBincode<tapscript_store::Tree>>,
+    pub by_spk: DatabaseUnique<Bytes, SerdeBincode<u32>>,
+    pub outputs: OutputsTable<tapscript_store::TrackedOutput>,
+}
+
+impl TapscriptTables {
+    const NUM_DBS: u32 = 4;
+
+    fn new(env: &Env, rwtxn: &mut RwTxn) -> Result<Self, env::error::CreateDb> {
+        Ok(Self {
+            meta: DatabaseUnique::create(env, rwtxn, "tapscript_meta")?,
+            trees: DatabaseUnique::create(env, rwtxn, "tapscript_trees")?,
+            by_spk: DatabaseUnique::create(env, rwtxn, "tapscript_by_spk")?,
+            outputs: DatabaseUnique::create(env, rwtxn, "tapscript_outputs")?,
+        })
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct TapscriptDbs {
     env: Env,
     pub vault: VaultTables,
-    /// The last block applied to the vault store, and its height. It follows
+    pub tapscript: TapscriptTables,
+    /// The last block applied to both stores, and its height. They follow
     /// the chain by this cursor rather than by the BDK wallet's tip.
     pub stores_tip: DatabaseUnique<UnitKey, SerdeBincode<(BlockHash, u32)>>,
 }
 
 impl TapscriptDbs {
-    const NUM_DBS: u32 = VaultTables::NUM_DBS + 1;
+    const NUM_DBS: u32 = VaultTables::NUM_DBS + TapscriptTables::NUM_DBS + 1;
 
     pub(crate) fn new(data_dir: &Path) -> Result<Self, lmdb::OpenEnvError> {
         let env = lmdb::open_env(data_dir, DB_DIR_NAME, DB_VERSION, Self::NUM_DBS)?;
         let mut rwtxn = env.write_txn()?;
         let vault = VaultTables::new(&env, &mut rwtxn)?;
+        let tapscript = TapscriptTables::new(&env, &mut rwtxn)?;
         let stores_tip = DatabaseUnique::create(&env, &mut rwtxn, "stores_tip")?;
         let () = rwtxn.commit()?;
         Ok(Self {
             env,
             vault,
+            tapscript,
             stores_tip,
         })
     }

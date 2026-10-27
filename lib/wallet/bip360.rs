@@ -1,4 +1,5 @@
-//! BIP 360 (P2QH) and BIP 345 (OP_VAULT) operations on the wallet. Keys come from the
+//! BIP 360 (P2QH), BIP 345 (OP_VAULT) and generic tapscript (OP_CAT,
+//! OP_CHECKTEMPLATEVERIFY, ...) operations on the wallet. Keys come from the
 //! wallet seed (`p2qh_derive`); the nonstandard spends are queued on the block
 //! producer and mined from the enforcer's own block template, since stock Core
 //! will not relay them.
@@ -10,15 +11,17 @@ use bdk_wallet::{
     miniscript::{Descriptor, DescriptorPublicKey},
 };
 use bitcoin::{
-    Address, Amount, Network, OutPoint, ScriptBuf, Transaction, TxOut, Txid, Weight,
+    Address, Amount, Network, OutPoint, ScriptBuf, Sequence, Transaction, TxOut, Txid, Weight,
+    Witness,
     absolute::LockTime,
+    secp256k1::{Keypair, Secp256k1, XOnlyPublicKey},
 };
 use bitcoin_jsonrpsee::jsonrpsee::core::client::ClientT as _;
 
 use crate::wallet::{
     Wallet,
     error::{self, FundVaultSpend},
-    p2qh_store, vault_store,
+    p2qh_derive, p2qh_store, taproot, tapscript_store, vault_store,
 };
 
 /// A confirmed P2QH UTXO this wallet holds the key to, with that key's
@@ -40,6 +43,43 @@ pub struct P2qhSpendOutcome {
     pub change_address: Option<String>,
     /// The change amount in sats (0 when there is no change output).
     pub change_sats: u64,
+}
+
+/// A seed-derived key for a wallet-built tapscript leaf (`NewTapscriptKey`).
+pub struct TapscriptKey {
+    pub index: u32,
+    pub xonly_pubkey: XOnlyPublicKey,
+}
+
+/// A tree the wallet committed to (`CreateTapscriptAddress`).
+pub struct TapscriptAddress {
+    pub tree: tapscript_store::Tree,
+    pub address: Address,
+    pub discovered_outputs: u32,
+}
+
+/// `ListTapscriptOutputs`.
+pub struct TapscriptOutputs {
+    pub outputs: Vec<tapscript_store::TrackedOutput>,
+    pub tip_height: u32,
+}
+
+/// One initial witness stack item of `SpendTapscript`.
+pub enum WitnessItem {
+    Raw(Vec<u8>),
+    /// A BIP341 script-path signature by the wallet's tapscript key at this
+    /// index.
+    WalletSignature {
+        key_index: u32,
+    },
+}
+
+fn tapscript_keypair(root: &p2qh_derive::Root, index: u32) -> Result<Keypair, error::Tapscript> {
+    Keypair::from_seckey_slice(
+        &Secp256k1::new(),
+        &p2qh_derive::derive_tapscript_secret(root, index),
+    )
+    .map_err(|_| error::Tapscript::BuildScript("bad derived tapscript secret".into()))
 }
 
 /// The vault as seen by `GetVaultInfo`.
@@ -759,6 +799,256 @@ impl Wallet {
         let (txid, _fee) = self.inner.producer.submit_tapscript_spend(tx).await?;
         reservation.keep();
         Ok(txid)
+    }
+
+    /// Derive the next tapscript key from the seed. Requires an unlocked wallet.
+    pub fn new_tapscript_key(&self) -> Result<TapscriptKey, error::Tapscript> {
+        let root = self.inner.p2qh_store.root_or_locked()?;
+        let index = self.inner.tapscript_store.allocate_key_index()?;
+        let key = tapscript_keypair(&root, index)?;
+        Ok(TapscriptKey {
+            index,
+            xonly_pubkey: key.x_only_public_key().0,
+        })
+    }
+
+    /// Commit `leaves` to a tree, persist it, and pick up outputs already
+    /// paying its address from the node's UTXO set.
+    pub async fn create_tapscript_address(
+        &self,
+        leaves: Vec<Vec<u8>>,
+    ) -> Result<TapscriptAddress, error::Tapscript> {
+        self.ensure_rules_active()?;
+        if leaves.is_empty() || leaves.len() > taproot::MAX_LEAVES {
+            return Err(error::Tapscript::BuildScript(format!(
+                "a tree carries 1 to {} leaves, got {}",
+                taproot::MAX_LEAVES,
+                leaves.len()
+            )));
+        }
+        let mut scripts = Vec::with_capacity(leaves.len());
+        for (index, leaf) in leaves.into_iter().enumerate() {
+            let script = ScriptBuf::from_bytes(leaf);
+            if script.is_empty() {
+                return Err(error::Tapscript::InvalidLeaf {
+                    index,
+                    reason: "empty script".into(),
+                });
+            }
+            if let Some(Err(err)) = script.instructions().find(Result::is_err) {
+                return Err(error::Tapscript::InvalidLeaf {
+                    index,
+                    reason: err.to_string(),
+                });
+            }
+            // Coins paid to such a leaf are anyone's, or held by nothing the
+            // leaf appears to check.
+            if let Some(opcode) = crate::validator::tapscript::leaf_unsafe_opcode(&script) {
+                return Err(error::Tapscript::InvalidLeaf {
+                    index,
+                    reason: format!(
+                        "byte {:#04x} lets anyone spend the leaf or checks nothing; BIP360+ \
+                         uses OP_CAT 0xfe, OP_CHECKTEMPLATEVERIFY 0xfd, OP_VAULT 0xfc and \
+                         OP_VAULT_RECOVER 0xfb",
+                        opcode.to_u8()
+                    ),
+                });
+            }
+            scripts.push(script);
+        }
+        let network = self.inner.validator().network();
+        let tree = self.inner.tapscript_store.add_tree(scripts)?;
+        let address = Address::from_script(&tree.script_pubkey(), network)
+            .map_err(|err| error::Tapscript::BuildScript(format!("address: {err}")))?;
+        let (found, _) = scan_utxo_set(&self.inner.scan_client, &address)
+            .await
+            .map_err(error::Tapscript::ScanUtxoSet)?;
+        for utxo in &found {
+            self.inner
+                .tapscript_store
+                .track(tapscript_store::TrackedOutput {
+                    txid: utxo.txid,
+                    vout: utxo.vout,
+                    value_sats: utxo.amount.to_sat(),
+                    tree_id: tree.id,
+                    confirmed_height: Some(utxo.height),
+                    spent_by: None,
+                    spent_height: None,
+                })?;
+        }
+        tracing::info!(tree_id = tree.id, %address, discovered = found.len(), "tapscript tree created");
+        Ok(TapscriptAddress {
+            tree,
+            address,
+            discovered_outputs: found.len() as u32,
+        })
+    }
+
+    pub fn list_tapscript_outputs(&self) -> Result<TapscriptOutputs, error::Tapscript> {
+        let tip_height = self.tip_height::<error::Tapscript>()?;
+        Ok(TapscriptOutputs {
+            // As in `vault_info`: unconfirmed means disconnected.
+            outputs: self
+                .inner
+                .tapscript_store
+                .outputs()?
+                .into_iter()
+                .filter(|output| output.confirmed_height.is_some())
+                .collect(),
+            tip_height,
+        })
+    }
+
+    /// Spend a tracked tapscript output by revealing leaf `leaf_index` of its
+    /// tree: the caller's witness items (signature placeholders filled by the
+    /// wallet), then the leaf and control block. Validated and queued through
+    /// the block producer like every tapscript spend.
+    ///
+    /// Without a `lock_time` the spend carries the fork's replay-protection
+    /// lock time, with a non-final input unless `sequence` says otherwise. With
+    /// one, `sequence` defaults to final.
+    pub async fn spend_tapscript(
+        &self,
+        outpoint: OutPoint,
+        leaf_index: u32,
+        witness: Vec<WitnessItem>,
+        outputs: Vec<(Address, Amount)>,
+        lock_time: Option<LockTime>,
+        sequence: Option<Sequence>,
+    ) -> Result<(Txid, Amount), error::Tapscript> {
+        let store = &self.inner.tapscript_store;
+        let output = store
+            .get(outpoint)?
+            .ok_or(error::Tapscript::UnknownOutput { outpoint })?;
+        if !output.is_unspent() {
+            return Err(error::Tapscript::AlreadySpent { outpoint });
+        }
+        if output.confirmed_height.is_none() {
+            return Err(error::Tapscript::Unconfirmed { outpoint });
+        }
+        let tree = store
+            .tree(output.tree_id)?
+            .ok_or(error::Tapscript::UnknownTree {
+                tree_id: output.tree_id,
+            })?;
+        let leaves = tree.leaf_scripts();
+        let leaf =
+            leaves
+                .get(leaf_index as usize)
+                .cloned()
+                .ok_or(error::Tapscript::UnknownLeaf {
+                    tree_id: tree.id,
+                    leaf_index,
+                })?;
+        let info = taproot::leaf_tree(&leaves).map_err(error::Tapscript::BuildScript)?;
+        let control =
+            taproot::control_bytes(&info, &leaf).map_err(error::Tapscript::BuildScript)?;
+
+        let mut tx_outputs = Vec::with_capacity(outputs.len());
+        for (index, (address, amount)) in outputs.into_iter().enumerate() {
+            let script_pubkey = address.script_pubkey();
+            if amount.is_dust(&script_pubkey) {
+                return Err(error::Tapscript::OutputBelowDust {
+                    index,
+                    amount,
+                    script_pubkey,
+                });
+            }
+            tx_outputs.push(TxOut {
+                value: amount,
+                script_pubkey,
+            });
+        }
+        let (lock_time, default_sequence) = match lock_time {
+            Some(lock_time) => (lock_time, Sequence::MAX),
+            None => {
+                let lock_time = self.spend_lock_time();
+                (lock_time, crate::types::input_sequence(lock_time))
+            }
+        };
+        let sequence = sequence.unwrap_or(default_sequence);
+        let mut tx = taproot::single_input_tx(outpoint, tx_outputs, lock_time, sequence);
+        let prevout = TxOut {
+            value: Amount::from_sat(output.value_sats),
+            script_pubkey: tree.script_pubkey(),
+        };
+
+        let needs_root = witness
+            .iter()
+            .any(|item| matches!(item, WitnessItem::WalletSignature { .. }));
+        let root = if needs_root {
+            Some(self.inner.p2qh_store.root_or_locked()?)
+        } else {
+            None
+        };
+        let key_count = store.key_count()?;
+        let mut stack = Witness::new();
+        for item in witness {
+            match item {
+                WitnessItem::Raw(bytes) => stack.push(bytes),
+                WitnessItem::WalletSignature { key_index } => {
+                    if key_index >= key_count {
+                        return Err(error::Tapscript::UnknownKey { index: key_index });
+                    }
+                    let root = root
+                        .as_ref()
+                        .expect("root fetched when a signature is needed");
+                    let key = tapscript_keypair(root, key_index)?;
+                    let signature = taproot::script_path_signature(
+                        &tx,
+                        0,
+                        std::slice::from_ref(&prevout),
+                        &leaf,
+                        &key,
+                    )
+                    .map_err(error::Tapscript::BuildScript)?;
+                    stack.push(signature);
+                }
+            }
+        }
+        stack.push(leaf.as_bytes());
+        stack.push(control);
+        tx.input[0].witness = stack;
+
+        let (txid, fee) = if crate::validator::tapscript::input_reveals_enforced_leaf(
+            &tx.input[0].witness,
+        ) {
+            // A BIP360+ leaf: stock Core will not relay it, so it goes through
+            // the block producer like every other tapscript spend.
+            let (txid, fee) = self.inner.producer.submit_tapscript_spend(tx).await?;
+            tracing::info!(%txid, %outpoint, %fee, leaf_index, "queued tapscript spend for block-template injection");
+            (txid, fee)
+        } else {
+            // An ordinary Taproot leaf, which Core enforces and relays itself.
+            let outputs_total = tx
+                .output
+                .iter()
+                .try_fold(Amount::ZERO, |acc, o| acc.checked_add(o.value))
+                .ok_or(error::Tapscript::NegativeFee {
+                    input: prevout.value,
+                    outputs: Amount::MAX_MONEY,
+                })?;
+            let fee =
+                prevout
+                    .value
+                    .checked_sub(outputs_total)
+                    .ok_or(error::Tapscript::NegativeFee {
+                        input: prevout.value,
+                        outputs: outputs_total,
+                    })?;
+            let txid = crate::rpc_client::broadcast_transaction(&self.inner.main_client, &tx)
+                .await
+                .map_err(|error| {
+                    error::Tapscript::Broadcast(error::BitcoinCoreRPC {
+                        method: "sendrawtransaction".to_owned(),
+                        error,
+                    })
+                })?
+                .ok_or(error::Tapscript::RejectedByNode)?;
+            tracing::info!(%txid, %outpoint, %fee, leaf_index, "broadcast tapscript spend of a plain leaf");
+            (txid, fee)
+        };
+        Ok((txid, fee))
     }
 }
 

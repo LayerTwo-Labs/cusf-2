@@ -952,8 +952,8 @@ impl ToStatus for P2qhStore {
     }
 }
 
-/// Indexing a connected or disconnected block into the wallet's P2QH and
-/// vault stores.
+/// Indexing a connected or disconnected block into the wallet's vault and
+/// tapscript stores.
 #[derive(Debug, Diagnostic, Error)]
 pub enum IndexBlock {
     #[error(transparent)]
@@ -965,9 +965,7 @@ pub enum IndexBlock {
     #[error(transparent)]
     GetHeader(#[from] crate::validator::GetHeaderInfoError),
     #[error(transparent)]
-    ListHeaders(#[from] crate::validator::ListHeadersError),
-    #[error(transparent)]
-    P2qh(#[from] P2qhStore),
+    Tapscript(#[from] Tapscript),
     #[error(transparent)]
     Vault(#[from] Vault),
 }
@@ -1146,6 +1144,86 @@ impl ToStatus for FundVaultSpend {
             | Self::MissingPrevout { .. }
             | Self::ReorderedOutputs
             | Self::Sign(_) => StatusBuilder::new(self).code(ErrorCode::Internal),
+        }
+    }
+}
+
+/// The wallet's generic tapscript trees (`CreateTapscriptAddress`,
+/// `SpendTapscript`, `NewTapscriptKey`).
+#[derive(Debug, Diagnostic, Error)]
+pub enum Tapscript {
+    #[error("tapscript output at `{outpoint}` is already spent")]
+    AlreadySpent { outpoint: bitcoin::OutPoint },
+    #[error("witness item {index} must set exactly one of `raw` and `wallet_signature_key`")]
+    BadWitnessItem { index: usize },
+    #[error("failed to broadcast the spend of a plain Taproot leaf")]
+    Broadcast(#[source] BitcoinCoreRPC),
+    #[error("failed to build tapscript tree: {0}")]
+    BuildScript(String),
+    #[error("wallet tapscript database (`tapscript.mdb`) error")]
+    Db(#[from] Lmdb),
+    #[error(transparent)]
+    GetHeader(#[from] crate::validator::GetHeaderInfoError),
+    #[error(transparent)]
+    GetTip(#[from] crate::validator::GetMainchainTipError),
+    #[error("leaf {index} is not a valid script: {reason}")]
+    InvalidLeaf { index: usize, reason: String },
+    #[error("no tapscript key index left")]
+    KeyIndexExhausted,
+    #[error(transparent)]
+    Keys(#[from] P2qhStore),
+    #[error("outputs ({outputs}) exceed the input ({input})")]
+    NegativeFee {
+        input: bitcoin::Amount,
+        outputs: bitcoin::Amount,
+    },
+    #[error("output {index} of {amount} is below the dust limit for {script_pubkey}")]
+    OutputBelowDust {
+        index: usize,
+        amount: bitcoin::Amount,
+        script_pubkey: bitcoin::ScriptBuf,
+    },
+    #[error("the node rejected the spend of a plain Taproot leaf from its mempool")]
+    RejectedByNode,
+    #[error("failed to scan the node's UTXO set for tapscript outputs")]
+    ScanUtxoSet(#[source] BitcoinCoreRPC),
+    #[error(transparent)]
+    Submit(#[from] crate::block_producer::error::SubmitTapscriptSpend),
+    #[error("tapscript output at `{outpoint}` is not confirmed yet")]
+    Unconfirmed { outpoint: bitcoin::OutPoint },
+    #[error("no tapscript key at index {index}; derive one with NewTapscriptKey first")]
+    UnknownKey { index: u32 },
+    #[error("tree {tree_id} has no leaf {leaf_index}")]
+    UnknownLeaf { tree_id: u32, leaf_index: u32 },
+    #[error("no tracked tapscript output at `{outpoint}`")]
+    UnknownOutput { outpoint: bitcoin::OutPoint },
+    #[error("tree {tree_id} is not known to this wallet")]
+    UnknownTree { tree_id: u32 },
+}
+
+impl ToStatus for Tapscript {
+    fn builder(&self) -> StatusBuilder<'_> {
+        match self {
+            Self::GetTip(err) => err.builder(),
+            Self::GetHeader(err) => err.builder(),
+            Self::Keys(err) => err.builder(),
+            Self::ScanUtxoSet(err) | Self::Broadcast(err) => err.builder(),
+            Self::Submit(err) => err.builder(),
+            Self::Unconfirmed { .. } | Self::KeyIndexExhausted | Self::RejectedByNode => {
+                StatusBuilder::new(self).code(ErrorCode::FailedPrecondition)
+            }
+            Self::UnknownOutput { .. } | Self::UnknownTree { .. } => {
+                StatusBuilder::new(self).code(ErrorCode::NotFound)
+            }
+            Self::BuildScript(_)
+            | Self::InvalidLeaf { .. }
+            | Self::UnknownKey { .. }
+            | Self::UnknownLeaf { .. }
+            | Self::AlreadySpent { .. }
+            | Self::BadWitnessItem { .. }
+            | Self::OutputBelowDust { .. }
+            | Self::NegativeFee { .. } => StatusBuilder::new(self).code(ErrorCode::InvalidArgument),
+            Self::Db(_) => StatusBuilder::new(self).code(ErrorCode::Internal),
         }
     }
 }

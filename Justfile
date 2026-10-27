@@ -294,46 +294,7 @@ it trial auto='':
 
 # Run every integration trial against stock bitcoind.
 it-all auto='':
-    #!/usr/bin/env bash
-    set -euo pipefail
-    just build
-    export TEMPLATE_SKIP_REBUILD=1
-    trials=(
-        bip360_activation_height
-        bip360_enforcement
-        bip360_p2qh_recovery
-        bip360_tapscript_submit
-        bip360_vault_enforcement
-        bip360_vault_wallet
-        bip360_wallet_lifecycle
-        file_based_block_parser
-        gbt_during_initial_sync
-        gbt_rule_ack
-        "generate_to_address (mode: GetBlockTemplate, network: Regtest)"
-        "generate_to_address (mode: GetBlockTemplate, network: Signet)"
-        generate_to_address_requires_template_server
-        mempool_dat_sync
-        no_secrets_in_logs
-        assumeutxo_node
-        assumeutxo_enforcer_above_snapshot_base
-        pruned_node
-        fork_mismatch
-        "replay_protection (mode: GetBlockTemplate)"
-        "replay_protection (mode: Mempool)"
-        rest_disabled_header_sync
-        testmempoolaccept_no_insert
-        "unconfirmed_transactions (mode: Mempool, network: Regtest)"
-        wallet_encrypted_restart
-        wallet_large_gap_sync
-        wallet_less_block_template
-        wallet_reorg_multi_block
-        "zmq_sequence_gap (mode: Mempool)"
-        "zmq_sequence_gap (mode: NoMempool)"
-    )
-    for trial in "${trials[@]}"; do
-        echo "==> $trial"
-        just _run-it "$trial" "{{auto}}"
-    done
+    @just _run-it "" {{auto}}
 
 [private]
 _run-it trial auto_setup='':

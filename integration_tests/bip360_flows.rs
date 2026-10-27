@@ -5,14 +5,15 @@
 use std::{collections::HashMap, time::Duration};
 
 use bip360p_enforcer_lib::proto::{
-    common::ReverseHex,
+    common::{Hex, ReverseHex},
     mainchain::{
         CompleteUnvaultRequest, CompleteUnvaultResponse, ConfigureVaultRequest,
         CreateP2qhAddressRequest, GetVaultInfoRequest, GetVaultInfoResponse,
-        ListP2qhOutputsRequest, ListP2qhOutputsResponse, P2qhScheme, RecoverVaultRequest,
-        RecoverVaultResponse, SendTransactionRequest, SendTransactionResponse, SpendP2qhRequest,
-        SpendP2qhResponse, TriggerUnvaultRequest, TriggerUnvaultResponse, VaultConfig, VaultOutput,
-        list_p2qh_outputs_response,
+        ListP2qhOutputsRequest, ListP2qhOutputsResponse, ListTapscriptOutputsRequest, P2qhScheme,
+        RecoverVaultRequest, RecoverVaultResponse, SendTransactionRequest, SendTransactionResponse,
+        SpendP2qhRequest, SpendP2qhResponse, SpendTapscriptRequest, SpendTapscriptResponse,
+        TapscriptOutput, TriggerUnvaultRequest, TriggerUnvaultResponse, TxOutput, VaultConfig,
+        VaultOutput, WitnessItem, list_p2qh_outputs_response,
     },
     wrap_u64,
 };
@@ -460,6 +461,94 @@ pub async fn submit_tapscript_spend(
         .into_option()
         .ok_or_else(|| ConnectError::internal("SubmitTapscriptSpend returned no txid"))?
         .decode::<SubmitTapscriptSpendResponse, _>("txid")
+        .map_err(|err| ConnectError::internal(err.to_string()))
+}
+
+/// A literal witness item for `SpendTapscript`.
+#[must_use]
+pub fn raw_witness_item(bytes: &[u8]) -> WitnessItem {
+    WitnessItem {
+        raw: MessageField::some(Hex::encode(&bytes)),
+        wallet_signature_key: MessageField::none(),
+    }
+}
+
+/// A tapscript output the wallet tracks.
+#[derive(Debug)]
+pub struct TapscriptCoin {
+    pub outpoint: OutPoint,
+    pub value_sats: u64,
+    pub confirmed_height: u32,
+    /// The transaction that spent it, if any.
+    pub spent_by: Option<Txid>,
+}
+
+/// The wallet's tapscript outputs, as `ListTapscriptOutputs` reports them.
+pub async fn listed_tapscript_outputs(
+    post_setup: &mut PostSetup,
+) -> anyhow::Result<Vec<TapscriptCoin>> {
+    post_setup
+        .wallet_service_client
+        .list_tapscript_outputs(ListTapscriptOutputsRequest::default())
+        .await?
+        .into_owned()
+        .outputs
+        .into_iter()
+        .map(|output| {
+            Ok(TapscriptCoin {
+                outpoint: OutPoint {
+                    txid: output
+                        .txid
+                        .clone()
+                        .into_option()
+                        .ok_or_else(|| anyhow::anyhow!("tapscript output without txid"))?
+                        .decode::<TapscriptOutput, _>("txid")?,
+                    vout: output.vout,
+                },
+                value_sats: output.value_sats,
+                confirmed_height: output.confirmed_height,
+                spent_by: output
+                    .spent_by
+                    .clone()
+                    .into_option()
+                    .map(|txid| txid.decode::<TapscriptOutput, _>("spent_by"))
+                    .transpose()?,
+            })
+        })
+        .collect()
+}
+
+/// Queue a spend of the tapscript output `coin` by its leaf `leaf_index`,
+/// paying `amount_sats` to `to`.
+pub async fn spend_tapscript(
+    post_setup: &mut PostSetup,
+    coin: OutPoint,
+    leaf_index: u32,
+    witness: Vec<WitnessItem>,
+    to: &Address,
+    amount_sats: u64,
+) -> Result<Txid, ConnectError> {
+    let response: SpendTapscriptResponse = post_setup
+        .wallet_service_client
+        .spend_tapscript(SpendTapscriptRequest {
+            txid: MessageField::some(ReverseHex::encode(&coin.txid)),
+            vout: coin.vout,
+            leaf_index,
+            witness,
+            outputs: vec![TxOutput {
+                address: to.to_string(),
+                value_sats: amount_sats,
+            }],
+            lock_time: MessageField::none(),
+            sequence: MessageField::none(),
+        })
+        .await?
+        .into_owned();
+    response
+        .txid
+        .into_option()
+        .ok_or_else(|| ConnectError::internal("SpendTapscript returned no txid"))?
+        .decode::<SpendTapscriptResponse, _>("txid")
         .map_err(|err| ConnectError::internal(err.to_string()))
 }
 

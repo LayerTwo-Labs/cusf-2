@@ -72,11 +72,15 @@ mod sync;
 mod sync_state;
 pub(crate) mod taproot;
 pub(crate) mod tapscript_dbs;
+pub(crate) mod tapscript_store;
 mod thread_safe_connection;
 mod util;
 pub(crate) mod vault_store;
 
-pub use self::bip360::{P2qhOutput, P2qhSpendOutcome, VaultInfo};
+pub use self::bip360::{
+    P2qhOutput, P2qhSpendOutcome, TapscriptAddress, TapscriptKey, TapscriptOutputs, VaultInfo,
+    WitnessItem,
+};
 
 pub(crate) type Persistence = thread_safe_connection::ThreadSafeConnection;
 type PersistenceError = <Persistence as bdk_wallet::AsyncWalletPersister>::Error;
@@ -295,7 +299,8 @@ struct WalletInner {
     /// address to handing it out.
     p2qh_change_lock: tokio::sync::Mutex<()>,
     /// Tapscript-opcode wallet state (`tapscript.mdb`): vault parameters and
-    /// tracked outputs, updated atomically per block.
+    /// tracked outputs, and the generic tapscript trees and their outputs,
+    /// updated atomically per block.
     tapscript_dbs: tapscript_dbs::TapscriptDbs,
     vault_store: vault_store::VaultStore,
     /// BDK coins paying the fee of a vault spend being queued or queued, with
@@ -303,10 +308,11 @@ struct WalletInner {
     /// queued spend, so BDK learns of it only once a block mines it; until
     /// then these coins stay out of every other build.
     reserved_coins: parking_lot::Mutex<HashMap<OutPoint, (Txid, bool)>>,
-    /// Held while the vault store or its cursor changes. The block path skips
-    /// a block while a replay holds it: the replay or, at the latest, the
-    /// next block catches the store up from the cursor.
+    /// Held while the vault and tapscript stores or their cursor change. The
+    /// block path skips a block while a replay holds it: the replay or, at
+    /// the latest, the next block catches the stores up from the cursor.
     stores_lock: tokio::sync::Mutex<()>,
+    tapscript_store: tapscript_store::TapscriptStore,
     /// The installed root's P2QH keys have not been recovered from the
     /// chain yet.
     p2qh_recover_pending: AtomicBool,
@@ -377,8 +383,8 @@ impl WalletInner {
 
     /// Bookkeeping for a block the BDK wallet replays: drop mined P2QH spends
     /// from the producer's queue and notice payments to lookahead keys. Best
-    /// effort: failures are logged, never fatal. The vault store follows the
-    /// chain on its own (see
+    /// effort: failures are logged, never fatal. The vault and tapscript
+    /// stores follow the chain on their own (see
     /// [`Self::advance_tapscript_stores`]).
     pub(in crate::wallet) fn note_connected_block(&self, block: &bitcoin::Block) {
         self.producer.reap_confirmed_spends(block);
@@ -408,8 +414,8 @@ impl WalletInner {
             .map_err(error::Lmdb::db)
     }
 
-    /// Bring the vault store to `target`, the validator's tip, from its own
-    /// cursor. That catches up whatever it missed: blocks
+    /// Bring the vault and tapscript stores to `target`, the validator's tip,
+    /// from their own cursor. That catches up whatever they missed: blocks
     /// connected while the enforcer was down or the wallet locked, a reorg
     /// the enforcer slept through, or a gap the BDK wallet closed with a full
     /// scan. Blocks above the common ancestor on the cursor's branch are
@@ -487,6 +493,8 @@ impl WalletInner {
         let mut rwtxn = self.tapscript_dbs.write_txn().map_err(error::Lmdb::from)?;
         self.vault_store
             .apply_block(&mut rwtxn, block, info.height)?;
+        self.tapscript_store
+            .apply_block(&mut rwtxn, block, info.height)?;
         if move_cursor {
             self.put_stores_tip(&mut rwtxn, info)?;
         }
@@ -521,7 +529,7 @@ impl WalletInner {
             return Ok(());
         }
         let target = self.validator().get_header_info(&target)?;
-        let has_state = self.vault_store.has_state()?;
+        let has_state = self.vault_store.has_state()? || self.tapscript_store.has_state()?;
         let (unwind_to, path) = match cursor {
             Some((cursor, _)) if has_state => self.stores_path(cursor, target)?,
             // Nothing tracked, so skipped blocks hold nothing to learn.
@@ -535,6 +543,8 @@ impl WalletInner {
         if let Some(ancestor) = unwind_to {
             let mut rwtxn = self.tapscript_dbs.write_txn().map_err(error::Lmdb::from)?;
             self.vault_store
+                .disconnect_block(&mut rwtxn, ancestor.height + 1)?;
+            self.tapscript_store
                 .disconnect_block(&mut rwtxn, ancestor.height + 1)?;
             self.put_stores_tip(&mut rwtxn, &ancestor)?;
             rwtxn.commit().map_err(error::Lmdb::from)?;
@@ -563,7 +573,7 @@ impl WalletInner {
         if let Err(err) = self.advance_tapscript_stores(target, block).await {
             tracing::warn!(
                 %target,
-                "failed to index vault outputs: {:#}",
+                "failed to index vault and tapscript outputs: {:#}",
                 ErrorChain::new(&err)
             );
         }
@@ -608,8 +618,9 @@ impl WalletInner {
             .map_err(error::Lmdb::db)
     }
 
-    /// Undo the vault store's record of a disconnected block, if it is its
-    /// cursor; otherwise the next advance reconciles it. Best effort.
+    /// Undo the vault and tapscript stores' record of a disconnected block,
+    /// if it is their cursor; otherwise the next advance reconciles them.
+    /// Best effort.
     pub(in crate::wallet) async fn note_disconnected_block(&self, block_hash: BlockHash) {
         // A replay in progress reconciles the reorg from the cursor.
         let Ok(_guard) = self.stores_lock.try_lock() else {
@@ -625,6 +636,8 @@ impl WalletInner {
             let info = self.validator().get_header_info(&block_hash)?;
             let mut rwtxn = self.tapscript_dbs.write_txn().map_err(error::Lmdb::from)?;
             self.vault_store.disconnect_block(&mut rwtxn, info.height)?;
+            self.tapscript_store
+                .disconnect_block(&mut rwtxn, info.height)?;
             self.tapscript_dbs
                 .stores_tip
                 .put(&mut rwtxn, &(), &(info.prev_block_hash, info.height - 1))
@@ -635,7 +648,7 @@ impl WalletInner {
         if let Err(err) = undo() {
             tracing::warn!(
                 %block_hash,
-                "failed to unindex vault outputs: {:#}",
+                "failed to unindex vault and tapscript outputs: {:#}",
                 ErrorChain::new(&err)
             );
         }
@@ -924,6 +937,7 @@ impl WalletInner {
         let tapscript_dbs = tapscript_dbs::TapscriptDbs::new(data_dir)?;
         let p2qh_store = p2qh_store::P2qhStore::new(p2qh_dbs);
         let vault_store = vault_store::VaultStore::new(tapscript_dbs.clone());
+        let tapscript_store = tapscript_store::TapscriptStore::new(tapscript_dbs.clone());
         let mut p2qh_recover_pending = false;
         let mut p2qh_top_up_pending = false;
 
@@ -964,11 +978,12 @@ impl WalletInner {
             locks: locks::WalletLocks::new(bitcoin_wallet, wallet_database),
             seed_store,
             p2qh_store,
-            p2qh_change_lock: Default::default(),
             tapscript_dbs,
             vault_store,
+            p2qh_change_lock: Default::default(),
             reserved_coins: Default::default(),
             stores_lock: Default::default(),
+            tapscript_store,
             p2qh_recover_pending: AtomicBool::new(p2qh_recover_pending),
             p2qh_top_up_pending: AtomicBool::new(p2qh_top_up_pending),
             seed_is_encrypted,
