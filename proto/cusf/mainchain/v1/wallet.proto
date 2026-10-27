@@ -72,6 +72,29 @@ service WalletService {
   // `--enable-block-template-server`. The queue's errors are those of
   // MiningService.SubmitTapscriptSpend.
   rpc SpendP2qh(SpendP2qhRequest) returns (SpendP2qhResponse);
+
+  // BIP 345 (OP_VAULT) lifecycle. One vault: coins paid to the vault address
+  // leave only through a delayed, cancellable withdrawal (Key #1, derived from
+  // this wallet's seed) or an immediate sweep to the recovery key (Key #2).
+  rpc GetVaultInfo(GetVaultInfoRequest) returns (GetVaultInfoResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Set the recovery key and spend delay. New parameters mint a new vault
+  // address (coins already vaulted keep their old parameters); the same
+  // parameters reuse the existing vault. Either way the node's UTXO set is
+  // scanned for outputs already paying the vault address. Restoring a vault
+  // from the mnemonic, and what happens to a withdrawal under way at the
+  // restore, is described in docs/CUSF-BIP360.md ("Wallet-derived keys").
+  rpc ConfigureVault(ConfigureVaultRequest) returns (ConfigureVaultResponse);
+  // Start a withdrawal: moves a vaulted output into a trigger output that can
+  // be completed after the spend delay, or cancelled with the recovery key.
+  rpc TriggerUnvault(TriggerUnvaultRequest) returns (TriggerUnvaultResponse);
+  // Finish a matured withdrawal to the destination fixed at trigger time.
+  rpc CompleteUnvault(CompleteUnvaultRequest) returns (CompleteUnvaultResponse);
+  // Sweep a vaulted or unvaulting output to the recovery address immediately.
+  // The fee comes from a confirmed coin of this wallet, or from a caller's
+  // `funding_psbt` when the wallet has none left.
+  rpc RecoverVault(RecoverVaultRequest) returns (RecoverVaultResponse);
 }
 
 message CreateNewAddressRequest {}
@@ -315,4 +338,111 @@ message SpendP2qhResponse {
   string change_address = 2;
   // The change amount in sats (0 when there is no change output).
   uint64 change_sats = 3;
+}
+
+message VaultConfig {
+  // Key #1: x-only pubkey that authorises a withdrawal. Derived from the
+  // wallet seed.
+  cusf.common.v1.Hex trigger_pubkey = 1;
+  // Key #2, as given to `ConfigureVault` (address, xpub or descriptor).
+  string recovery_key = 2;
+  // Where recovered coins land.
+  string recovery_address = 3;
+  // Blocks a withdrawal must wait after its trigger confirms.
+  uint32 spend_delay_blocks = 4;
+  // Pay here to vault coins.
+  string vault_address = 5;
+}
+
+message VaultOutput {
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    // Sitting in the vault.
+    STATE_VAULTED = 1;
+    // Withdrawal triggered, waiting out the spend delay.
+    STATE_UNVAULTING = 2;
+    // Spend delay elapsed; `CompleteUnvault` can finish it.
+    STATE_UNVAULT_READY = 3;
+  }
+  cusf.common.v1.ReverseHex txid = 1;
+  uint32 vout = 2;
+  uint64 value_sats = 3;
+  State state = 4;
+  // Height of the block that confirmed it. Only confirmed outputs are listed.
+  uint32 confirmed_height = 5;
+  // Trigger outputs only: first height the withdrawal can complete at.
+  uint32 unlock_height = 6;
+  string target_address = 7;
+  uint64 target_sats = 8;
+  // Where `RecoverVault` sends this output, fixed when it was vaulted.
+  string recovery_address = 9;
+}
+
+message GetVaultInfoRequest {}
+message GetVaultInfoResponse {
+  // Unset until `ConfigureVault` has run.
+  VaultConfig config = 1;
+  uint64 vaulted_sats = 2;
+  uint64 unvaulting_sats = 3;
+  repeated VaultOutput outputs = 4;
+  uint32 tip_height = 5;
+}
+
+message ConfigureVaultRequest {
+  // Address, xpub/tpub, or descriptor. An extended key derives the first
+  // receive address of `tr(<key>/0/*)`.
+  string recovery_key = 1;
+  uint32 spend_delay_blocks = 2;
+}
+message ConfigureVaultResponse {
+  VaultConfig config = 1;
+  // Unspent outputs already paying the vault address that are now tracked.
+  uint32 discovered_outputs = 2;
+}
+
+message TriggerUnvaultRequest {
+  cusf.common.v1.ReverseHex txid = 1;
+  uint32 vout = 2;
+  string destination = 3;
+  // Amount to withdraw. 0 withdraws the whole output; anything less leaves
+  // the remainder in the vault.
+  uint64 amount_sats = 4;
+  // Fee of the final withdrawal transaction, taken from the withdrawn amount.
+  // Defaults to 1000 sats. The trigger fixes it, so one below the queue's
+  // minimum feerate now is refused. The trigger's own fee is paid by an extra
+  // input from this wallet, which needs a confirmed coin.
+  google.protobuf.UInt64Value withdrawal_fee_sats = 5;
+}
+message TriggerUnvaultResponse {
+  cusf.common.v1.ReverseHex txid = 1;
+  uint32 trigger_vout = 2;
+}
+
+message CompleteUnvaultRequest {
+  // The trigger output.
+  cusf.common.v1.ReverseHex txid = 1;
+  uint32 vout = 2;
+}
+message CompleteUnvaultResponse {
+  cusf.common.v1.ReverseHex txid = 1;
+}
+
+message RecoverVaultRequest {
+  // A vaulted or unvaulting output.
+  cusf.common.v1.ReverseHex txid = 1;
+  uint32 vout = 2;
+  // Optional base64 PSBT that pays the recovery's fee, for when this wallet
+  // has no confirmed coin to pay it with. Its inputs must all be finalized
+  // and signed ALL|ANYONECANPAY (e.g. Bitcoin Core's `walletprocesspsbt` with
+  // `sighashtype` "ALL|ANYONECANPAY"), its nLockTime must be the one this
+  // enforcer's spends carry (0 on Bitcoin), and its output 0 must pay the
+  // output's `recovery_address` at least the output's value; any further
+  // outputs are the funder's change. The vault input is appended to it.
+  // It must be a version 0 PSBT: Bitcoin Core 32 and later write version 2
+  // unless `walletcreatefundedpsbt` is given `psbt_version` 0.
+  // Unset, a confirmed coin of this wallet pays the fee.
+  string funding_psbt = 3;
+}
+message RecoverVaultResponse {
+  cusf.common.v1.ReverseHex txid = 1;
 }

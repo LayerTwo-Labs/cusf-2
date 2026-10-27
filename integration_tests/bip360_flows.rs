@@ -7,13 +7,16 @@ use std::{collections::HashMap, time::Duration};
 use bip360p_enforcer_lib::proto::{
     common::ReverseHex,
     mainchain::{
-        CreateP2qhAddressRequest, ListP2qhOutputsRequest, ListP2qhOutputsResponse, P2qhScheme,
-        SendTransactionRequest, SendTransactionResponse, SpendP2qhRequest, SpendP2qhResponse,
+        CompleteUnvaultRequest, CompleteUnvaultResponse, ConfigureVaultRequest,
+        CreateP2qhAddressRequest, GetVaultInfoRequest, GetVaultInfoResponse,
+        ListP2qhOutputsRequest, ListP2qhOutputsResponse, P2qhScheme, RecoverVaultRequest,
+        RecoverVaultResponse, SendTransactionRequest, SendTransactionResponse, SpendP2qhRequest,
+        SpendP2qhResponse, TriggerUnvaultRequest, TriggerUnvaultResponse, VaultConfig, VaultOutput,
         list_p2qh_outputs_response,
     },
     wrap_u64,
 };
-use bitcoin::{BlockHash, OutPoint, Transaction, Txid};
+use bitcoin::{Address, BlockHash, OutPoint, Transaction, Txid};
 use buffa::MessageField;
 use connectrpc::ConnectError;
 use cusf_enforcer_mempool::server::RpcClient as _;
@@ -27,8 +30,24 @@ use crate::{
     setup::{EnforcerWallet, Mode, PostSetup, PreSetup, SetupOpts, best_block_hash},
 };
 
+/// The BIP39 test mnemonic. Fixed, so a trial can wipe the wallet and restore
+/// it from the same seed.
+pub const MNEMONIC: &str =
+    "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 /// How long the enforcer gets to reach a verdict on a block.
 pub const VERDICT_TIMEOUT: Duration = Duration::from_secs(20);
+/// Key generation for a restore runs in the background once the wallet
+/// reaches the tip; give it time.
+const RECOVERY_DEADLINE: Duration = Duration::from_secs(420);
+
+/// Setup for a wallet created from [`MNEMONIC`].
+#[must_use]
+pub fn fixed_seed_setup_opts() -> SetupOpts {
+    SetupOpts {
+        wallet_mnemonic: Some(MNEMONIC.to_owned()),
+        ..Default::default()
+    }
+}
 
 /// Setup for a template server without a wallet. The node gets `-txindex`:
 /// the enforcer's mempool sync needs it to price a spend of a confirmed
@@ -115,6 +134,52 @@ pub async fn new_p2qh_address(
         .address)
 }
 
+/// Pay `sats` to a new address of each of `schemes` in one confirmed
+/// transaction; returns the P2QH outputs, in the order of `schemes`.
+pub async fn fund_p2qh_outputs(
+    post_setup: &mut PostSetup,
+    schemes: &[P2qhScheme],
+    sats: u64,
+) -> anyhow::Result<Vec<OutPoint>> {
+    let mut addresses = Vec::new();
+    for scheme in schemes {
+        addresses.push(new_p2qh_address(post_setup, *scheme).await?);
+    }
+    let destinations: HashMap<String, u64> = addresses
+        .iter()
+        .map(|address| (address.clone(), sats))
+        .collect();
+    let txid = send(post_setup, destinations).await?;
+    mine_with(post_setup, &[txid]).await?;
+    let funding: Transaction = bitcoin::consensus::encode::deserialize_hex(
+        &crate::util::node_rpc(
+            &post_setup.bitcoind_client,
+            "getrawtransaction",
+            [txid.to_string()],
+        )
+        .await?,
+    )?;
+    let network = bitcoin::Network::Regtest;
+    addresses
+        .iter()
+        .map(|address| {
+            let spk = address
+                .parse::<bitcoin::Address<_>>()?
+                .require_network(network)?
+                .script_pubkey();
+            let vout = funding
+                .output
+                .iter()
+                .position(|output| output.script_pubkey == spk)
+                .ok_or_else(|| anyhow::anyhow!("{txid} does not pay {address}"))?;
+            Ok(OutPoint {
+                txid,
+                vout: vout as u32,
+            })
+        })
+        .collect()
+}
+
 /// A spend `SpendP2qh` queued.
 pub struct P2qhSpend {
     pub txid: Txid,
@@ -191,6 +256,18 @@ async fn p2qh_outputs(
         .collect()
 }
 
+/// The outpoints `ListP2qhOutputs` reports as the wallet's.
+pub async fn listed_p2qh_outputs(post_setup: &mut PostSetup) -> anyhow::Result<Vec<OutPoint>> {
+    Ok(p2qh_outputs(post_setup)
+        .await?
+        .into_iter()
+        .map(|(txid, output)| OutPoint {
+            txid,
+            vout: output.vout,
+        })
+        .collect())
+}
+
 /// The wallet's P2QH output that `txid` created, if `ListP2qhOutputs` has one.
 pub async fn find_p2qh_output(
     post_setup: &mut PostSetup,
@@ -200,6 +277,28 @@ pub async fn find_p2qh_output(
         .await?
         .into_iter()
         .find_map(|(out_txid, output)| (out_txid == txid).then_some(output)))
+}
+
+/// After a restore from the seed, wait until the wallet lists every one of
+/// `coins` as its P2QH output again.
+pub async fn wait_for_recovered_p2qh(
+    post_setup: &mut PostSetup,
+    coins: &[OutPoint],
+) -> anyhow::Result<()> {
+    let deadline = tokio::time::Instant::now() + RECOVERY_DEADLINE;
+    loop {
+        let listed = listed_p2qh_outputs(post_setup).await?;
+        let recovered = coins.iter().filter(|coin| listed.contains(coin)).count();
+        if recovered == coins.len() {
+            return Ok(());
+        }
+        anyhow::ensure!(
+            tokio::time::Instant::now() < deadline,
+            "only {recovered} of {} P2QH coins were recovered within {RECOVERY_DEADLINE:?}",
+            coins.len()
+        );
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
 }
 
 /// The transactions the enforcer's block template carries now.
@@ -214,6 +313,19 @@ pub async fn template_transactions(post_setup: &PostSetup) -> anyhow::Result<Vec
         .iter()
         .map(|tx| Ok(bitcoin::consensus::deserialize(&tx.data)?))
         .collect()
+}
+
+/// The queued transaction `txid`, once the enforcer's template carries it.
+pub async fn template_transaction(
+    post_setup: &PostSetup,
+    txid: Txid,
+) -> anyhow::Result<Transaction> {
+    wait_for_tx_in_block_template(post_setup, &txid).await?;
+    template_transactions(post_setup)
+        .await?
+        .into_iter()
+        .find(|tx| tx.compute_txid() == txid)
+        .ok_or_else(|| anyhow::anyhow!("{txid} left the enforcer's template"))
 }
 
 /// A block of `txs` built on the node's own template, not yet submitted.
@@ -348,5 +460,140 @@ pub async fn submit_tapscript_spend(
         .into_option()
         .ok_or_else(|| ConnectError::internal("SubmitTapscriptSpend returned no txid"))?
         .decode::<SubmitTapscriptSpendResponse, _>("txid")
+        .map_err(|err| ConnectError::internal(err.to_string()))
+}
+
+/// `ConfigureVault` with `recovery_key` and `spend_delay_blocks`; returns the
+/// vault's configuration and how many outputs already paying it were found.
+pub async fn configure_vault(
+    post_setup: &mut PostSetup,
+    recovery_key: &str,
+    spend_delay_blocks: u32,
+) -> anyhow::Result<(VaultConfig, u32)> {
+    let response = post_setup
+        .wallet_service_client
+        .configure_vault(ConfigureVaultRequest {
+            recovery_key: recovery_key.to_owned(),
+            spend_delay_blocks,
+        })
+        .await?
+        .into_owned();
+    let config = response
+        .config
+        .into_option()
+        .ok_or_else(|| anyhow::anyhow!("ConfigureVault returned no config"))?;
+    Ok((config, response.discovered_outputs))
+}
+
+/// Start a withdrawal of all of vault output `coin` to `destination`; returns
+/// the trigger output.
+pub async fn trigger_unvault(
+    post_setup: &mut PostSetup,
+    coin: OutPoint,
+    destination: &Address,
+) -> anyhow::Result<OutPoint> {
+    let trigger: TriggerUnvaultResponse = post_setup
+        .wallet_service_client
+        .trigger_unvault(TriggerUnvaultRequest {
+            txid: MessageField::some(ReverseHex::encode(&coin.txid)),
+            vout: coin.vout,
+            destination: destination.to_string(),
+            amount_sats: 0,
+            withdrawal_fee_sats: MessageField::none(),
+        })
+        .await?
+        .into_owned();
+    Ok(OutPoint {
+        txid: trigger
+            .txid
+            .into_option()
+            .ok_or_else(|| anyhow::anyhow!("TriggerUnvault returned no txid"))?
+            .decode::<TriggerUnvaultResponse, _>("txid")?,
+        vout: trigger.trigger_vout,
+    })
+}
+
+pub async fn vault_info(post_setup: &mut PostSetup) -> anyhow::Result<GetVaultInfoResponse> {
+    Ok(post_setup
+        .wallet_service_client
+        .get_vault_info(GetVaultInfoRequest::default())
+        .await?
+        .into_owned())
+}
+
+pub fn outpoint_of(output: &VaultOutput) -> anyhow::Result<OutPoint> {
+    let txid = output
+        .txid
+        .clone()
+        .into_option()
+        .ok_or_else(|| anyhow::anyhow!("vault output without txid"))?
+        .decode::<VaultOutput, _>("txid")?;
+    Ok(OutPoint {
+        txid,
+        vout: output.vout,
+    })
+}
+
+/// The vault's listed (unspent, confirmed) outpoints.
+pub async fn vault_outpoints(post_setup: &mut PostSetup) -> anyhow::Result<Vec<OutPoint>> {
+    vault_info(post_setup)
+        .await?
+        .outputs
+        .iter()
+        .map(outpoint_of)
+        .collect()
+}
+
+/// The listed vault output at `outpoint`.
+pub async fn listed(post_setup: &mut PostSetup, outpoint: OutPoint) -> anyhow::Result<VaultOutput> {
+    for output in vault_info(post_setup).await?.outputs {
+        if outpoint_of(&output)? == outpoint {
+            return Ok(output);
+        }
+    }
+    anyhow::bail!("`{outpoint}` is not listed")
+}
+
+/// `CompleteUnvault` for the trigger output `coin`; returns the withdrawal's
+/// txid.
+pub async fn complete(post_setup: &mut PostSetup, coin: OutPoint) -> Result<Txid, ConnectError> {
+    let response = post_setup
+        .wallet_service_client
+        .complete_unvault(CompleteUnvaultRequest {
+            txid: MessageField::some(ReverseHex::encode(&coin.txid)),
+            vout: coin.vout,
+        })
+        .await?
+        .into_owned();
+    response
+        .txid
+        .into_option()
+        .ok_or_else(|| ConnectError::internal("CompleteUnvault returned no txid"))?
+        .decode::<CompleteUnvaultResponse, _>("txid")
+        .map_err(|err| ConnectError::internal(err.to_string()))
+}
+
+/// `RecoverVault` for the vault or trigger output `coin`; an empty
+/// `funding_psbt` pays the fee with a wallet coin. Returns the recovery's
+/// txid.
+pub async fn recover(
+    post_setup: &mut PostSetup,
+    coin: OutPoint,
+    funding_psbt: String,
+) -> Result<Txid, ConnectError> {
+    let response = post_setup
+        .wallet_service_client
+        .recover_vault(RecoverVaultRequest {
+            txid: MessageField::some(ReverseHex::encode(&coin.txid)),
+            vout: coin.vout,
+            funding_psbt,
+        })
+        .await?
+        .into_owned();
+    response
+        .txid
+        .into_option()
+        .ok_or_else(|| ConnectError::internal("RecoverVault returned no txid"))?
+        .decode::<RecoverVaultResponse, _>("txid")
         .map_err(|err| ConnectError::internal(err.to_string()))
 }

@@ -589,23 +589,17 @@ impl P2qhStore {
 mod tests {
     use std::collections::HashSet;
 
-    use bitcoin::hashes::Hash as _;
     use rand::Rng as _;
 
     use super::*;
-    use crate::validator::pqc::signer::{p2qh_merkle_root, unspendable_sibling};
+    use crate::{
+        validator::pqc::signer::{p2qh_merkle_root, unspendable_sibling},
+        wallet::taproot::test_block,
+    };
 
     const ROOT: Root = [0x24; 32];
     /// Small lookahead keeps the PQC key generation in tests cheap.
     const LOOKAHEAD: u32 = 2;
-
-    /// A block carrying `txdata` under a dummy header.
-    fn test_block(txdata: Vec<Transaction>) -> bitcoin::Block {
-        bitcoin::Block {
-            header: crate::validator::test_utils::test_block_header(bitcoin::BlockHash::all_zeros()),
-            txdata,
-        }
-    }
 
     fn dbs() -> (temp_dir::TempDir, P2qhDbs) {
         let dir = temp_dir::TempDir::new().unwrap();

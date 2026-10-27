@@ -12,28 +12,32 @@ use crate::{
     cli::WalletSyncSource,
     proto::{
         ToStatus,
-        common::{ConsensusHex, ReverseHex},
+        common::{ConsensusHex, Hex, ReverseHex},
         mainchain::{
-            CreateNewAddressRequest, CreateNewAddressResponse, CreateP2qhAddressRequest,
-            CreateP2qhAddressResponse, CreateWalletRequest, CreateWalletResponse, FullScanRequest,
-            FullScanResponse, GetBalanceRequest, GetBalanceResponse, GetInfoRequest,
-            GetInfoResponse, ListP2qhOutputsRequest, ListP2qhOutputsResponse,
+            CompleteUnvaultRequest, CompleteUnvaultResponse, ConfigureVaultRequest,
+            ConfigureVaultResponse, CreateNewAddressRequest, CreateNewAddressResponse,
+            CreateP2qhAddressRequest, CreateP2qhAddressResponse, CreateWalletRequest,
+            CreateWalletResponse, FullScanRequest, FullScanResponse, GetBalanceRequest,
+            GetBalanceResponse, GetInfoRequest, GetInfoResponse, GetVaultInfoRequest,
+            GetVaultInfoResponse, ListP2qhOutputsRequest, ListP2qhOutputsResponse,
             ListTransactionsRequest, ListTransactionsResponse, ListUnspentOutputsRequest,
-            ListUnspentOutputsResponse, P2qhScheme, SendTransactionRequest,
-            SendTransactionResponse, SpendP2qhRequest, SpendP2qhResponse, UnlockWalletRequest,
-            UnlockWalletResponse, WalletTransaction,
+            ListUnspentOutputsResponse, P2qhScheme, RecoverVaultRequest, RecoverVaultResponse,
+            SendTransactionRequest, SendTransactionResponse, SpendP2qhRequest, SpendP2qhResponse,
+            TriggerUnvaultRequest, TriggerUnvaultResponse, UnlockWalletRequest,
+            UnlockWalletResponse, VaultConfig, VaultOutput, WalletTransaction,
             get_info_response::{
                 self,
                 sync_source::{Kind, State},
             },
             list_p2qh_outputs_response, list_unspent_outputs_response,
             send_transaction_request::RequiredUtxo,
+            vault_output,
         },
         mainchain_service::WalletService,
         wrap_timestamp,
     },
     server::missing_field,
-    wallet::{CreateTransactionParams, error::WalletInitialization, p2qh_store},
+    wallet::{CreateTransactionParams, error::WalletInitialization, p2qh_store, vault_store},
 };
 
 fn sync_source_kind(kind: WalletSyncSource) -> Kind {
@@ -73,6 +77,9 @@ fn sync_source_message(info: &crate::wallet::SyncSourceInfo) -> get_info_respons
             }),
     }
 }
+
+/// Default fee of the final vault withdrawal transaction, in sats.
+const DEFAULT_WITHDRAWAL_FEE_SATS: u64 = 1_000;
 
 fn map_scheme<M: buffa::MessageName>(
     scheme: buffa::EnumValue<P2qhScheme>,
@@ -127,6 +134,28 @@ fn parse_address(address: &str, network: bitcoin::Network) -> Result<Address, Co
         .map_err(|err| {
             ConnectError::invalid_argument(format!("destination on wrong network: {err:#}"))
         })
+}
+
+fn vault_config_to_proto(
+    params: &vault_store::VaultParams,
+    network: bitcoin::Network,
+) -> Result<VaultConfig, ConnectError> {
+    let to_addr = |spk: bitcoin::ScriptBuf| {
+        Address::from_script(&spk, network)
+            .map(|a| a.to_string())
+            .map_err(|err| ConnectError::internal(format!("address: {err:#}")))
+    };
+    Ok(VaultConfig {
+        trigger_pubkey: MessageField::some(Hex::encode(&params.trigger_pubkey)),
+        recovery_key: params.recovery_key.clone(),
+        recovery_address: to_addr(params.recovery_script_pubkey())?,
+        spend_delay_blocks: params.spend_delay,
+        vault_address: to_addr(
+            params
+                .vault_script_pubkey()
+                .map_err(|err| err.builder().to_connect_error())?,
+        )?,
+    })
 }
 
 #[expect(refining_impl_trait_reachable)]
@@ -520,6 +549,175 @@ impl WalletService for crate::wallet::Wallet {
             txid: MessageField::some(ReverseHex::encode(&outcome.txid)),
             change_address: outcome.change_address.unwrap_or_default(),
             change_sats: outcome.change_sats,
+        }))
+    }
+
+    async fn get_vault_info(
+        &self,
+        _ctx: RequestContext,
+        _request: ServiceRequest<'_, GetVaultInfoRequest>,
+    ) -> ServiceResult<GetVaultInfoResponse> {
+        let network = self.validator().network();
+        let info = self
+            .vault_info()
+            .map_err(|err| err.builder().to_connect_error())?;
+        let mut vaulted_sats = 0;
+        let mut unvaulting_sats = 0;
+        let mut outputs = Vec::with_capacity(info.outputs.len());
+        for o in &info.outputs {
+            // `vault_info` lists confirmed outputs only.
+            let confirmed_height = o.confirmed_height.unwrap_or_default();
+            let (state, unlock_height, target_address, target_sats) = match &o.kind {
+                vault_store::OutputKind::Vault => {
+                    vaulted_sats += o.value_sats;
+                    (vault_output::State::STATE_VAULTED, 0, String::new(), 0)
+                }
+                vault_store::OutputKind::Trigger {
+                    target_spk,
+                    target_sats,
+                    ..
+                } => {
+                    unvaulting_sats += o.value_sats;
+                    let unlock_height = confirmed_height + o.params.spend_delay;
+                    let state = if info.tip_height + 1 >= unlock_height {
+                        vault_output::State::STATE_UNVAULT_READY
+                    } else {
+                        vault_output::State::STATE_UNVAULTING
+                    };
+                    let target_address =
+                        Address::from_script(bitcoin::Script::from_bytes(target_spk), network)
+                            .map(|a| a.to_string())
+                            .unwrap_or_default();
+                    (state, unlock_height, target_address, *target_sats)
+                }
+            };
+            outputs.push(VaultOutput {
+                txid: MessageField::some(ReverseHex::encode(&o.txid)),
+                vout: o.vout,
+                value_sats: o.value_sats,
+                state: state.into(),
+                confirmed_height,
+                unlock_height,
+                target_address,
+                target_sats,
+                recovery_address: Address::from_script(&o.params.recovery_script_pubkey(), network)
+                    .map(|a| a.to_string())
+                    .unwrap_or_default(),
+            });
+        }
+        let config = info
+            .config
+            .as_ref()
+            .map(|c| vault_config_to_proto(c, network))
+            .transpose()?;
+        Ok(Response::new(GetVaultInfoResponse {
+            config: config.map_or_else(MessageField::none, MessageField::some),
+            vaulted_sats,
+            unvaulting_sats,
+            outputs,
+            tip_height: info.tip_height,
+        }))
+    }
+
+    async fn configure_vault(
+        &self,
+        _ctx: RequestContext,
+        request: ServiceRequest<'_, ConfigureVaultRequest>,
+    ) -> ServiceResult<ConfigureVaultResponse> {
+        let ConfigureVaultRequest {
+            recovery_key,
+            spend_delay_blocks,
+            ..
+        } = request.to_owned_message();
+        let (params, discovered_outputs) = self
+            .configure_vault(&recovery_key, spend_delay_blocks)
+            .await
+            .map_err(|err| err.builder().to_connect_error())?;
+        Ok(Response::new(ConfigureVaultResponse {
+            config: MessageField::some(vault_config_to_proto(&params, self.validator().network())?),
+            discovered_outputs,
+        }))
+    }
+
+    async fn trigger_unvault(
+        &self,
+        _ctx: RequestContext,
+        request: ServiceRequest<'_, TriggerUnvaultRequest>,
+    ) -> ServiceResult<TriggerUnvaultResponse> {
+        let TriggerUnvaultRequest {
+            txid,
+            vout,
+            destination,
+            amount_sats,
+            withdrawal_fee_sats,
+            ..
+        } = request.to_owned_message();
+        let outpoint = outpoint_from::<TriggerUnvaultRequest>(txid, vout)?;
+        let destination = parse_address(&destination, self.validator().network())?;
+        let withdrawal_fee = withdrawal_fee_sats
+            .into_option()
+            .map_or(DEFAULT_WITHDRAWAL_FEE_SATS, |v| v.value);
+        let txid = self
+            .trigger_unvault(
+                outpoint,
+                destination,
+                Amount::from_sat(amount_sats),
+                Amount::from_sat(withdrawal_fee),
+            )
+            .await
+            .map_err(|err| err.builder().to_connect_error())?;
+        Ok(Response::new(TriggerUnvaultResponse {
+            txid: MessageField::some(ReverseHex::encode(&txid)),
+            // `vault_store::trigger_outputs` puts the trigger output first.
+            trigger_vout: 0,
+        }))
+    }
+
+    async fn complete_unvault(
+        &self,
+        _ctx: RequestContext,
+        request: ServiceRequest<'_, CompleteUnvaultRequest>,
+    ) -> ServiceResult<CompleteUnvaultResponse> {
+        let CompleteUnvaultRequest { txid, vout, .. } = request.to_owned_message();
+        let outpoint = outpoint_from::<CompleteUnvaultRequest>(txid, vout)?;
+        let txid = self
+            .complete_unvault(outpoint)
+            .await
+            .map_err(|err| err.builder().to_connect_error())?;
+        Ok(Response::new(CompleteUnvaultResponse {
+            txid: MessageField::some(ReverseHex::encode(&txid)),
+        }))
+    }
+
+    async fn recover_vault(
+        &self,
+        _ctx: RequestContext,
+        request: ServiceRequest<'_, RecoverVaultRequest>,
+    ) -> ServiceResult<RecoverVaultResponse> {
+        let RecoverVaultRequest {
+            txid,
+            vout,
+            funding_psbt,
+            ..
+        } = request.to_owned_message();
+        let outpoint = outpoint_from::<RecoverVaultRequest>(txid, vout)?;
+        let funding = (!funding_psbt.is_empty())
+            .then(|| {
+                bitcoin::Psbt::from_str(&funding_psbt).map_err(|err| {
+                    crate::server::invalid_field_value::<RecoverVaultRequest, _>(
+                        "funding_psbt",
+                        &funding_psbt,
+                        err,
+                    )
+                })
+            })
+            .transpose()?;
+        let txid = self
+            .recover_vault(outpoint, funding)
+            .await
+            .map_err(|err| err.builder().to_connect_error())?;
+        Ok(Response::new(RecoverVaultResponse {
+            txid: MessageField::some(ReverseHex::encode(&txid)),
         }))
     }
 }

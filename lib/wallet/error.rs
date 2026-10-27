@@ -4,6 +4,7 @@ use std::{fmt::Debug, path::PathBuf};
 
 use bdk_esplora::esplora_client;
 use bitcoin_jsonrpsee::jsonrpsee::core::client::Error as JsonRpcError;
+use connectrpc::error::ErrorCode;
 use cusf_enforcer_mempool::cusf_enforcer::CusfEnforcer;
 use miette::Diagnostic;
 use serde::Deserialize;
@@ -510,6 +511,8 @@ impl ToStatus for CreateNewWallet {
 
 #[derive(Debug, Diagnostic, Error)]
 pub enum InitWallet {
+    #[error("failed to create the node client for UTXO set scans")]
+    CreateScanClient(#[source] crate::rpc_client::Error),
     #[error(transparent)]
     InitChainSourceClient(#[from] InitChainSourceClient),
     // `#[source]`: a bare `Box<_>` is not a source to thiserror, and without
@@ -819,6 +822,11 @@ pub enum CreateSendPsbt {
     NotUnlocked(#[from] NotUnlocked),
     #[error(transparent)]
     Script(#[from] bitcoin::script::PushBytesError),
+    #[error(
+        "UTXO `{}:{}` pays the fee of a queued vault spend; spending it would drop that spend",
+        .0.txid, .0.vout
+    )]
+    ReservedUtxo(bitcoin::OutPoint),
     #[diagnostic(code(create_send_transaction_add_utxo))]
     #[error("UTXO is not in wallet (`{}:{}`)", .0.txid, .0.vout)]
     UnknownUTXO(bitcoin::OutPoint),
@@ -829,6 +837,9 @@ impl ToStatus for CreateSendPsbt {
         match self {
             Self::UnknownUTXO(_) => {
                 StatusBuilder::new(self).code(connectrpc::ErrorCode::InvalidArgument)
+            }
+            Self::ReservedUtxo(_) => {
+                StatusBuilder::new(self).code(connectrpc::ErrorCode::FailedPrecondition)
             }
             Self::NotUnlocked(err) => err.builder(),
             Self::CreateTx(err) => StatusBuilder::new(err),
@@ -884,9 +895,7 @@ impl ToStatus for GetNewAddress {
     }
 }
 
-// ─── BIP 360 (P2QH) key store ──────────────────────────────────────────────
-
-/// The wallet's LMDB database (`p2qh.mdb`) failed.
+/// One of the wallet's LMDB databases (`p2qh.mdb`, `tapscript.mdb`) failed.
 #[derive(Debug, Diagnostic, Error)]
 pub enum Lmdb {
     #[error(transparent)]
@@ -943,13 +952,24 @@ impl ToStatus for P2qhStore {
     }
 }
 
-/// Indexing a connected block into the wallet's P2QH store.
+/// Indexing a connected or disconnected block into the wallet's P2QH and
+/// vault stores.
 #[derive(Debug, Diagnostic, Error)]
 pub enum IndexBlock {
     #[error(transparent)]
     Db(#[from] Lmdb),
     #[error(transparent)]
+    GetTip(#[from] crate::validator::TryGetMainchainTipError),
+    #[error("failed to fetch a block to apply")]
+    GetBlock(#[source] BitcoinCoreRPC),
+    #[error(transparent)]
+    GetHeader(#[from] crate::validator::GetHeaderInfoError),
+    #[error(transparent)]
+    ListHeaders(#[from] crate::validator::ListHeadersError),
+    #[error(transparent)]
     P2qh(#[from] P2qhStore),
+    #[error(transparent)]
+    Vault(#[from] Vault),
 }
 
 /// Reading the wallet's P2QH keys against the validator's P2QH UTXO set.
@@ -1027,6 +1047,135 @@ impl ToStatus for SpendP2qh {
             | Self::AmountBelowDust { .. }
             | Self::FeeExceedsRemainder { .. } => {
                 StatusBuilder::new(self).code(connectrpc::error::ErrorCode::InvalidArgument)
+            }
+        }
+    }
+}
+
+#[derive(Debug, Diagnostic, Error)]
+pub enum Vault {
+    #[error("vault output at `{outpoint}` is already spent")]
+    AlreadySpent { outpoint: bitcoin::OutPoint },
+    #[error("amount {amount} is not spendable from an output of {available}")]
+    BadAmount {
+        amount: bitcoin::Amount,
+        available: bitcoin::Amount,
+    },
+    #[error("funding PSBT refused: {0}")]
+    BadFundingPsbt(String),
+    #[error("failed to build vault script: {0}")]
+    BuildScript(String),
+    #[error("wallet tapscript database (`tapscript.mdb`) error")]
+    Db(#[from] Lmdb),
+    #[error("failed to pay the vault spend's fee from the wallet")]
+    FundFee(#[from] FundVaultSpend),
+    #[error(transparent)]
+    GetHeader(#[from] crate::validator::GetHeaderInfoError),
+    #[error(transparent)]
+    GetTip(#[from] crate::validator::GetMainchainTipError),
+    #[error("invalid recovery key: {0}")]
+    InvalidRecoveryKey(String),
+    #[error("spend delay must be between 1 and 65535 blocks")]
+    InvalidSpendDelay,
+    #[error("the wallet seed does not derive this vault's Key #1 (recorded at index {index})")]
+    #[help("the vault was created from a different seed; restore that seed to spend it")]
+    KeyMismatch { index: u32 },
+    #[error(transparent)]
+    Keys(#[from] P2qhStore),
+    #[error(
+        "trigger at `{outpoint}` was not made by this wallet, so its withdrawal is unknown; \
+         it can only be recovered"
+    )]
+    ForeignTrigger { outpoint: bitcoin::OutPoint },
+    #[error("output at `{outpoint}` is not a trigger output")]
+    NotATrigger { outpoint: bitcoin::OutPoint },
+    #[error("withdrawal at `{outpoint}` unlocks at height {unlock_height}, tip is {tip}")]
+    NotMatured {
+        outpoint: bitcoin::OutPoint,
+        unlock_height: u32,
+        tip: u32,
+    },
+    #[error("output at `{outpoint}` is not vaulted")]
+    NotVaulted { outpoint: bitcoin::OutPoint },
+    #[error("failed to apply recent blocks to the vault store")]
+    ReplayBlocks(#[source] Box<IndexBlock>),
+    #[error("failed to scan the node's UTXO set for vault outputs")]
+    ScanUtxoSet(#[source] BitcoinCoreRPC),
+    #[error(transparent)]
+    Submit(#[from] crate::block_producer::error::SubmitTapscriptSpend),
+    #[error("vault output at `{outpoint}` is not confirmed yet")]
+    Unconfirmed { outpoint: bitcoin::OutPoint },
+    #[error("no tracked vault output at `{outpoint}`")]
+    UnknownOutput { outpoint: bitcoin::OutPoint },
+    #[error(
+        "withdrawal fee {fee} is below the {min} the spend queue requires now; \
+         the trigger fixes it, so a lower one could not complete"
+    )]
+    WithdrawalFeeTooLow {
+        fee: bitcoin::Amount,
+        min: bitcoin::Amount,
+    },
+}
+
+/// Paying a vault spend's fee with an extra input from the wallet.
+#[derive(Debug, Diagnostic, Error)]
+pub enum FundVaultSpend {
+    #[error(transparent)]
+    AddForeignUtxo(#[from] bdk_wallet::tx_builder::AddForeignUtxoError),
+    #[error(transparent)]
+    BitcoinCoreRPC(#[from] BitcoinCoreRPC),
+    #[error("the wallet cannot fund the fee from its confirmed coins")]
+    CreateTx(#[from] bdk_wallet::error::CreateTxError),
+    #[error("the wallet left input {input_index} without its prevout")]
+    MissingPrevout { input_index: usize },
+    #[error(transparent)]
+    NotUnlocked(#[from] NotUnlocked),
+    #[error("the wallet reordered the vault spend's outputs")]
+    ReorderedOutputs,
+    #[error(transparent)]
+    Sign(#[from] bdk_wallet::signer::SignerError),
+}
+
+impl ToStatus for FundVaultSpend {
+    fn builder(&self) -> StatusBuilder<'_> {
+        match self {
+            Self::BitcoinCoreRPC(err) => err.builder(),
+            Self::NotUnlocked(err) => err.builder(),
+            Self::CreateTx(_) => StatusBuilder::new(self).code(ErrorCode::FailedPrecondition),
+            Self::AddForeignUtxo(_)
+            | Self::MissingPrevout { .. }
+            | Self::ReorderedOutputs
+            | Self::Sign(_) => StatusBuilder::new(self).code(ErrorCode::Internal),
+        }
+    }
+}
+
+impl ToStatus for Vault {
+    fn builder(&self) -> StatusBuilder<'_> {
+        match self {
+            Self::GetTip(err) => err.builder(),
+            Self::GetHeader(err) => err.builder(),
+            Self::Keys(err) => err.builder(),
+            Self::ScanUtxoSet(err) => err.builder(),
+            Self::Submit(err) => err.builder(),
+            Self::FundFee(err) => err.builder(),
+            Self::WithdrawalFeeTooLow { .. }
+            | Self::Unconfirmed { .. }
+            | Self::NotMatured { .. }
+            | Self::KeyMismatch { .. } => {
+                StatusBuilder::new(self).code(ErrorCode::FailedPrecondition)
+            }
+            Self::UnknownOutput { .. } => StatusBuilder::new(self).code(ErrorCode::NotFound),
+            Self::InvalidRecoveryKey(_)
+            | Self::InvalidSpendDelay
+            | Self::AlreadySpent { .. }
+            | Self::ForeignTrigger { .. }
+            | Self::NotATrigger { .. }
+            | Self::NotVaulted { .. }
+            | Self::BadAmount { .. }
+            | Self::BadFundingPsbt(_) => StatusBuilder::new(self).code(ErrorCode::InvalidArgument),
+            Self::Db(_) | Self::BuildScript(_) | Self::ReplayBlocks(_) => {
+                StatusBuilder::new(self).code(ErrorCode::Internal)
             }
         }
     }

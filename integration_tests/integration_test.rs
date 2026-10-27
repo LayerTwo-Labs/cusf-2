@@ -288,6 +288,13 @@ pub fn tests(
             &failure_collector,
             crate::test_bip360_enforcement::test_bip360_enforcement,
         ),
+        new_bespoke_trial(
+            "bip360_p2qh_recovery",
+            bin_paths,
+            &file_registry,
+            &failure_collector,
+            crate::test_bip360_p2qh_recovery::test_bip360_p2qh_recovery,
+        ),
         new_trial(
             "bip360_tapscript_submit",
             Network::Regtest,
@@ -303,6 +310,11 @@ pub fn tests(
             &file_registry,
             &failure_collector,
             crate::test_bip360_vault_enforcement::test_bip360_vault_enforcement,
+        ),
+        new_trial_with_setup(
+            "bip360_vault_wallet".to_owned(),
+            components(Network::Regtest, Mode::GetBlockTemplate),
+            crate::test_bip360_vault_wallet::test_bip360_vault_wallet,
         ),
         new_trial_with_setup(
             "bip360_wallet_lifecycle".to_owned(),
@@ -377,10 +389,7 @@ pub fn tests(
         new_trial_with_setup_opts(
             "no_secrets_in_logs".to_owned(),
             components(Network::Regtest, Mode::Mempool),
-            SetupOpts {
-                wallet_mnemonic: Some(crate::test_no_secrets_in_logs::MNEMONIC.to_owned()),
-                ..SetupOpts::default()
-            },
+            crate::bip360_flows::fixed_seed_setup_opts(),
             crate::test_no_secrets_in_logs::test_no_secrets_in_logs,
         ),
         // Nodes the enforcer must refuse or follow specially (pruned,
@@ -499,6 +508,27 @@ pub fn tests(
             &file_registry,
             &failure_collector,
             crate::test_bip360_queue_resync::test_bip360_queue_resync_reorg,
+        ),
+        new_bespoke_trial(
+            "bip360_restore_schemes",
+            bin_paths,
+            &file_registry,
+            &failure_collector,
+            crate::test_bip360_restore_schemes::test_bip360_restore_schemes,
+        ),
+        new_bespoke_trial(
+            "bip360_two_enforcers",
+            bin_paths,
+            &file_registry,
+            &failure_collector,
+            crate::test_bip360_two_enforcers::test_bip360_two_enforcers,
+        ),
+        new_bespoke_trial(
+            "bip360_vault_trigger_restart",
+            bin_paths,
+            &file_registry,
+            &failure_collector,
+            crate::test_bip360_vault_trigger_restart::test_bip360_vault_trigger_restart,
         ),
         new_bespoke_trial(
             "wallet_encrypted_restart",

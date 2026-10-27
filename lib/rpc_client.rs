@@ -29,6 +29,16 @@ pub enum Error {
 }
 
 pub fn create_client(conf: &NodeRpcConfig) -> Result<HttpClient, Error> {
+    const REQUEST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
+    create_client_with_timeout(conf, REQUEST_TIMEOUT)
+}
+
+/// [`create_client`] with its own request timeout, for calls that run longer
+/// than any ordinary one.
+pub fn create_client_with_timeout(
+    conf: &NodeRpcConfig,
+    request_timeout: std::time::Duration,
+) -> Result<HttpClient, Error> {
     if conf.user.is_none() != conf.pass.is_none() {
         return Err(Error::UserAndPasswordMustBeSetTogether);
     }
@@ -75,12 +85,11 @@ pub fn create_client(conf: &NodeRpcConfig) -> Result<HttpClient, Error> {
     // the RPC client at call site. Would require wrapping
     // the RPC client into a struct containing the config values?
     const MAX_RESPONSE_SIZE: u32 = 1 << 30;
-    const REQUEST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
 
     let client_builder = bitcoin_jsonrpsee::jsonrpsee::http_client::HttpClientBuilder::default()
         .max_request_size(MAX_REQUEST_SIZE)
         .max_response_size(MAX_RESPONSE_SIZE)
-        .request_timeout(REQUEST_TIMEOUT);
+        .request_timeout(request_timeout);
 
     let client = bitcoin_jsonrpsee::client(conf.addr, Some(client_builder), &conf_pass, &conf_user)
         .map_err(Error::CreateClient)?;

@@ -490,6 +490,7 @@ dependencies = [
  "bitcoin",
  "bitcoin-jsonrpsee",
  "buffa",
+ "buffa-types",
  "clap",
  "connectrpc",
  "cusf-enforcer-mempool",

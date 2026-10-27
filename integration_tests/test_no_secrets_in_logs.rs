@@ -7,16 +7,14 @@
 //! the harness's `trace` log level turned on, which is where a leak is most
 //! likely to show up.
 
+use bip360p_enforcer_lib::wallet::p2qh_derive::{Mnemonic, root_from_mnemonic};
+
 use crate::{
+    bip360_flows::MNEMONIC,
     integration_test::fund_enforcer,
     setup::PostSetup,
     util::{assert_absent, enforcer_output},
 };
-
-/// The enforcer wallet is created from these words (see the trial's
-/// `SetupOpts`) so the test can assert they never reach the logs.
-pub const MNEMONIC: &str =
-    "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 
 /// Standard base64, to reconstruct the HTTP Basic credentials the enforcer
 /// sends to Bitcoin Core. A leak through an `Authorization` header would never
@@ -52,6 +50,13 @@ pub async fn test_no_secrets_in_logs(mut post_setup: PostSetup) -> anyhow::Resul
     // Drive real work through the enforcer first, so the logs cover node RPC
     // traffic and wallet activity rather than just startup.
     fund_enforcer(&mut post_setup).await?;
+    // The wallet was created from a fixed mnemonic (see the trial's
+    // `SetupOpts`); neither the words nor the P2QH root derived from them may
+    // reach the logs.
+    let root_hex = hex::encode(root_from_mnemonic(
+        &Mnemonic::parse(MNEMONIC)?,
+        bitcoin::Network::Regtest,
+    ));
 
     // Take the secret from the harness rather than hardcoding it, so this
     // keeps testing the real value if the harness ever changes it.
@@ -89,6 +94,7 @@ pub async fn test_no_secrets_in_logs(mut post_setup: PostSetup) -> anyhow::Resul
     let basic_auth = base64_encode(format!("{rpc_user}:{rpc_pass}").as_bytes());
 
     assert_absent(&files, &rpc_pass, "the node RPC password")?;
+    assert_absent(&files, &root_hex, "the P2QH root secret")?;
     assert_absent(&files, MNEMONIC, "the wallet mnemonic")?;
     assert_absent(&files, &basic_auth, "the node RPC basic-auth credentials")?;
 

@@ -778,6 +778,18 @@ impl BlockProducer {
         self.inner.pending.lock().queued_fee(txid)
     }
 
+    /// Whether a queued spend left the queue because one of the last
+    /// [`MINED_BLOCKS_KEPT`] blocks mined it.
+    pub(crate) fn mined_recently(&self, txid: &Txid) -> bool {
+        self.inner
+            .pending
+            .lock()
+            .mined
+            .values()
+            .flatten()
+            .any(|(_, mined, _)| mined == txid)
+    }
+
     /// Empty the queues, which cannot be settled against the chain, rather
     /// than leave them to poison every template.
     fn clear_queue(&self, why: impl std::fmt::Display) {
@@ -799,10 +811,11 @@ impl BlockProducer {
         Ok(block.0)
     }
 
-    /// After a disconnect, ask the node about the queue again, in template
-    /// order, and drop the first spend it refuses with its descendants until it
-    /// accepts the rest. Proposals build on the validator's tip, so this waits
-    /// until the node is on the same one: mid-reorg it would refuse them all.
+    /// After a disconnect or a refused block, ask the node about the queue
+    /// again, in template order, and drop the first spend it refuses with its
+    /// descendants until it accepts the rest. Proposals build on the
+    /// validator's tip, so this waits until the node is on the same one:
+    /// mid-reorg it would refuse them all.
     /// On an RPC error or an inconclusive answer the queue stays marked for the
     /// next try. With `wait`, a recheck already running is waited for rather
     /// than left to finish alone.

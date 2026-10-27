@@ -12101,6 +12101,2960 @@ pub const __SPEND_P2QH_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry =
     from_json: ::buffa::type_registry::any_from_json::<SpendP2qhResponse>,
     is_wkt: false,
 };
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct VaultConfig {
+    /// Key #1: x-only pubkey that authorises a withdrawal. Derived from the
+    /// wallet seed.
+    ///
+    /// Field 1: `trigger_pubkey`
+    #[serde(
+        rename = "triggerPubkey",
+        alias = "trigger_pubkey",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub trigger_pubkey: ::buffa::MessageField<
+        super::super::common::v1::Hex,
+        ::buffa::Inline<super::super::common::v1::Hex>,
+    >,
+    /// Key #2, as given to `ConfigureVault` (address, xpub or descriptor).
+    ///
+    /// Field 2: `recovery_key`
+    #[serde(
+        rename = "recoveryKey",
+        alias = "recovery_key",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub recovery_key: ::buffa::alloc::string::String,
+    /// Where recovered coins land.
+    ///
+    /// Field 3: `recovery_address`
+    #[serde(
+        rename = "recoveryAddress",
+        alias = "recovery_address",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub recovery_address: ::buffa::alloc::string::String,
+    /// Blocks a withdrawal must wait after its trigger confirms.
+    ///
+    /// Field 4: `spend_delay_blocks`
+    #[serde(
+        rename = "spendDelayBlocks",
+        alias = "spend_delay_blocks",
+        with = "::buffa::json_helpers::uint32",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u32"
+    )]
+    pub spend_delay_blocks: u32,
+    /// Pay here to vault coins.
+    ///
+    /// Field 5: `vault_address`
+    #[serde(
+        rename = "vaultAddress",
+        alias = "vault_address",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub vault_address: ::buffa::alloc::string::String,
+}
+impl ::core::fmt::Debug for VaultConfig {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("VaultConfig")
+            .field("trigger_pubkey", &self.trigger_pubkey)
+            .field("recovery_key", &self.recovery_key)
+            .field("recovery_address", &self.recovery_address)
+            .field("spend_delay_blocks", &self.spend_delay_blocks)
+            .field("vault_address", &self.vault_address)
+            .finish()
+    }
+}
+impl VaultConfig {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.VaultConfig";
+}
+::buffa::impl_default_instance!(VaultConfig);
+impl ::buffa_descriptor::reflect::Reflectable for VaultConfig {
+    /// Bridge-mode reflective handle: encodes `self` and decodes
+    /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+    /// against the package's embedded descriptor pool.
+    ///
+    /// # Performance
+    ///
+    /// One full encode/decode round-trip plus a heap allocation per
+    /// call. Hold onto the returned handle for repeated field reads
+    /// rather than calling `reflect()` per field.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the embedded `FileDescriptorSet` is malformed or
+    /// `Self::FULL_NAME` is not registered. Both indicate codegen
+    /// emitted inconsistent output, not consumer misuse — except
+    /// when this type was re-exported from a different
+    /// `buffa-build` invocation, whose pool is a different
+    /// instance. Each `generate_reflection(true)` codegen run
+    /// embeds its own pool; do not mix `reflect()` calls across
+    /// independently-generated crates.
+    fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+        let pool = __buffa::reflect::descriptor_pool();
+        let idx = pool
+            .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+            .unwrap_or_else(|| {
+                panic!(
+                    "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                    < Self as ::buffa::MessageName > ::FULL_NAME,
+                )
+            });
+        ::buffa_descriptor::reflect::ReflectCow::Owned(
+            ::buffa::alloc::boxed::Box::new(
+                ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                    self,
+                    ::buffa::alloc::sync::Arc::clone(pool),
+                    idx,
+                ),
+            ),
+        )
+    }
+}
+impl ::buffa_descriptor::reflect::ReflectElement for VaultConfig {
+    /// Bridge-mode element reflection: each call snapshots this
+    /// element through [`Reflectable::reflect`]
+    /// (one encode/decode round-trip plus an allocation).
+    ///
+    /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+    fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+        ::buffa_descriptor::reflect::ValueRef::Message(
+            ::buffa_descriptor::reflect::Reflectable::reflect(self),
+        )
+    }
+}
+impl ::buffa::MessageName for VaultConfig {
+    const PACKAGE: &'static str = "cusf.mainchain.v1";
+    const NAME: &'static str = "VaultConfig";
+    const FULL_NAME: &'static str = "cusf.mainchain.v1.VaultConfig";
+    const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.VaultConfig";
+}
+impl ::buffa::Message for VaultConfig {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.trigger_pubkey.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.trigger_pubkey.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if !self.recovery_key.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.recovery_key) as u64;
+        }
+        if !self.recovery_address.is_empty() {
+            size
+                += 1u64
+                    + ::buffa::types::string_encoded_len(&self.recovery_address) as u64;
+        }
+        if self.spend_delay_blocks != 0u32 {
+            size
+                += 1u64
+                    + ::buffa::types::uint32_encoded_len(self.spend_delay_blocks) as u64;
+        }
+        if !self.vault_address.is_empty() {
+            size
+                += 1u64 + ::buffa::types::string_encoded_len(&self.vault_address) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if self.trigger_pubkey.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.trigger_pubkey.write_to(__cache, buf);
+        }
+        if !self.recovery_key.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.recovery_key, buf);
+        }
+        if !self.recovery_address.is_empty() {
+            ::buffa::types::put_string_field(3u32, &self.recovery_address, buf);
+        }
+        if self.spend_delay_blocks != 0u32 {
+            ::buffa::types::put_uint32_field(4u32, self.spend_delay_blocks, buf);
+        }
+        if !self.vault_address.is_empty() {
+            ::buffa::types::put_string_field(5u32, &self.vault_address, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.trigger_pubkey.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.recovery_key, buf)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.recovery_address, buf)?;
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.spend_delay_blocks = ::buffa::types::decode_uint32(buf)?;
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.vault_address, buf)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, buf, ctx.depth())?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.trigger_pubkey = ::buffa::MessageField::none();
+        self.recovery_key.clear();
+        self.recovery_address.clear();
+        self.spend_delay_blocks = 0u32;
+        self.vault_address.clear();
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for VaultConfig {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __VAULT_CONFIG_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/cusf.mainchain.v1.VaultConfig",
+    to_json: ::buffa::type_registry::any_to_json::<VaultConfig>,
+    from_json: ::buffa::type_registry::any_from_json::<VaultConfig>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct VaultOutput {
+    /// Field 1: `txid`
+    #[serde(
+        rename = "txid",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub txid: ::buffa::MessageField<
+        super::super::common::v1::ReverseHex,
+        ::buffa::Inline<super::super::common::v1::ReverseHex>,
+    >,
+    /// Field 2: `vout`
+    #[serde(
+        rename = "vout",
+        with = "::buffa::json_helpers::uint32",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u32"
+    )]
+    pub vout: u32,
+    /// Field 3: `value_sats`
+    #[serde(
+        rename = "valueSats",
+        alias = "value_sats",
+        with = "::buffa::json_helpers::uint64",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u64"
+    )]
+    pub value_sats: u64,
+    /// Field 4: `state`
+    #[serde(
+        rename = "state",
+        with = "::buffa::json_helpers::proto_enum",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
+    )]
+    pub state: ::buffa::EnumValue<vault_output::State>,
+    /// Height of the block that confirmed it. Only confirmed outputs are listed.
+    ///
+    /// Field 5: `confirmed_height`
+    #[serde(
+        rename = "confirmedHeight",
+        alias = "confirmed_height",
+        with = "::buffa::json_helpers::uint32",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u32"
+    )]
+    pub confirmed_height: u32,
+    /// Trigger outputs only: first height the withdrawal can complete at.
+    ///
+    /// Field 6: `unlock_height`
+    #[serde(
+        rename = "unlockHeight",
+        alias = "unlock_height",
+        with = "::buffa::json_helpers::uint32",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u32"
+    )]
+    pub unlock_height: u32,
+    /// Field 7: `target_address`
+    #[serde(
+        rename = "targetAddress",
+        alias = "target_address",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub target_address: ::buffa::alloc::string::String,
+    /// Field 8: `target_sats`
+    #[serde(
+        rename = "targetSats",
+        alias = "target_sats",
+        with = "::buffa::json_helpers::uint64",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u64"
+    )]
+    pub target_sats: u64,
+    /// Where `RecoverVault` sends this output, fixed when it was vaulted.
+    ///
+    /// Field 9: `recovery_address`
+    #[serde(
+        rename = "recoveryAddress",
+        alias = "recovery_address",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub recovery_address: ::buffa::alloc::string::String,
+}
+impl ::core::fmt::Debug for VaultOutput {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("VaultOutput")
+            .field("txid", &self.txid)
+            .field("vout", &self.vout)
+            .field("value_sats", &self.value_sats)
+            .field("state", &self.state)
+            .field("confirmed_height", &self.confirmed_height)
+            .field("unlock_height", &self.unlock_height)
+            .field("target_address", &self.target_address)
+            .field("target_sats", &self.target_sats)
+            .field("recovery_address", &self.recovery_address)
+            .finish()
+    }
+}
+impl VaultOutput {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.VaultOutput";
+}
+::buffa::impl_default_instance!(VaultOutput);
+impl ::buffa_descriptor::reflect::Reflectable for VaultOutput {
+    /// Bridge-mode reflective handle: encodes `self` and decodes
+    /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+    /// against the package's embedded descriptor pool.
+    ///
+    /// # Performance
+    ///
+    /// One full encode/decode round-trip plus a heap allocation per
+    /// call. Hold onto the returned handle for repeated field reads
+    /// rather than calling `reflect()` per field.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the embedded `FileDescriptorSet` is malformed or
+    /// `Self::FULL_NAME` is not registered. Both indicate codegen
+    /// emitted inconsistent output, not consumer misuse — except
+    /// when this type was re-exported from a different
+    /// `buffa-build` invocation, whose pool is a different
+    /// instance. Each `generate_reflection(true)` codegen run
+    /// embeds its own pool; do not mix `reflect()` calls across
+    /// independently-generated crates.
+    fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+        let pool = __buffa::reflect::descriptor_pool();
+        let idx = pool
+            .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+            .unwrap_or_else(|| {
+                panic!(
+                    "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                    < Self as ::buffa::MessageName > ::FULL_NAME,
+                )
+            });
+        ::buffa_descriptor::reflect::ReflectCow::Owned(
+            ::buffa::alloc::boxed::Box::new(
+                ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                    self,
+                    ::buffa::alloc::sync::Arc::clone(pool),
+                    idx,
+                ),
+            ),
+        )
+    }
+}
+impl ::buffa_descriptor::reflect::ReflectElement for VaultOutput {
+    /// Bridge-mode element reflection: each call snapshots this
+    /// element through [`Reflectable::reflect`]
+    /// (one encode/decode round-trip plus an allocation).
+    ///
+    /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+    fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+        ::buffa_descriptor::reflect::ValueRef::Message(
+            ::buffa_descriptor::reflect::Reflectable::reflect(self),
+        )
+    }
+}
+impl ::buffa::MessageName for VaultOutput {
+    const PACKAGE: &'static str = "cusf.mainchain.v1";
+    const NAME: &'static str = "VaultOutput";
+    const FULL_NAME: &'static str = "cusf.mainchain.v1.VaultOutput";
+    const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.VaultOutput";
+}
+impl ::buffa::Message for VaultOutput {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.txid.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.txid.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if self.vout != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.vout) as u64;
+        }
+        if self.value_sats != 0u64 {
+            size += 1u64 + ::buffa::types::uint64_encoded_len(self.value_sats) as u64;
+        }
+        {
+            let val = self.state.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
+        if self.confirmed_height != 0u32 {
+            size
+                += 1u64
+                    + ::buffa::types::uint32_encoded_len(self.confirmed_height) as u64;
+        }
+        if self.unlock_height != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.unlock_height) as u64;
+        }
+        if !self.target_address.is_empty() {
+            size
+                += 1u64
+                    + ::buffa::types::string_encoded_len(&self.target_address) as u64;
+        }
+        if self.target_sats != 0u64 {
+            size += 1u64 + ::buffa::types::uint64_encoded_len(self.target_sats) as u64;
+        }
+        if !self.recovery_address.is_empty() {
+            size
+                += 1u64
+                    + ::buffa::types::string_encoded_len(&self.recovery_address) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if self.txid.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.txid.write_to(__cache, buf);
+        }
+        if self.vout != 0u32 {
+            ::buffa::types::put_uint32_field(2u32, self.vout, buf);
+        }
+        if self.value_sats != 0u64 {
+            ::buffa::types::put_uint64_field(3u32, self.value_sats, buf);
+        }
+        {
+            let val = self.state.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(4u32, val, buf);
+            }
+        }
+        if self.confirmed_height != 0u32 {
+            ::buffa::types::put_uint32_field(5u32, self.confirmed_height, buf);
+        }
+        if self.unlock_height != 0u32 {
+            ::buffa::types::put_uint32_field(6u32, self.unlock_height, buf);
+        }
+        if !self.target_address.is_empty() {
+            ::buffa::types::put_string_field(7u32, &self.target_address, buf);
+        }
+        if self.target_sats != 0u64 {
+            ::buffa::types::put_uint64_field(8u32, self.target_sats, buf);
+        }
+        if !self.recovery_address.is_empty() {
+            ::buffa::types::put_string_field(9u32, &self.recovery_address, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.txid.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.vout = ::buffa::types::decode_uint32(buf)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.value_sats = ::buffa::types::decode_uint64(buf)?;
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.state = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.confirmed_height = ::buffa::types::decode_uint32(buf)?;
+            }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.unlock_height = ::buffa::types::decode_uint32(buf)?;
+            }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.target_address, buf)?;
+            }
+            8u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.target_sats = ::buffa::types::decode_uint64(buf)?;
+            }
+            9u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.recovery_address, buf)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, buf, ctx.depth())?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.txid = ::buffa::MessageField::none();
+        self.vout = 0u32;
+        self.value_sats = 0u64;
+        self.state = ::buffa::EnumValue::from(0);
+        self.confirmed_height = 0u32;
+        self.unlock_height = 0u32;
+        self.target_address.clear();
+        self.target_sats = 0u64;
+        self.recovery_address.clear();
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for VaultOutput {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __VAULT_OUTPUT_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/cusf.mainchain.v1.VaultOutput",
+    to_json: ::buffa::type_registry::any_to_json::<VaultOutput>,
+    from_json: ::buffa::type_registry::any_from_json::<VaultOutput>,
+    is_wkt: false,
+};
+pub mod vault_output {
+    #[allow(unused_imports)]
+    use super::*;
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+    #[repr(i32)]
+    pub enum State {
+        STATE_UNSPECIFIED = 0i32,
+        /// Sitting in the vault.
+        STATE_VAULTED = 1i32,
+        /// Withdrawal triggered, waiting out the spend delay.
+        STATE_UNVAULTING = 2i32,
+        /// Spend delay elapsed; `CompleteUnvault` can finish it.
+        STATE_UNVAULT_READY = 3i32,
+    }
+    impl State {
+        ///Idiomatic alias for [`Self::STATE_UNSPECIFIED`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Unspecified: Self = Self::STATE_UNSPECIFIED;
+        ///Idiomatic alias for [`Self::STATE_VAULTED`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Vaulted: Self = Self::STATE_VAULTED;
+        ///Idiomatic alias for [`Self::STATE_UNVAULTING`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Unvaulting: Self = Self::STATE_UNVAULTING;
+        ///Idiomatic alias for [`Self::STATE_UNVAULT_READY`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const UnvaultReady: Self = Self::STATE_UNVAULT_READY;
+    }
+    impl ::core::default::Default for State {
+        fn default() -> Self {
+            Self::STATE_UNSPECIFIED
+        }
+    }
+    impl ::serde::Serialize for State {
+        fn serialize<S: ::serde::Serializer>(
+            &self,
+            s: S,
+        ) -> ::core::result::Result<S::Ok, S::Error> {
+            s.serialize_str(::buffa::Enumeration::proto_name(self))
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for State {
+        fn deserialize<D: ::serde::Deserializer<'de>>(
+            d: D,
+        ) -> ::core::result::Result<Self, D::Error> {
+            struct _V;
+            impl ::serde::de::Visitor<'_> for _V {
+                type Value = State;
+                fn expecting(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
+                    f.write_str(
+                        concat!("a string, integer, or null for ", stringify!(State)),
+                    )
+                }
+                fn visit_str<E: ::serde::de::Error>(
+                    self,
+                    v: &str,
+                ) -> ::core::result::Result<State, E> {
+                    <State as ::buffa::Enumeration>::from_proto_name(v)
+                        .ok_or_else(|| { ::serde::de::Error::unknown_variant(v, &[]) })
+                }
+                fn visit_i64<E: ::serde::de::Error>(
+                    self,
+                    v: i64,
+                ) -> ::core::result::Result<State, E> {
+                    let v32 = i32::try_from(v)
+                        .map_err(|_| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("enum value {v} out of i32 range"),
+                            )
+                        })?;
+                    <State as ::buffa::Enumeration>::from_i32(v32)
+                        .ok_or_else(|| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("unknown enum value {v32}"),
+                            )
+                        })
+                }
+                fn visit_u64<E: ::serde::de::Error>(
+                    self,
+                    v: u64,
+                ) -> ::core::result::Result<State, E> {
+                    let v32 = i32::try_from(v)
+                        .map_err(|_| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("enum value {v} out of i32 range"),
+                            )
+                        })?;
+                    <State as ::buffa::Enumeration>::from_i32(v32)
+                        .ok_or_else(|| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("unknown enum value {v32}"),
+                            )
+                        })
+                }
+                fn visit_unit<E: ::serde::de::Error>(
+                    self,
+                ) -> ::core::result::Result<State, E> {
+                    ::core::result::Result::Ok(::core::default::Default::default())
+                }
+            }
+            d.deserialize_any(_V)
+        }
+    }
+    impl ::buffa::json_helpers::ProtoElemJson for State {
+        fn serialize_proto_json<S: ::serde::Serializer>(
+            v: &Self,
+            s: S,
+        ) -> ::core::result::Result<S::Ok, S::Error> {
+            ::serde::Serialize::serialize(v, s)
+        }
+        fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+            d: D,
+        ) -> ::core::result::Result<Self, D::Error> {
+            <Self as ::serde::Deserialize>::deserialize(d)
+        }
+    }
+    impl ::buffa::Enumeration for State {
+        fn from_i32(value: i32) -> ::core::option::Option<Self> {
+            match value {
+                0i32 => ::core::option::Option::Some(Self::STATE_UNSPECIFIED),
+                1i32 => ::core::option::Option::Some(Self::STATE_VAULTED),
+                2i32 => ::core::option::Option::Some(Self::STATE_UNVAULTING),
+                3i32 => ::core::option::Option::Some(Self::STATE_UNVAULT_READY),
+                _ => ::core::option::Option::None,
+            }
+        }
+        fn to_i32(&self) -> i32 {
+            *self as i32
+        }
+        fn proto_name(&self) -> &'static str {
+            match self {
+                Self::STATE_UNSPECIFIED => "STATE_UNSPECIFIED",
+                Self::STATE_VAULTED => "STATE_VAULTED",
+                Self::STATE_UNVAULTING => "STATE_UNVAULTING",
+                Self::STATE_UNVAULT_READY => "STATE_UNVAULT_READY",
+            }
+        }
+        fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
+            match name {
+                "STATE_UNSPECIFIED" => {
+                    ::core::option::Option::Some(Self::STATE_UNSPECIFIED)
+                }
+                "STATE_VAULTED" => ::core::option::Option::Some(Self::STATE_VAULTED),
+                "STATE_UNVAULTING" => {
+                    ::core::option::Option::Some(Self::STATE_UNVAULTING)
+                }
+                "STATE_UNVAULT_READY" => {
+                    ::core::option::Option::Some(Self::STATE_UNVAULT_READY)
+                }
+                _ => ::core::option::Option::None,
+            }
+        }
+        fn values() -> &'static [Self] {
+            &[
+                Self::STATE_UNSPECIFIED,
+                Self::STATE_VAULTED,
+                Self::STATE_UNVAULTING,
+                Self::STATE_UNVAULT_READY,
+            ]
+        }
+    }
+}
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct GetVaultInfoRequest {}
+impl ::core::fmt::Debug for GetVaultInfoRequest {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("GetVaultInfoRequest").finish()
+    }
+}
+impl GetVaultInfoRequest {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.GetVaultInfoRequest";
+}
+::buffa::impl_default_instance!(GetVaultInfoRequest);
+impl ::buffa_descriptor::reflect::Reflectable for GetVaultInfoRequest {
+    /// Bridge-mode reflective handle: encodes `self` and decodes
+    /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+    /// against the package's embedded descriptor pool.
+    ///
+    /// # Performance
+    ///
+    /// One full encode/decode round-trip plus a heap allocation per
+    /// call. Hold onto the returned handle for repeated field reads
+    /// rather than calling `reflect()` per field.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the embedded `FileDescriptorSet` is malformed or
+    /// `Self::FULL_NAME` is not registered. Both indicate codegen
+    /// emitted inconsistent output, not consumer misuse — except
+    /// when this type was re-exported from a different
+    /// `buffa-build` invocation, whose pool is a different
+    /// instance. Each `generate_reflection(true)` codegen run
+    /// embeds its own pool; do not mix `reflect()` calls across
+    /// independently-generated crates.
+    fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+        let pool = __buffa::reflect::descriptor_pool();
+        let idx = pool
+            .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+            .unwrap_or_else(|| {
+                panic!(
+                    "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                    < Self as ::buffa::MessageName > ::FULL_NAME,
+                )
+            });
+        ::buffa_descriptor::reflect::ReflectCow::Owned(
+            ::buffa::alloc::boxed::Box::new(
+                ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                    self,
+                    ::buffa::alloc::sync::Arc::clone(pool),
+                    idx,
+                ),
+            ),
+        )
+    }
+}
+impl ::buffa_descriptor::reflect::ReflectElement for GetVaultInfoRequest {
+    /// Bridge-mode element reflection: each call snapshots this
+    /// element through [`Reflectable::reflect`]
+    /// (one encode/decode round-trip plus an allocation).
+    ///
+    /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+    fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+        ::buffa_descriptor::reflect::ValueRef::Message(
+            ::buffa_descriptor::reflect::Reflectable::reflect(self),
+        )
+    }
+}
+impl ::buffa::MessageName for GetVaultInfoRequest {
+    const PACKAGE: &'static str = "cusf.mainchain.v1";
+    const NAME: &'static str = "GetVaultInfoRequest";
+    const FULL_NAME: &'static str = "cusf.mainchain.v1.GetVaultInfoRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.GetVaultInfoRequest";
+}
+impl ::buffa::Message for GetVaultInfoRequest {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let size = 0u64;
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        _buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, buf, ctx.depth())?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {}
+}
+impl ::buffa::json_helpers::ProtoElemJson for GetVaultInfoRequest {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __GET_VAULT_INFO_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/cusf.mainchain.v1.GetVaultInfoRequest",
+    to_json: ::buffa::type_registry::any_to_json::<GetVaultInfoRequest>,
+    from_json: ::buffa::type_registry::any_from_json::<GetVaultInfoRequest>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct GetVaultInfoResponse {
+    /// Unset until `ConfigureVault` has run.
+    ///
+    /// Field 1: `config`
+    #[serde(
+        rename = "config",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub config: ::buffa::MessageField<VaultConfig, ::buffa::Inline<VaultConfig>>,
+    /// Field 2: `vaulted_sats`
+    #[serde(
+        rename = "vaultedSats",
+        alias = "vaulted_sats",
+        with = "::buffa::json_helpers::uint64",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u64"
+    )]
+    pub vaulted_sats: u64,
+    /// Field 3: `unvaulting_sats`
+    #[serde(
+        rename = "unvaultingSats",
+        alias = "unvaulting_sats",
+        with = "::buffa::json_helpers::uint64",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u64"
+    )]
+    pub unvaulting_sats: u64,
+    /// Field 4: `outputs`
+    #[serde(
+        rename = "outputs",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    pub outputs: ::buffa::alloc::vec::Vec<VaultOutput>,
+    /// Field 5: `tip_height`
+    #[serde(
+        rename = "tipHeight",
+        alias = "tip_height",
+        with = "::buffa::json_helpers::uint32",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u32"
+    )]
+    pub tip_height: u32,
+}
+impl ::core::fmt::Debug for GetVaultInfoResponse {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("GetVaultInfoResponse")
+            .field("config", &self.config)
+            .field("vaulted_sats", &self.vaulted_sats)
+            .field("unvaulting_sats", &self.unvaulting_sats)
+            .field("outputs", &self.outputs)
+            .field("tip_height", &self.tip_height)
+            .finish()
+    }
+}
+impl GetVaultInfoResponse {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.GetVaultInfoResponse";
+}
+::buffa::impl_default_instance!(GetVaultInfoResponse);
+impl ::buffa_descriptor::reflect::Reflectable for GetVaultInfoResponse {
+    /// Bridge-mode reflective handle: encodes `self` and decodes
+    /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+    /// against the package's embedded descriptor pool.
+    ///
+    /// # Performance
+    ///
+    /// One full encode/decode round-trip plus a heap allocation per
+    /// call. Hold onto the returned handle for repeated field reads
+    /// rather than calling `reflect()` per field.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the embedded `FileDescriptorSet` is malformed or
+    /// `Self::FULL_NAME` is not registered. Both indicate codegen
+    /// emitted inconsistent output, not consumer misuse — except
+    /// when this type was re-exported from a different
+    /// `buffa-build` invocation, whose pool is a different
+    /// instance. Each `generate_reflection(true)` codegen run
+    /// embeds its own pool; do not mix `reflect()` calls across
+    /// independently-generated crates.
+    fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+        let pool = __buffa::reflect::descriptor_pool();
+        let idx = pool
+            .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+            .unwrap_or_else(|| {
+                panic!(
+                    "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                    < Self as ::buffa::MessageName > ::FULL_NAME,
+                )
+            });
+        ::buffa_descriptor::reflect::ReflectCow::Owned(
+            ::buffa::alloc::boxed::Box::new(
+                ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                    self,
+                    ::buffa::alloc::sync::Arc::clone(pool),
+                    idx,
+                ),
+            ),
+        )
+    }
+}
+impl ::buffa_descriptor::reflect::ReflectElement for GetVaultInfoResponse {
+    /// Bridge-mode element reflection: each call snapshots this
+    /// element through [`Reflectable::reflect`]
+    /// (one encode/decode round-trip plus an allocation).
+    ///
+    /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+    fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+        ::buffa_descriptor::reflect::ValueRef::Message(
+            ::buffa_descriptor::reflect::Reflectable::reflect(self),
+        )
+    }
+}
+impl ::buffa::MessageName for GetVaultInfoResponse {
+    const PACKAGE: &'static str = "cusf.mainchain.v1";
+    const NAME: &'static str = "GetVaultInfoResponse";
+    const FULL_NAME: &'static str = "cusf.mainchain.v1.GetVaultInfoResponse";
+    const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.GetVaultInfoResponse";
+}
+impl ::buffa::Message for GetVaultInfoResponse {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.config.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.config.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if self.vaulted_sats != 0u64 {
+            size += 1u64 + ::buffa::types::uint64_encoded_len(self.vaulted_sats) as u64;
+        }
+        if self.unvaulting_sats != 0u64 {
+            size
+                += 1u64
+                    + ::buffa::types::uint64_encoded_len(self.unvaulting_sats) as u64;
+        }
+        for v in &self.outputs {
+            let __slot = __cache.reserve();
+            let inner_size = v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if self.tip_height != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.tip_height) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if self.config.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.config.write_to(__cache, buf);
+        }
+        if self.vaulted_sats != 0u64 {
+            ::buffa::types::put_uint64_field(2u32, self.vaulted_sats, buf);
+        }
+        if self.unvaulting_sats != 0u64 {
+            ::buffa::types::put_uint64_field(3u32, self.unvaulting_sats, buf);
+        }
+        for v in &self.outputs {
+            ::buffa::types::put_len_delimited_header(
+                4u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            v.write_to(__cache, buf);
+        }
+        if self.tip_height != 0u32 {
+            ::buffa::types::put_uint32_field(5u32, self.tip_height, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.config.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.vaulted_sats = ::buffa::types::decode_uint64(buf)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.unvaulting_sats = ::buffa::types::decode_uint64(buf)?;
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let mut elem = ::core::default::Default::default();
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&elem),
+                )?;
+                ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
+                self.outputs.push(elem);
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.tip_height = ::buffa::types::decode_uint32(buf)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, buf, ctx.depth())?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.config = ::buffa::MessageField::none();
+        self.vaulted_sats = 0u64;
+        self.unvaulting_sats = 0u64;
+        self.outputs.clear();
+        self.tip_height = 0u32;
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for GetVaultInfoResponse {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __GET_VAULT_INFO_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/cusf.mainchain.v1.GetVaultInfoResponse",
+    to_json: ::buffa::type_registry::any_to_json::<GetVaultInfoResponse>,
+    from_json: ::buffa::type_registry::any_from_json::<GetVaultInfoResponse>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct ConfigureVaultRequest {
+    /// Address, xpub/tpub, or descriptor. An extended key derives the first
+    /// receive address of `tr(<key>/0/*)`.
+    ///
+    /// Field 1: `recovery_key`
+    #[serde(
+        rename = "recoveryKey",
+        alias = "recovery_key",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub recovery_key: ::buffa::alloc::string::String,
+    /// Field 2: `spend_delay_blocks`
+    #[serde(
+        rename = "spendDelayBlocks",
+        alias = "spend_delay_blocks",
+        with = "::buffa::json_helpers::uint32",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u32"
+    )]
+    pub spend_delay_blocks: u32,
+}
+impl ::core::fmt::Debug for ConfigureVaultRequest {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("ConfigureVaultRequest")
+            .field("recovery_key", &self.recovery_key)
+            .field("spend_delay_blocks", &self.spend_delay_blocks)
+            .finish()
+    }
+}
+impl ConfigureVaultRequest {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.ConfigureVaultRequest";
+}
+::buffa::impl_default_instance!(ConfigureVaultRequest);
+impl ::buffa_descriptor::reflect::Reflectable for ConfigureVaultRequest {
+    /// Bridge-mode reflective handle: encodes `self` and decodes
+    /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+    /// against the package's embedded descriptor pool.
+    ///
+    /// # Performance
+    ///
+    /// One full encode/decode round-trip plus a heap allocation per
+    /// call. Hold onto the returned handle for repeated field reads
+    /// rather than calling `reflect()` per field.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the embedded `FileDescriptorSet` is malformed or
+    /// `Self::FULL_NAME` is not registered. Both indicate codegen
+    /// emitted inconsistent output, not consumer misuse — except
+    /// when this type was re-exported from a different
+    /// `buffa-build` invocation, whose pool is a different
+    /// instance. Each `generate_reflection(true)` codegen run
+    /// embeds its own pool; do not mix `reflect()` calls across
+    /// independently-generated crates.
+    fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+        let pool = __buffa::reflect::descriptor_pool();
+        let idx = pool
+            .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+            .unwrap_or_else(|| {
+                panic!(
+                    "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                    < Self as ::buffa::MessageName > ::FULL_NAME,
+                )
+            });
+        ::buffa_descriptor::reflect::ReflectCow::Owned(
+            ::buffa::alloc::boxed::Box::new(
+                ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                    self,
+                    ::buffa::alloc::sync::Arc::clone(pool),
+                    idx,
+                ),
+            ),
+        )
+    }
+}
+impl ::buffa_descriptor::reflect::ReflectElement for ConfigureVaultRequest {
+    /// Bridge-mode element reflection: each call snapshots this
+    /// element through [`Reflectable::reflect`]
+    /// (one encode/decode round-trip plus an allocation).
+    ///
+    /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+    fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+        ::buffa_descriptor::reflect::ValueRef::Message(
+            ::buffa_descriptor::reflect::Reflectable::reflect(self),
+        )
+    }
+}
+impl ::buffa::MessageName for ConfigureVaultRequest {
+    const PACKAGE: &'static str = "cusf.mainchain.v1";
+    const NAME: &'static str = "ConfigureVaultRequest";
+    const FULL_NAME: &'static str = "cusf.mainchain.v1.ConfigureVaultRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.ConfigureVaultRequest";
+}
+impl ::buffa::Message for ConfigureVaultRequest {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.recovery_key.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.recovery_key) as u64;
+        }
+        if self.spend_delay_blocks != 0u32 {
+            size
+                += 1u64
+                    + ::buffa::types::uint32_encoded_len(self.spend_delay_blocks) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.recovery_key.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.recovery_key, buf);
+        }
+        if self.spend_delay_blocks != 0u32 {
+            ::buffa::types::put_uint32_field(2u32, self.spend_delay_blocks, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.recovery_key, buf)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.spend_delay_blocks = ::buffa::types::decode_uint32(buf)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, buf, ctx.depth())?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.recovery_key.clear();
+        self.spend_delay_blocks = 0u32;
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for ConfigureVaultRequest {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __CONFIGURE_VAULT_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/cusf.mainchain.v1.ConfigureVaultRequest",
+    to_json: ::buffa::type_registry::any_to_json::<ConfigureVaultRequest>,
+    from_json: ::buffa::type_registry::any_from_json::<ConfigureVaultRequest>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct ConfigureVaultResponse {
+    /// Field 1: `config`
+    #[serde(
+        rename = "config",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub config: ::buffa::MessageField<VaultConfig, ::buffa::Inline<VaultConfig>>,
+    /// Unspent outputs already paying the vault address that are now tracked.
+    ///
+    /// Field 2: `discovered_outputs`
+    #[serde(
+        rename = "discoveredOutputs",
+        alias = "discovered_outputs",
+        with = "::buffa::json_helpers::uint32",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u32"
+    )]
+    pub discovered_outputs: u32,
+}
+impl ::core::fmt::Debug for ConfigureVaultResponse {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("ConfigureVaultResponse")
+            .field("config", &self.config)
+            .field("discovered_outputs", &self.discovered_outputs)
+            .finish()
+    }
+}
+impl ConfigureVaultResponse {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.ConfigureVaultResponse";
+}
+::buffa::impl_default_instance!(ConfigureVaultResponse);
+impl ::buffa_descriptor::reflect::Reflectable for ConfigureVaultResponse {
+    /// Bridge-mode reflective handle: encodes `self` and decodes
+    /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+    /// against the package's embedded descriptor pool.
+    ///
+    /// # Performance
+    ///
+    /// One full encode/decode round-trip plus a heap allocation per
+    /// call. Hold onto the returned handle for repeated field reads
+    /// rather than calling `reflect()` per field.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the embedded `FileDescriptorSet` is malformed or
+    /// `Self::FULL_NAME` is not registered. Both indicate codegen
+    /// emitted inconsistent output, not consumer misuse — except
+    /// when this type was re-exported from a different
+    /// `buffa-build` invocation, whose pool is a different
+    /// instance. Each `generate_reflection(true)` codegen run
+    /// embeds its own pool; do not mix `reflect()` calls across
+    /// independently-generated crates.
+    fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+        let pool = __buffa::reflect::descriptor_pool();
+        let idx = pool
+            .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+            .unwrap_or_else(|| {
+                panic!(
+                    "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                    < Self as ::buffa::MessageName > ::FULL_NAME,
+                )
+            });
+        ::buffa_descriptor::reflect::ReflectCow::Owned(
+            ::buffa::alloc::boxed::Box::new(
+                ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                    self,
+                    ::buffa::alloc::sync::Arc::clone(pool),
+                    idx,
+                ),
+            ),
+        )
+    }
+}
+impl ::buffa_descriptor::reflect::ReflectElement for ConfigureVaultResponse {
+    /// Bridge-mode element reflection: each call snapshots this
+    /// element through [`Reflectable::reflect`]
+    /// (one encode/decode round-trip plus an allocation).
+    ///
+    /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+    fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+        ::buffa_descriptor::reflect::ValueRef::Message(
+            ::buffa_descriptor::reflect::Reflectable::reflect(self),
+        )
+    }
+}
+impl ::buffa::MessageName for ConfigureVaultResponse {
+    const PACKAGE: &'static str = "cusf.mainchain.v1";
+    const NAME: &'static str = "ConfigureVaultResponse";
+    const FULL_NAME: &'static str = "cusf.mainchain.v1.ConfigureVaultResponse";
+    const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.ConfigureVaultResponse";
+}
+impl ::buffa::Message for ConfigureVaultResponse {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.config.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.config.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if self.discovered_outputs != 0u32 {
+            size
+                += 1u64
+                    + ::buffa::types::uint32_encoded_len(self.discovered_outputs) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if self.config.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.config.write_to(__cache, buf);
+        }
+        if self.discovered_outputs != 0u32 {
+            ::buffa::types::put_uint32_field(2u32, self.discovered_outputs, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.config.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.discovered_outputs = ::buffa::types::decode_uint32(buf)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, buf, ctx.depth())?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.config = ::buffa::MessageField::none();
+        self.discovered_outputs = 0u32;
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for ConfigureVaultResponse {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __CONFIGURE_VAULT_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/cusf.mainchain.v1.ConfigureVaultResponse",
+    to_json: ::buffa::type_registry::any_to_json::<ConfigureVaultResponse>,
+    from_json: ::buffa::type_registry::any_from_json::<ConfigureVaultResponse>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct TriggerUnvaultRequest {
+    /// Field 1: `txid`
+    #[serde(
+        rename = "txid",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub txid: ::buffa::MessageField<
+        super::super::common::v1::ReverseHex,
+        ::buffa::Inline<super::super::common::v1::ReverseHex>,
+    >,
+    /// Field 2: `vout`
+    #[serde(
+        rename = "vout",
+        with = "::buffa::json_helpers::uint32",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u32"
+    )]
+    pub vout: u32,
+    /// Field 3: `destination`
+    #[serde(
+        rename = "destination",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub destination: ::buffa::alloc::string::String,
+    /// Amount to withdraw. 0 withdraws the whole output; anything less leaves
+    /// the remainder in the vault.
+    ///
+    /// Field 4: `amount_sats`
+    #[serde(
+        rename = "amountSats",
+        alias = "amount_sats",
+        with = "::buffa::json_helpers::uint64",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u64"
+    )]
+    pub amount_sats: u64,
+    /// Fee of the final withdrawal transaction, taken from the withdrawn amount.
+    /// Defaults to 1000 sats. The trigger fixes it, so one below the queue's
+    /// minimum feerate now is refused. The trigger's own fee is paid by an extra
+    /// input from this wallet, which needs a confirmed coin.
+    ///
+    /// Field 5: `withdrawal_fee_sats`
+    #[serde(
+        rename = "withdrawalFeeSats",
+        alias = "withdrawal_fee_sats",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub withdrawal_fee_sats: ::buffa::MessageField<
+        ::buffa_types::google::protobuf::UInt64Value,
+        ::buffa::Inline<::buffa_types::google::protobuf::UInt64Value>,
+    >,
+}
+impl ::core::fmt::Debug for TriggerUnvaultRequest {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("TriggerUnvaultRequest")
+            .field("txid", &self.txid)
+            .field("vout", &self.vout)
+            .field("destination", &self.destination)
+            .field("amount_sats", &self.amount_sats)
+            .field("withdrawal_fee_sats", &self.withdrawal_fee_sats)
+            .finish()
+    }
+}
+impl TriggerUnvaultRequest {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.TriggerUnvaultRequest";
+}
+::buffa::impl_default_instance!(TriggerUnvaultRequest);
+impl ::buffa_descriptor::reflect::Reflectable for TriggerUnvaultRequest {
+    /// Bridge-mode reflective handle: encodes `self` and decodes
+    /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+    /// against the package's embedded descriptor pool.
+    ///
+    /// # Performance
+    ///
+    /// One full encode/decode round-trip plus a heap allocation per
+    /// call. Hold onto the returned handle for repeated field reads
+    /// rather than calling `reflect()` per field.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the embedded `FileDescriptorSet` is malformed or
+    /// `Self::FULL_NAME` is not registered. Both indicate codegen
+    /// emitted inconsistent output, not consumer misuse — except
+    /// when this type was re-exported from a different
+    /// `buffa-build` invocation, whose pool is a different
+    /// instance. Each `generate_reflection(true)` codegen run
+    /// embeds its own pool; do not mix `reflect()` calls across
+    /// independently-generated crates.
+    fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+        let pool = __buffa::reflect::descriptor_pool();
+        let idx = pool
+            .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+            .unwrap_or_else(|| {
+                panic!(
+                    "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                    < Self as ::buffa::MessageName > ::FULL_NAME,
+                )
+            });
+        ::buffa_descriptor::reflect::ReflectCow::Owned(
+            ::buffa::alloc::boxed::Box::new(
+                ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                    self,
+                    ::buffa::alloc::sync::Arc::clone(pool),
+                    idx,
+                ),
+            ),
+        )
+    }
+}
+impl ::buffa_descriptor::reflect::ReflectElement for TriggerUnvaultRequest {
+    /// Bridge-mode element reflection: each call snapshots this
+    /// element through [`Reflectable::reflect`]
+    /// (one encode/decode round-trip plus an allocation).
+    ///
+    /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+    fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+        ::buffa_descriptor::reflect::ValueRef::Message(
+            ::buffa_descriptor::reflect::Reflectable::reflect(self),
+        )
+    }
+}
+impl ::buffa::MessageName for TriggerUnvaultRequest {
+    const PACKAGE: &'static str = "cusf.mainchain.v1";
+    const NAME: &'static str = "TriggerUnvaultRequest";
+    const FULL_NAME: &'static str = "cusf.mainchain.v1.TriggerUnvaultRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.TriggerUnvaultRequest";
+}
+impl ::buffa::Message for TriggerUnvaultRequest {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.txid.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.txid.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if self.vout != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.vout) as u64;
+        }
+        if !self.destination.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.destination) as u64;
+        }
+        if self.amount_sats != 0u64 {
+            size += 1u64 + ::buffa::types::uint64_encoded_len(self.amount_sats) as u64;
+        }
+        if self.withdrawal_fee_sats.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.withdrawal_fee_sats.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if self.txid.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.txid.write_to(__cache, buf);
+        }
+        if self.vout != 0u32 {
+            ::buffa::types::put_uint32_field(2u32, self.vout, buf);
+        }
+        if !self.destination.is_empty() {
+            ::buffa::types::put_string_field(3u32, &self.destination, buf);
+        }
+        if self.amount_sats != 0u64 {
+            ::buffa::types::put_uint64_field(4u32, self.amount_sats, buf);
+        }
+        if self.withdrawal_fee_sats.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                5u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.withdrawal_fee_sats.write_to(__cache, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.txid.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.vout = ::buffa::types::decode_uint32(buf)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.destination, buf)?;
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.amount_sats = ::buffa::types::decode_uint64(buf)?;
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.withdrawal_fee_sats.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, buf, ctx.depth())?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.txid = ::buffa::MessageField::none();
+        self.vout = 0u32;
+        self.destination.clear();
+        self.amount_sats = 0u64;
+        self.withdrawal_fee_sats = ::buffa::MessageField::none();
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for TriggerUnvaultRequest {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __TRIGGER_UNVAULT_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/cusf.mainchain.v1.TriggerUnvaultRequest",
+    to_json: ::buffa::type_registry::any_to_json::<TriggerUnvaultRequest>,
+    from_json: ::buffa::type_registry::any_from_json::<TriggerUnvaultRequest>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct TriggerUnvaultResponse {
+    /// Field 1: `txid`
+    #[serde(
+        rename = "txid",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub txid: ::buffa::MessageField<
+        super::super::common::v1::ReverseHex,
+        ::buffa::Inline<super::super::common::v1::ReverseHex>,
+    >,
+    /// Field 2: `trigger_vout`
+    #[serde(
+        rename = "triggerVout",
+        alias = "trigger_vout",
+        with = "::buffa::json_helpers::uint32",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u32"
+    )]
+    pub trigger_vout: u32,
+}
+impl ::core::fmt::Debug for TriggerUnvaultResponse {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("TriggerUnvaultResponse")
+            .field("txid", &self.txid)
+            .field("trigger_vout", &self.trigger_vout)
+            .finish()
+    }
+}
+impl TriggerUnvaultResponse {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.TriggerUnvaultResponse";
+}
+::buffa::impl_default_instance!(TriggerUnvaultResponse);
+impl ::buffa_descriptor::reflect::Reflectable for TriggerUnvaultResponse {
+    /// Bridge-mode reflective handle: encodes `self` and decodes
+    /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+    /// against the package's embedded descriptor pool.
+    ///
+    /// # Performance
+    ///
+    /// One full encode/decode round-trip plus a heap allocation per
+    /// call. Hold onto the returned handle for repeated field reads
+    /// rather than calling `reflect()` per field.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the embedded `FileDescriptorSet` is malformed or
+    /// `Self::FULL_NAME` is not registered. Both indicate codegen
+    /// emitted inconsistent output, not consumer misuse — except
+    /// when this type was re-exported from a different
+    /// `buffa-build` invocation, whose pool is a different
+    /// instance. Each `generate_reflection(true)` codegen run
+    /// embeds its own pool; do not mix `reflect()` calls across
+    /// independently-generated crates.
+    fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+        let pool = __buffa::reflect::descriptor_pool();
+        let idx = pool
+            .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+            .unwrap_or_else(|| {
+                panic!(
+                    "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                    < Self as ::buffa::MessageName > ::FULL_NAME,
+                )
+            });
+        ::buffa_descriptor::reflect::ReflectCow::Owned(
+            ::buffa::alloc::boxed::Box::new(
+                ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                    self,
+                    ::buffa::alloc::sync::Arc::clone(pool),
+                    idx,
+                ),
+            ),
+        )
+    }
+}
+impl ::buffa_descriptor::reflect::ReflectElement for TriggerUnvaultResponse {
+    /// Bridge-mode element reflection: each call snapshots this
+    /// element through [`Reflectable::reflect`]
+    /// (one encode/decode round-trip plus an allocation).
+    ///
+    /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+    fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+        ::buffa_descriptor::reflect::ValueRef::Message(
+            ::buffa_descriptor::reflect::Reflectable::reflect(self),
+        )
+    }
+}
+impl ::buffa::MessageName for TriggerUnvaultResponse {
+    const PACKAGE: &'static str = "cusf.mainchain.v1";
+    const NAME: &'static str = "TriggerUnvaultResponse";
+    const FULL_NAME: &'static str = "cusf.mainchain.v1.TriggerUnvaultResponse";
+    const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.TriggerUnvaultResponse";
+}
+impl ::buffa::Message for TriggerUnvaultResponse {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.txid.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.txid.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if self.trigger_vout != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.trigger_vout) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if self.txid.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.txid.write_to(__cache, buf);
+        }
+        if self.trigger_vout != 0u32 {
+            ::buffa::types::put_uint32_field(2u32, self.trigger_vout, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.txid.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.trigger_vout = ::buffa::types::decode_uint32(buf)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, buf, ctx.depth())?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.txid = ::buffa::MessageField::none();
+        self.trigger_vout = 0u32;
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for TriggerUnvaultResponse {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __TRIGGER_UNVAULT_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/cusf.mainchain.v1.TriggerUnvaultResponse",
+    to_json: ::buffa::type_registry::any_to_json::<TriggerUnvaultResponse>,
+    from_json: ::buffa::type_registry::any_from_json::<TriggerUnvaultResponse>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct CompleteUnvaultRequest {
+    /// The trigger output.
+    ///
+    /// Field 1: `txid`
+    #[serde(
+        rename = "txid",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub txid: ::buffa::MessageField<
+        super::super::common::v1::ReverseHex,
+        ::buffa::Inline<super::super::common::v1::ReverseHex>,
+    >,
+    /// Field 2: `vout`
+    #[serde(
+        rename = "vout",
+        with = "::buffa::json_helpers::uint32",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u32"
+    )]
+    pub vout: u32,
+}
+impl ::core::fmt::Debug for CompleteUnvaultRequest {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("CompleteUnvaultRequest")
+            .field("txid", &self.txid)
+            .field("vout", &self.vout)
+            .finish()
+    }
+}
+impl CompleteUnvaultRequest {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.CompleteUnvaultRequest";
+}
+::buffa::impl_default_instance!(CompleteUnvaultRequest);
+impl ::buffa_descriptor::reflect::Reflectable for CompleteUnvaultRequest {
+    /// Bridge-mode reflective handle: encodes `self` and decodes
+    /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+    /// against the package's embedded descriptor pool.
+    ///
+    /// # Performance
+    ///
+    /// One full encode/decode round-trip plus a heap allocation per
+    /// call. Hold onto the returned handle for repeated field reads
+    /// rather than calling `reflect()` per field.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the embedded `FileDescriptorSet` is malformed or
+    /// `Self::FULL_NAME` is not registered. Both indicate codegen
+    /// emitted inconsistent output, not consumer misuse — except
+    /// when this type was re-exported from a different
+    /// `buffa-build` invocation, whose pool is a different
+    /// instance. Each `generate_reflection(true)` codegen run
+    /// embeds its own pool; do not mix `reflect()` calls across
+    /// independently-generated crates.
+    fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+        let pool = __buffa::reflect::descriptor_pool();
+        let idx = pool
+            .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+            .unwrap_or_else(|| {
+                panic!(
+                    "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                    < Self as ::buffa::MessageName > ::FULL_NAME,
+                )
+            });
+        ::buffa_descriptor::reflect::ReflectCow::Owned(
+            ::buffa::alloc::boxed::Box::new(
+                ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                    self,
+                    ::buffa::alloc::sync::Arc::clone(pool),
+                    idx,
+                ),
+            ),
+        )
+    }
+}
+impl ::buffa_descriptor::reflect::ReflectElement for CompleteUnvaultRequest {
+    /// Bridge-mode element reflection: each call snapshots this
+    /// element through [`Reflectable::reflect`]
+    /// (one encode/decode round-trip plus an allocation).
+    ///
+    /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+    fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+        ::buffa_descriptor::reflect::ValueRef::Message(
+            ::buffa_descriptor::reflect::Reflectable::reflect(self),
+        )
+    }
+}
+impl ::buffa::MessageName for CompleteUnvaultRequest {
+    const PACKAGE: &'static str = "cusf.mainchain.v1";
+    const NAME: &'static str = "CompleteUnvaultRequest";
+    const FULL_NAME: &'static str = "cusf.mainchain.v1.CompleteUnvaultRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.CompleteUnvaultRequest";
+}
+impl ::buffa::Message for CompleteUnvaultRequest {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.txid.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.txid.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if self.vout != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.vout) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if self.txid.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.txid.write_to(__cache, buf);
+        }
+        if self.vout != 0u32 {
+            ::buffa::types::put_uint32_field(2u32, self.vout, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.txid.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.vout = ::buffa::types::decode_uint32(buf)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, buf, ctx.depth())?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.txid = ::buffa::MessageField::none();
+        self.vout = 0u32;
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for CompleteUnvaultRequest {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __COMPLETE_UNVAULT_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/cusf.mainchain.v1.CompleteUnvaultRequest",
+    to_json: ::buffa::type_registry::any_to_json::<CompleteUnvaultRequest>,
+    from_json: ::buffa::type_registry::any_from_json::<CompleteUnvaultRequest>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct CompleteUnvaultResponse {
+    /// Field 1: `txid`
+    #[serde(
+        rename = "txid",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub txid: ::buffa::MessageField<
+        super::super::common::v1::ReverseHex,
+        ::buffa::Inline<super::super::common::v1::ReverseHex>,
+    >,
+}
+impl ::core::fmt::Debug for CompleteUnvaultResponse {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("CompleteUnvaultResponse").field("txid", &self.txid).finish()
+    }
+}
+impl CompleteUnvaultResponse {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.CompleteUnvaultResponse";
+}
+::buffa::impl_default_instance!(CompleteUnvaultResponse);
+impl ::buffa_descriptor::reflect::Reflectable for CompleteUnvaultResponse {
+    /// Bridge-mode reflective handle: encodes `self` and decodes
+    /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+    /// against the package's embedded descriptor pool.
+    ///
+    /// # Performance
+    ///
+    /// One full encode/decode round-trip plus a heap allocation per
+    /// call. Hold onto the returned handle for repeated field reads
+    /// rather than calling `reflect()` per field.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the embedded `FileDescriptorSet` is malformed or
+    /// `Self::FULL_NAME` is not registered. Both indicate codegen
+    /// emitted inconsistent output, not consumer misuse — except
+    /// when this type was re-exported from a different
+    /// `buffa-build` invocation, whose pool is a different
+    /// instance. Each `generate_reflection(true)` codegen run
+    /// embeds its own pool; do not mix `reflect()` calls across
+    /// independently-generated crates.
+    fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+        let pool = __buffa::reflect::descriptor_pool();
+        let idx = pool
+            .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+            .unwrap_or_else(|| {
+                panic!(
+                    "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                    < Self as ::buffa::MessageName > ::FULL_NAME,
+                )
+            });
+        ::buffa_descriptor::reflect::ReflectCow::Owned(
+            ::buffa::alloc::boxed::Box::new(
+                ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                    self,
+                    ::buffa::alloc::sync::Arc::clone(pool),
+                    idx,
+                ),
+            ),
+        )
+    }
+}
+impl ::buffa_descriptor::reflect::ReflectElement for CompleteUnvaultResponse {
+    /// Bridge-mode element reflection: each call snapshots this
+    /// element through [`Reflectable::reflect`]
+    /// (one encode/decode round-trip plus an allocation).
+    ///
+    /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+    fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+        ::buffa_descriptor::reflect::ValueRef::Message(
+            ::buffa_descriptor::reflect::Reflectable::reflect(self),
+        )
+    }
+}
+impl ::buffa::MessageName for CompleteUnvaultResponse {
+    const PACKAGE: &'static str = "cusf.mainchain.v1";
+    const NAME: &'static str = "CompleteUnvaultResponse";
+    const FULL_NAME: &'static str = "cusf.mainchain.v1.CompleteUnvaultResponse";
+    const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.CompleteUnvaultResponse";
+}
+impl ::buffa::Message for CompleteUnvaultResponse {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.txid.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.txid.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if self.txid.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.txid.write_to(__cache, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.txid.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, buf, ctx.depth())?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.txid = ::buffa::MessageField::none();
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for CompleteUnvaultResponse {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __COMPLETE_UNVAULT_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/cusf.mainchain.v1.CompleteUnvaultResponse",
+    to_json: ::buffa::type_registry::any_to_json::<CompleteUnvaultResponse>,
+    from_json: ::buffa::type_registry::any_from_json::<CompleteUnvaultResponse>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct RecoverVaultRequest {
+    /// A vaulted or unvaulting output.
+    ///
+    /// Field 1: `txid`
+    #[serde(
+        rename = "txid",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub txid: ::buffa::MessageField<
+        super::super::common::v1::ReverseHex,
+        ::buffa::Inline<super::super::common::v1::ReverseHex>,
+    >,
+    /// Field 2: `vout`
+    #[serde(
+        rename = "vout",
+        with = "::buffa::json_helpers::uint32",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u32"
+    )]
+    pub vout: u32,
+    /// Optional base64 PSBT that pays the recovery's fee, for when this wallet
+    /// has no confirmed coin to pay it with. Its inputs must all be finalized
+    /// and signed ALL|ANYONECANPAY (e.g. Bitcoin Core's `walletprocesspsbt` with
+    /// `sighashtype` "ALL|ANYONECANPAY"), its nLockTime must be the one this
+    /// enforcer's spends carry (0 on Bitcoin), and its output 0 must pay the
+    /// output's `recovery_address` at least the output's value; any further
+    /// outputs are the funder's change. The vault input is appended to it.
+    /// It must be a version 0 PSBT: Bitcoin Core 32 and later write version 2
+    /// unless `walletcreatefundedpsbt` is given `psbt_version` 0.
+    /// Unset, a confirmed coin of this wallet pays the fee.
+    ///
+    /// Field 3: `funding_psbt`
+    #[serde(
+        rename = "fundingPsbt",
+        alias = "funding_psbt",
+        with = "::buffa::json_helpers::proto_string",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    pub funding_psbt: ::buffa::alloc::string::String,
+}
+impl ::core::fmt::Debug for RecoverVaultRequest {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("RecoverVaultRequest")
+            .field("txid", &self.txid)
+            .field("vout", &self.vout)
+            .field("funding_psbt", &self.funding_psbt)
+            .finish()
+    }
+}
+impl RecoverVaultRequest {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.RecoverVaultRequest";
+}
+::buffa::impl_default_instance!(RecoverVaultRequest);
+impl ::buffa_descriptor::reflect::Reflectable for RecoverVaultRequest {
+    /// Bridge-mode reflective handle: encodes `self` and decodes
+    /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+    /// against the package's embedded descriptor pool.
+    ///
+    /// # Performance
+    ///
+    /// One full encode/decode round-trip plus a heap allocation per
+    /// call. Hold onto the returned handle for repeated field reads
+    /// rather than calling `reflect()` per field.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the embedded `FileDescriptorSet` is malformed or
+    /// `Self::FULL_NAME` is not registered. Both indicate codegen
+    /// emitted inconsistent output, not consumer misuse — except
+    /// when this type was re-exported from a different
+    /// `buffa-build` invocation, whose pool is a different
+    /// instance. Each `generate_reflection(true)` codegen run
+    /// embeds its own pool; do not mix `reflect()` calls across
+    /// independently-generated crates.
+    fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+        let pool = __buffa::reflect::descriptor_pool();
+        let idx = pool
+            .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+            .unwrap_or_else(|| {
+                panic!(
+                    "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                    < Self as ::buffa::MessageName > ::FULL_NAME,
+                )
+            });
+        ::buffa_descriptor::reflect::ReflectCow::Owned(
+            ::buffa::alloc::boxed::Box::new(
+                ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                    self,
+                    ::buffa::alloc::sync::Arc::clone(pool),
+                    idx,
+                ),
+            ),
+        )
+    }
+}
+impl ::buffa_descriptor::reflect::ReflectElement for RecoverVaultRequest {
+    /// Bridge-mode element reflection: each call snapshots this
+    /// element through [`Reflectable::reflect`]
+    /// (one encode/decode round-trip plus an allocation).
+    ///
+    /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+    fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+        ::buffa_descriptor::reflect::ValueRef::Message(
+            ::buffa_descriptor::reflect::Reflectable::reflect(self),
+        )
+    }
+}
+impl ::buffa::MessageName for RecoverVaultRequest {
+    const PACKAGE: &'static str = "cusf.mainchain.v1";
+    const NAME: &'static str = "RecoverVaultRequest";
+    const FULL_NAME: &'static str = "cusf.mainchain.v1.RecoverVaultRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.RecoverVaultRequest";
+}
+impl ::buffa::Message for RecoverVaultRequest {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.txid.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.txid.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if self.vout != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.vout) as u64;
+        }
+        if !self.funding_psbt.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.funding_psbt) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if self.txid.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.txid.write_to(__cache, buf);
+        }
+        if self.vout != 0u32 {
+            ::buffa::types::put_uint32_field(2u32, self.vout, buf);
+        }
+        if !self.funding_psbt.is_empty() {
+            ::buffa::types::put_string_field(3u32, &self.funding_psbt, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.txid.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.vout = ::buffa::types::decode_uint32(buf)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.funding_psbt, buf)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, buf, ctx.depth())?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.txid = ::buffa::MessageField::none();
+        self.vout = 0u32;
+        self.funding_psbt.clear();
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for RecoverVaultRequest {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __RECOVER_VAULT_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/cusf.mainchain.v1.RecoverVaultRequest",
+    to_json: ::buffa::type_registry::any_to_json::<RecoverVaultRequest>,
+    from_json: ::buffa::type_registry::any_from_json::<RecoverVaultRequest>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(default)]
+pub struct RecoverVaultResponse {
+    /// Field 1: `txid`
+    #[serde(
+        rename = "txid",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub txid: ::buffa::MessageField<
+        super::super::common::v1::ReverseHex,
+        ::buffa::Inline<super::super::common::v1::ReverseHex>,
+    >,
+}
+impl ::core::fmt::Debug for RecoverVaultResponse {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("RecoverVaultResponse").field("txid", &self.txid).finish()
+    }
+}
+impl RecoverVaultResponse {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.RecoverVaultResponse";
+}
+::buffa::impl_default_instance!(RecoverVaultResponse);
+impl ::buffa_descriptor::reflect::Reflectable for RecoverVaultResponse {
+    /// Bridge-mode reflective handle: encodes `self` and decodes
+    /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+    /// against the package's embedded descriptor pool.
+    ///
+    /// # Performance
+    ///
+    /// One full encode/decode round-trip plus a heap allocation per
+    /// call. Hold onto the returned handle for repeated field reads
+    /// rather than calling `reflect()` per field.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the embedded `FileDescriptorSet` is malformed or
+    /// `Self::FULL_NAME` is not registered. Both indicate codegen
+    /// emitted inconsistent output, not consumer misuse — except
+    /// when this type was re-exported from a different
+    /// `buffa-build` invocation, whose pool is a different
+    /// instance. Each `generate_reflection(true)` codegen run
+    /// embeds its own pool; do not mix `reflect()` calls across
+    /// independently-generated crates.
+    fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+        let pool = __buffa::reflect::descriptor_pool();
+        let idx = pool
+            .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+            .unwrap_or_else(|| {
+                panic!(
+                    "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                    < Self as ::buffa::MessageName > ::FULL_NAME,
+                )
+            });
+        ::buffa_descriptor::reflect::ReflectCow::Owned(
+            ::buffa::alloc::boxed::Box::new(
+                ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                    self,
+                    ::buffa::alloc::sync::Arc::clone(pool),
+                    idx,
+                ),
+            ),
+        )
+    }
+}
+impl ::buffa_descriptor::reflect::ReflectElement for RecoverVaultResponse {
+    /// Bridge-mode element reflection: each call snapshots this
+    /// element through [`Reflectable::reflect`]
+    /// (one encode/decode round-trip plus an allocation).
+    ///
+    /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+    fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+        ::buffa_descriptor::reflect::ValueRef::Message(
+            ::buffa_descriptor::reflect::Reflectable::reflect(self),
+        )
+    }
+}
+impl ::buffa::MessageName for RecoverVaultResponse {
+    const PACKAGE: &'static str = "cusf.mainchain.v1";
+    const NAME: &'static str = "RecoverVaultResponse";
+    const FULL_NAME: &'static str = "cusf.mainchain.v1.RecoverVaultResponse";
+    const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.RecoverVaultResponse";
+}
+impl ::buffa::Message for RecoverVaultResponse {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.txid.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.txid.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if self.txid.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.txid.write_to(__cache, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.txid.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, buf, ctx.depth())?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        self.txid = ::buffa::MessageField::none();
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for RecoverVaultResponse {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __RECOVER_VAULT_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/cusf.mainchain.v1.RecoverVaultResponse",
+    to_json: ::buffa::type_registry::any_to_json::<RecoverVaultResponse>,
+    from_json: ::buffa::type_registry::any_from_json::<RecoverVaultResponse>,
+    is_wkt: false,
+};
 #[allow(
     non_camel_case_types,
     dead_code,
@@ -30590,6 +33544,4439 @@ pub mod __buffa {
                 ::serde::Serialize::serialize(&self.0, __s)
             }
         }
+        #[derive(Clone, Debug, Default)]
+        pub struct VaultConfigView<'a> {
+            /// Key #1: x-only pubkey that authorises a withdrawal. Derived from the
+            /// wallet seed.
+            ///
+            /// Field 1: `trigger_pubkey`
+            pub trigger_pubkey: ::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::HexView<'a>,
+            >,
+            /// Key #2, as given to `ConfigureVault` (address, xpub or descriptor).
+            ///
+            /// Field 2: `recovery_key`
+            pub recovery_key: &'a str,
+            /// Where recovered coins land.
+            ///
+            /// Field 3: `recovery_address`
+            pub recovery_address: &'a str,
+            /// Blocks a withdrawal must wait after its trigger confirms.
+            ///
+            /// Field 4: `spend_delay_blocks`
+            pub spend_delay_blocks: u32,
+            /// Pay here to vault coins.
+            ///
+            /// Field 5: `vault_address`
+            pub vault_address: &'a str,
+        }
+        impl<'a> ::buffa::MessageView<'a> for VaultConfigView<'a> {
+            type Owned = super::super::VaultConfig;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                _before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.trigger_pubkey.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.trigger_pubkey = ::buffa::MessageFieldView::set(
+                                    <super::super::super::super::common::v1::__buffa::view::HexView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.recovery_key = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    3u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.recovery_address = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    4u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.spend_delay_blocks = ::buffa::types::decode_uint32(
+                            &mut cur,
+                        )?;
+                    }
+                    5u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.vault_address = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::VaultConfig,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::VaultConfig,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::VaultConfig {
+                    trigger_pubkey: match self.trigger_pubkey.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::super::super::common::v1::Hex,
+                                ::buffa::Inline<super::super::super::super::common::v1::Hex>,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
+                    recovery_key: self.recovery_key.to_string(),
+                    recovery_address: self.recovery_address.to_string(),
+                    spend_delay_blocks: self.spend_delay_blocks,
+                    vault_address: self.vault_address.to_string(),
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for VaultConfigView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if self.trigger_pubkey.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.trigger_pubkey.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                if !self.recovery_key.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.recovery_key)
+                                as u64;
+                }
+                if !self.recovery_address.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.recovery_address)
+                                as u64;
+                }
+                if self.spend_delay_blocks != 0u32 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint32_encoded_len(self.spend_delay_blocks)
+                                as u64;
+                }
+                if !self.vault_address.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.vault_address)
+                                as u64;
+                }
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                __cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if self.trigger_pubkey.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        1u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.trigger_pubkey.write_to(__cache, buf);
+                }
+                if !self.recovery_key.is_empty() {
+                    ::buffa::types::put_string_field(2u32, &self.recovery_key, buf);
+                }
+                if !self.recovery_address.is_empty() {
+                    ::buffa::types::put_string_field(3u32, &self.recovery_address, buf);
+                }
+                if self.spend_delay_blocks != 0u32 {
+                    ::buffa::types::put_uint32_field(4u32, self.spend_delay_blocks, buf);
+                }
+                if !self.vault_address.is_empty() {
+                    ::buffa::types::put_string_field(5u32, &self.vault_address, buf);
+                }
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for VaultConfigView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                {
+                    if let ::core::option::Option::Some(__v) = self
+                        .trigger_pubkey
+                        .as_option()
+                    {
+                        __map.serialize_entry("triggerPubkey", __v)?;
+                    }
+                }
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.recovery_key) {
+                    __map.serialize_entry("recoveryKey", self.recovery_key)?;
+                }
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.recovery_address) {
+                    __map.serialize_entry("recoveryAddress", self.recovery_address)?;
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u32(
+                    &self.spend_delay_blocks,
+                ) {
+                    __map
+                        .serialize_entry(
+                            "spendDelayBlocks",
+                            &::buffa::json_helpers::ProtoJson(&self.spend_delay_blocks),
+                        )?;
+                }
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.vault_address) {
+                    __map.serialize_entry("vaultAddress", self.vault_address)?;
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for VaultConfigView<'a> {
+            const PACKAGE: &'static str = "cusf.mainchain.v1";
+            const NAME: &'static str = "VaultConfig";
+            const FULL_NAME: &'static str = "cusf.mainchain.v1.VaultConfig";
+            const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.VaultConfig";
+        }
+        ::buffa::impl_default_view_instance!(VaultConfigView);
+        ::buffa::impl_view_reborrow!(VaultConfigView);
+        /** Self-contained, `'static` owned view of a `VaultConfig` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`VaultConfigView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`VaultConfigView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct VaultConfigOwnedView(::buffa::OwnedView<VaultConfigView<'static>>);
+        impl VaultConfigOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    VaultConfigOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    VaultConfigOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::VaultConfig,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    VaultConfigOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                )
+            }
+            /// Borrow the full [`VaultConfigView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &VaultConfigView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::VaultConfig {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Key #1: x-only pubkey that authorises a withdrawal. Derived from the
+            /// wallet seed.
+            ///
+            /// Field 1: `trigger_pubkey`
+            #[must_use]
+            pub fn trigger_pubkey(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::HexView<'_>,
+            > {
+                &self.0.reborrow().trigger_pubkey
+            }
+            /// Key #2, as given to `ConfigureVault` (address, xpub or descriptor).
+            ///
+            /// Field 2: `recovery_key`
+            #[must_use]
+            pub fn recovery_key(&self) -> &'_ str {
+                self.0.reborrow().recovery_key
+            }
+            /// Where recovered coins land.
+            ///
+            /// Field 3: `recovery_address`
+            #[must_use]
+            pub fn recovery_address(&self) -> &'_ str {
+                self.0.reborrow().recovery_address
+            }
+            /// Blocks a withdrawal must wait after its trigger confirms.
+            ///
+            /// Field 4: `spend_delay_blocks`
+            #[must_use]
+            pub fn spend_delay_blocks(&self) -> u32 {
+                self.0.reborrow().spend_delay_blocks
+            }
+            /// Pay here to vault coins.
+            ///
+            /// Field 5: `vault_address`
+            #[must_use]
+            pub fn vault_address(&self) -> &'_ str {
+                self.0.reborrow().vault_address
+            }
+        }
+        impl ::core::convert::From<::buffa::OwnedView<VaultConfigView<'static>>>
+        for VaultConfigOwnedView {
+            fn from(inner: ::buffa::OwnedView<VaultConfigView<'static>>) -> Self {
+                VaultConfigOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<VaultConfigOwnedView>
+        for ::buffa::OwnedView<VaultConfigView<'static>> {
+            fn from(wrapper: VaultConfigOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<::buffa::OwnedView<VaultConfigView<'static>>>
+        for VaultConfigOwnedView {
+            fn as_ref(&self) -> &::buffa::OwnedView<VaultConfigView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::VaultConfig {
+            type View<'a> = VaultConfigView<'a>;
+            type ViewHandle = VaultConfigOwnedView;
+        }
+        impl ::serde::Serialize for VaultConfigOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct VaultOutputView<'a> {
+            /// Field 1: `txid`
+            pub txid: ::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ReverseHexView<'a>,
+            >,
+            /// Field 2: `vout`
+            pub vout: u32,
+            /// Field 3: `value_sats`
+            pub value_sats: u64,
+            /// Field 4: `state`
+            pub state: ::buffa::EnumValue<super::super::vault_output::State>,
+            /// Height of the block that confirmed it. Only confirmed outputs are listed.
+            ///
+            /// Field 5: `confirmed_height`
+            pub confirmed_height: u32,
+            /// Trigger outputs only: first height the withdrawal can complete at.
+            ///
+            /// Field 6: `unlock_height`
+            pub unlock_height: u32,
+            /// Field 7: `target_address`
+            pub target_address: &'a str,
+            /// Field 8: `target_sats`
+            pub target_sats: u64,
+            /// Where `RecoverVault` sends this output, fixed when it was vaulted.
+            ///
+            /// Field 9: `recovery_address`
+            pub recovery_address: &'a str,
+        }
+        impl<'a> ::buffa::MessageView<'a> for VaultOutputView<'a> {
+            type Owned = super::super::VaultOutput;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                _before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.txid.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.txid = ::buffa::MessageFieldView::set(
+                                    <super::super::super::super::common::v1::__buffa::view::ReverseHexView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.vout = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    3u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.value_sats = ::buffa::types::decode_uint64(&mut cur)?;
+                    }
+                    4u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.state = ::buffa::EnumValue::from(
+                            ::buffa::types::decode_int32(&mut cur)?,
+                        );
+                    }
+                    5u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.confirmed_height = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    6u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.unlock_height = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    7u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.target_address = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    8u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.target_sats = ::buffa::types::decode_uint64(&mut cur)?;
+                    }
+                    9u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.recovery_address = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::VaultOutput,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::VaultOutput,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::VaultOutput {
+                    txid: match self.txid.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::super::super::common::v1::ReverseHex,
+                                ::buffa::Inline<
+                                    super::super::super::super::common::v1::ReverseHex,
+                                >,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
+                    vout: self.vout,
+                    value_sats: self.value_sats,
+                    state: self.state,
+                    confirmed_height: self.confirmed_height,
+                    unlock_height: self.unlock_height,
+                    target_address: self.target_address.to_string(),
+                    target_sats: self.target_sats,
+                    recovery_address: self.recovery_address.to_string(),
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for VaultOutputView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if self.txid.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.txid.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                if self.vout != 0u32 {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(self.vout) as u64;
+                }
+                if self.value_sats != 0u64 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint64_encoded_len(self.value_sats) as u64;
+                }
+                {
+                    let val = self.state.to_i32();
+                    if val != 0 {
+                        size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+                    }
+                }
+                if self.confirmed_height != 0u32 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint32_encoded_len(self.confirmed_height)
+                                as u64;
+                }
+                if self.unlock_height != 0u32 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint32_encoded_len(self.unlock_height)
+                                as u64;
+                }
+                if !self.target_address.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.target_address)
+                                as u64;
+                }
+                if self.target_sats != 0u64 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint64_encoded_len(self.target_sats)
+                                as u64;
+                }
+                if !self.recovery_address.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.recovery_address)
+                                as u64;
+                }
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                __cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if self.txid.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        1u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.txid.write_to(__cache, buf);
+                }
+                if self.vout != 0u32 {
+                    ::buffa::types::put_uint32_field(2u32, self.vout, buf);
+                }
+                if self.value_sats != 0u64 {
+                    ::buffa::types::put_uint64_field(3u32, self.value_sats, buf);
+                }
+                {
+                    let val = self.state.to_i32();
+                    if val != 0 {
+                        ::buffa::types::put_int32_field(4u32, val, buf);
+                    }
+                }
+                if self.confirmed_height != 0u32 {
+                    ::buffa::types::put_uint32_field(5u32, self.confirmed_height, buf);
+                }
+                if self.unlock_height != 0u32 {
+                    ::buffa::types::put_uint32_field(6u32, self.unlock_height, buf);
+                }
+                if !self.target_address.is_empty() {
+                    ::buffa::types::put_string_field(7u32, &self.target_address, buf);
+                }
+                if self.target_sats != 0u64 {
+                    ::buffa::types::put_uint64_field(8u32, self.target_sats, buf);
+                }
+                if !self.recovery_address.is_empty() {
+                    ::buffa::types::put_string_field(9u32, &self.recovery_address, buf);
+                }
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for VaultOutputView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                {
+                    if let ::core::option::Option::Some(__v) = self.txid.as_option() {
+                        __map.serialize_entry("txid", __v)?;
+                    }
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u32(&self.vout) {
+                    __map
+                        .serialize_entry(
+                            "vout",
+                            &::buffa::json_helpers::ProtoJson(&self.vout),
+                        )?;
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u64(&self.value_sats) {
+                    __map
+                        .serialize_entry(
+                            "valueSats",
+                            &::buffa::json_helpers::ProtoJson(&self.value_sats),
+                        )?;
+                }
+                if !::buffa::json_helpers::skip_if::is_default_enum_value(&self.state) {
+                    __map.serialize_entry("state", &self.state)?;
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u32(&self.confirmed_height) {
+                    __map
+                        .serialize_entry(
+                            "confirmedHeight",
+                            &::buffa::json_helpers::ProtoJson(&self.confirmed_height),
+                        )?;
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u32(&self.unlock_height) {
+                    __map
+                        .serialize_entry(
+                            "unlockHeight",
+                            &::buffa::json_helpers::ProtoJson(&self.unlock_height),
+                        )?;
+                }
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.target_address) {
+                    __map.serialize_entry("targetAddress", self.target_address)?;
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u64(&self.target_sats) {
+                    __map
+                        .serialize_entry(
+                            "targetSats",
+                            &::buffa::json_helpers::ProtoJson(&self.target_sats),
+                        )?;
+                }
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.recovery_address) {
+                    __map.serialize_entry("recoveryAddress", self.recovery_address)?;
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for VaultOutputView<'a> {
+            const PACKAGE: &'static str = "cusf.mainchain.v1";
+            const NAME: &'static str = "VaultOutput";
+            const FULL_NAME: &'static str = "cusf.mainchain.v1.VaultOutput";
+            const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.VaultOutput";
+        }
+        ::buffa::impl_default_view_instance!(VaultOutputView);
+        ::buffa::impl_view_reborrow!(VaultOutputView);
+        /** Self-contained, `'static` owned view of a `VaultOutput` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`VaultOutputView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`VaultOutputView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct VaultOutputOwnedView(::buffa::OwnedView<VaultOutputView<'static>>);
+        impl VaultOutputOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    VaultOutputOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    VaultOutputOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::VaultOutput,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    VaultOutputOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                )
+            }
+            /// Borrow the full [`VaultOutputView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &VaultOutputView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::VaultOutput {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Field 1: `txid`
+            #[must_use]
+            pub fn txid(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ReverseHexView<'_>,
+            > {
+                &self.0.reborrow().txid
+            }
+            /// Field 2: `vout`
+            #[must_use]
+            pub fn vout(&self) -> u32 {
+                self.0.reborrow().vout
+            }
+            /// Field 3: `value_sats`
+            #[must_use]
+            pub fn value_sats(&self) -> u64 {
+                self.0.reborrow().value_sats
+            }
+            /// Field 4: `state`
+            #[must_use]
+            pub fn state(
+                &self,
+            ) -> ::buffa::EnumValue<super::super::vault_output::State> {
+                self.0.reborrow().state
+            }
+            /// Height of the block that confirmed it. Only confirmed outputs are listed.
+            ///
+            /// Field 5: `confirmed_height`
+            #[must_use]
+            pub fn confirmed_height(&self) -> u32 {
+                self.0.reborrow().confirmed_height
+            }
+            /// Trigger outputs only: first height the withdrawal can complete at.
+            ///
+            /// Field 6: `unlock_height`
+            #[must_use]
+            pub fn unlock_height(&self) -> u32 {
+                self.0.reborrow().unlock_height
+            }
+            /// Field 7: `target_address`
+            #[must_use]
+            pub fn target_address(&self) -> &'_ str {
+                self.0.reborrow().target_address
+            }
+            /// Field 8: `target_sats`
+            #[must_use]
+            pub fn target_sats(&self) -> u64 {
+                self.0.reborrow().target_sats
+            }
+            /// Where `RecoverVault` sends this output, fixed when it was vaulted.
+            ///
+            /// Field 9: `recovery_address`
+            #[must_use]
+            pub fn recovery_address(&self) -> &'_ str {
+                self.0.reborrow().recovery_address
+            }
+        }
+        impl ::core::convert::From<::buffa::OwnedView<VaultOutputView<'static>>>
+        for VaultOutputOwnedView {
+            fn from(inner: ::buffa::OwnedView<VaultOutputView<'static>>) -> Self {
+                VaultOutputOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<VaultOutputOwnedView>
+        for ::buffa::OwnedView<VaultOutputView<'static>> {
+            fn from(wrapper: VaultOutputOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<::buffa::OwnedView<VaultOutputView<'static>>>
+        for VaultOutputOwnedView {
+            fn as_ref(&self) -> &::buffa::OwnedView<VaultOutputView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::VaultOutput {
+            type View<'a> = VaultOutputView<'a>;
+            type ViewHandle = VaultOutputOwnedView;
+        }
+        impl ::serde::Serialize for VaultOutputOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct GetVaultInfoRequestView<'a> {
+            #[doc(hidden)]
+            pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+        }
+        impl<'a> ::buffa::MessageView<'a> for GetVaultInfoRequestView<'a> {
+            type Owned = super::super::GetVaultInfoRequest;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                _before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::GetVaultInfoRequest,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::GetVaultInfoRequest,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::GetVaultInfoRequest {
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for GetVaultInfoRequestView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let size = 0u64;
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                _cache: &mut ::buffa::SizeCache,
+                _buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for GetVaultInfoRequestView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for GetVaultInfoRequestView<'a> {
+            const PACKAGE: &'static str = "cusf.mainchain.v1";
+            const NAME: &'static str = "GetVaultInfoRequest";
+            const FULL_NAME: &'static str = "cusf.mainchain.v1.GetVaultInfoRequest";
+            const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.GetVaultInfoRequest";
+        }
+        ::buffa::impl_default_view_instance!(GetVaultInfoRequestView);
+        ::buffa::impl_view_reborrow!(GetVaultInfoRequestView);
+        /** Self-contained, `'static` owned view of a `GetVaultInfoRequest` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`GetVaultInfoRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`GetVaultInfoRequestView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct GetVaultInfoRequestOwnedView(
+            ::buffa::OwnedView<GetVaultInfoRequestView<'static>>,
+        );
+        impl GetVaultInfoRequestOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    GetVaultInfoRequestOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    GetVaultInfoRequestOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::GetVaultInfoRequest,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    GetVaultInfoRequestOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                )
+            }
+            /// Borrow the full [`GetVaultInfoRequestView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &GetVaultInfoRequestView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::GetVaultInfoRequest {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+        }
+        impl ::core::convert::From<::buffa::OwnedView<GetVaultInfoRequestView<'static>>>
+        for GetVaultInfoRequestOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<GetVaultInfoRequestView<'static>>,
+            ) -> Self {
+                GetVaultInfoRequestOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<GetVaultInfoRequestOwnedView>
+        for ::buffa::OwnedView<GetVaultInfoRequestView<'static>> {
+            fn from(wrapper: GetVaultInfoRequestOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<::buffa::OwnedView<GetVaultInfoRequestView<'static>>>
+        for GetVaultInfoRequestOwnedView {
+            fn as_ref(&self) -> &::buffa::OwnedView<GetVaultInfoRequestView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::GetVaultInfoRequest {
+            type View<'a> = GetVaultInfoRequestView<'a>;
+            type ViewHandle = GetVaultInfoRequestOwnedView;
+        }
+        impl ::serde::Serialize for GetVaultInfoRequestOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct GetVaultInfoResponseView<'a> {
+            /// Unset until `ConfigureVault` has run.
+            ///
+            /// Field 1: `config`
+            pub config: ::buffa::MessageFieldView<
+                super::super::__buffa::view::VaultConfigView<'a>,
+            >,
+            /// Field 2: `vaulted_sats`
+            pub vaulted_sats: u64,
+            /// Field 3: `unvaulting_sats`
+            pub unvaulting_sats: u64,
+            /// Field 4: `outputs`
+            pub outputs: ::buffa::RepeatedView<
+                'a,
+                super::super::__buffa::view::VaultOutputView<'a>,
+            >,
+            /// Field 5: `tip_height`
+            pub tip_height: u32,
+        }
+        impl<'a> ::buffa::MessageView<'a> for GetVaultInfoResponseView<'a> {
+            type Owned = super::super::GetVaultInfoResponse;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                _before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.config.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.config = ::buffa::MessageFieldView::set(
+                                    <super::super::__buffa::view::VaultConfigView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.vaulted_sats = ::buffa::types::decode_uint64(&mut cur)?;
+                    }
+                    3u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.unvaulting_sats = ::buffa::types::decode_uint64(&mut cur)?;
+                    }
+                    5u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.tip_height = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    4u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        ctx.register_element_memory(
+                            ::core::mem::size_of::<
+                                super::super::__buffa::view::VaultOutputView,
+                            >(),
+                        )?;
+                        view.outputs
+                            .push(
+                                <super::super::__buffa::view::VaultOutputView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            );
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::GetVaultInfoResponse,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::GetVaultInfoResponse,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::GetVaultInfoResponse {
+                    config: match self.config.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::VaultConfig,
+                                ::buffa::Inline<super::super::VaultConfig>,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
+                    vaulted_sats: self.vaulted_sats,
+                    unvaulting_sats: self.unvaulting_sats,
+                    outputs: self
+                        .outputs
+                        .iter()
+                        .map(|v| v.to_owned_from_source(__buffa_src))
+                        .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
+                    tip_height: self.tip_height,
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for GetVaultInfoResponseView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if self.config.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.config.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                if self.vaulted_sats != 0u64 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint64_encoded_len(self.vaulted_sats)
+                                as u64;
+                }
+                if self.unvaulting_sats != 0u64 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint64_encoded_len(self.unvaulting_sats)
+                                as u64;
+                }
+                for v in &self.outputs {
+                    let __slot = __cache.reserve();
+                    let inner_size = v.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                if self.tip_height != 0u32 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint32_encoded_len(self.tip_height) as u64;
+                }
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                __cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if self.config.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        1u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.config.write_to(__cache, buf);
+                }
+                if self.vaulted_sats != 0u64 {
+                    ::buffa::types::put_uint64_field(2u32, self.vaulted_sats, buf);
+                }
+                if self.unvaulting_sats != 0u64 {
+                    ::buffa::types::put_uint64_field(3u32, self.unvaulting_sats, buf);
+                }
+                for v in &self.outputs {
+                    ::buffa::types::put_len_delimited_header(
+                        4u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    v.write_to(__cache, buf);
+                }
+                if self.tip_height != 0u32 {
+                    ::buffa::types::put_uint32_field(5u32, self.tip_height, buf);
+                }
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for GetVaultInfoResponseView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                {
+                    if let ::core::option::Option::Some(__v) = self.config.as_option() {
+                        __map.serialize_entry("config", __v)?;
+                    }
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u64(&self.vaulted_sats) {
+                    __map
+                        .serialize_entry(
+                            "vaultedSats",
+                            &::buffa::json_helpers::ProtoJson(&self.vaulted_sats),
+                        )?;
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u64(&self.unvaulting_sats) {
+                    __map
+                        .serialize_entry(
+                            "unvaultingSats",
+                            &::buffa::json_helpers::ProtoJson(&self.unvaulting_sats),
+                        )?;
+                }
+                if !self.outputs.is_empty() {
+                    __map.serialize_entry("outputs", &*self.outputs)?;
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u32(&self.tip_height) {
+                    __map
+                        .serialize_entry(
+                            "tipHeight",
+                            &::buffa::json_helpers::ProtoJson(&self.tip_height),
+                        )?;
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for GetVaultInfoResponseView<'a> {
+            const PACKAGE: &'static str = "cusf.mainchain.v1";
+            const NAME: &'static str = "GetVaultInfoResponse";
+            const FULL_NAME: &'static str = "cusf.mainchain.v1.GetVaultInfoResponse";
+            const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.GetVaultInfoResponse";
+        }
+        ::buffa::impl_default_view_instance!(GetVaultInfoResponseView);
+        ::buffa::impl_view_reborrow!(GetVaultInfoResponseView);
+        /** Self-contained, `'static` owned view of a `GetVaultInfoResponse` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`GetVaultInfoResponseView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`GetVaultInfoResponseView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct GetVaultInfoResponseOwnedView(
+            ::buffa::OwnedView<GetVaultInfoResponseView<'static>>,
+        );
+        impl GetVaultInfoResponseOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    GetVaultInfoResponseOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    GetVaultInfoResponseOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::GetVaultInfoResponse,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    GetVaultInfoResponseOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                )
+            }
+            /// Borrow the full [`GetVaultInfoResponseView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &GetVaultInfoResponseView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::GetVaultInfoResponse {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Unset until `ConfigureVault` has run.
+            ///
+            /// Field 1: `config`
+            #[must_use]
+            pub fn config(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::__buffa::view::VaultConfigView<'_>,
+            > {
+                &self.0.reborrow().config
+            }
+            /// Field 2: `vaulted_sats`
+            #[must_use]
+            pub fn vaulted_sats(&self) -> u64 {
+                self.0.reborrow().vaulted_sats
+            }
+            /// Field 3: `unvaulting_sats`
+            #[must_use]
+            pub fn unvaulting_sats(&self) -> u64 {
+                self.0.reborrow().unvaulting_sats
+            }
+            /// Field 4: `outputs`
+            #[must_use]
+            pub fn outputs(
+                &self,
+            ) -> &::buffa::RepeatedView<
+                '_,
+                super::super::__buffa::view::VaultOutputView<'_>,
+            > {
+                &self.0.reborrow().outputs
+            }
+            /// Field 5: `tip_height`
+            #[must_use]
+            pub fn tip_height(&self) -> u32 {
+                self.0.reborrow().tip_height
+            }
+        }
+        impl ::core::convert::From<::buffa::OwnedView<GetVaultInfoResponseView<'static>>>
+        for GetVaultInfoResponseOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<GetVaultInfoResponseView<'static>>,
+            ) -> Self {
+                GetVaultInfoResponseOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<GetVaultInfoResponseOwnedView>
+        for ::buffa::OwnedView<GetVaultInfoResponseView<'static>> {
+            fn from(wrapper: GetVaultInfoResponseOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<
+            ::buffa::OwnedView<GetVaultInfoResponseView<'static>>,
+        > for GetVaultInfoResponseOwnedView {
+            fn as_ref(&self) -> &::buffa::OwnedView<GetVaultInfoResponseView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::GetVaultInfoResponse {
+            type View<'a> = GetVaultInfoResponseView<'a>;
+            type ViewHandle = GetVaultInfoResponseOwnedView;
+        }
+        impl ::serde::Serialize for GetVaultInfoResponseOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct ConfigureVaultRequestView<'a> {
+            /// Address, xpub/tpub, or descriptor. An extended key derives the first
+            /// receive address of `tr(<key>/0/*)`.
+            ///
+            /// Field 1: `recovery_key`
+            pub recovery_key: &'a str,
+            /// Field 2: `spend_delay_blocks`
+            pub spend_delay_blocks: u32,
+        }
+        impl<'a> ::buffa::MessageView<'a> for ConfigureVaultRequestView<'a> {
+            type Owned = super::super::ConfigureVaultRequest;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                _before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.recovery_key = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.spend_delay_blocks = ::buffa::types::decode_uint32(
+                            &mut cur,
+                        )?;
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::ConfigureVaultRequest,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::ConfigureVaultRequest,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::ConfigureVaultRequest {
+                    recovery_key: self.recovery_key.to_string(),
+                    spend_delay_blocks: self.spend_delay_blocks,
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for ConfigureVaultRequestView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if !self.recovery_key.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.recovery_key)
+                                as u64;
+                }
+                if self.spend_delay_blocks != 0u32 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint32_encoded_len(self.spend_delay_blocks)
+                                as u64;
+                }
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                _cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if !self.recovery_key.is_empty() {
+                    ::buffa::types::put_string_field(1u32, &self.recovery_key, buf);
+                }
+                if self.spend_delay_blocks != 0u32 {
+                    ::buffa::types::put_uint32_field(2u32, self.spend_delay_blocks, buf);
+                }
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for ConfigureVaultRequestView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.recovery_key) {
+                    __map.serialize_entry("recoveryKey", self.recovery_key)?;
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u32(
+                    &self.spend_delay_blocks,
+                ) {
+                    __map
+                        .serialize_entry(
+                            "spendDelayBlocks",
+                            &::buffa::json_helpers::ProtoJson(&self.spend_delay_blocks),
+                        )?;
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for ConfigureVaultRequestView<'a> {
+            const PACKAGE: &'static str = "cusf.mainchain.v1";
+            const NAME: &'static str = "ConfigureVaultRequest";
+            const FULL_NAME: &'static str = "cusf.mainchain.v1.ConfigureVaultRequest";
+            const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.ConfigureVaultRequest";
+        }
+        ::buffa::impl_default_view_instance!(ConfigureVaultRequestView);
+        ::buffa::impl_view_reborrow!(ConfigureVaultRequestView);
+        /** Self-contained, `'static` owned view of a `ConfigureVaultRequest` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`ConfigureVaultRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`ConfigureVaultRequestView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct ConfigureVaultRequestOwnedView(
+            ::buffa::OwnedView<ConfigureVaultRequestView<'static>>,
+        );
+        impl ConfigureVaultRequestOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    ConfigureVaultRequestOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    ConfigureVaultRequestOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::ConfigureVaultRequest,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    ConfigureVaultRequestOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                )
+            }
+            /// Borrow the full [`ConfigureVaultRequestView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &ConfigureVaultRequestView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::ConfigureVaultRequest {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Address, xpub/tpub, or descriptor. An extended key derives the first
+            /// receive address of `tr(<key>/0/*)`.
+            ///
+            /// Field 1: `recovery_key`
+            #[must_use]
+            pub fn recovery_key(&self) -> &'_ str {
+                self.0.reborrow().recovery_key
+            }
+            /// Field 2: `spend_delay_blocks`
+            #[must_use]
+            pub fn spend_delay_blocks(&self) -> u32 {
+                self.0.reborrow().spend_delay_blocks
+            }
+        }
+        impl ::core::convert::From<
+            ::buffa::OwnedView<ConfigureVaultRequestView<'static>>,
+        > for ConfigureVaultRequestOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<ConfigureVaultRequestView<'static>>,
+            ) -> Self {
+                ConfigureVaultRequestOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<ConfigureVaultRequestOwnedView>
+        for ::buffa::OwnedView<ConfigureVaultRequestView<'static>> {
+            fn from(wrapper: ConfigureVaultRequestOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<
+            ::buffa::OwnedView<ConfigureVaultRequestView<'static>>,
+        > for ConfigureVaultRequestOwnedView {
+            fn as_ref(&self) -> &::buffa::OwnedView<ConfigureVaultRequestView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::ConfigureVaultRequest {
+            type View<'a> = ConfigureVaultRequestView<'a>;
+            type ViewHandle = ConfigureVaultRequestOwnedView;
+        }
+        impl ::serde::Serialize for ConfigureVaultRequestOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct ConfigureVaultResponseView<'a> {
+            /// Field 1: `config`
+            pub config: ::buffa::MessageFieldView<
+                super::super::__buffa::view::VaultConfigView<'a>,
+            >,
+            /// Unspent outputs already paying the vault address that are now tracked.
+            ///
+            /// Field 2: `discovered_outputs`
+            pub discovered_outputs: u32,
+        }
+        impl<'a> ::buffa::MessageView<'a> for ConfigureVaultResponseView<'a> {
+            type Owned = super::super::ConfigureVaultResponse;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                _before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.config.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.config = ::buffa::MessageFieldView::set(
+                                    <super::super::__buffa::view::VaultConfigView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.discovered_outputs = ::buffa::types::decode_uint32(
+                            &mut cur,
+                        )?;
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::ConfigureVaultResponse,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::ConfigureVaultResponse,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::ConfigureVaultResponse {
+                    config: match self.config.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::VaultConfig,
+                                ::buffa::Inline<super::super::VaultConfig>,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
+                    discovered_outputs: self.discovered_outputs,
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for ConfigureVaultResponseView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if self.config.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.config.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                if self.discovered_outputs != 0u32 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint32_encoded_len(self.discovered_outputs)
+                                as u64;
+                }
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                __cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if self.config.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        1u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.config.write_to(__cache, buf);
+                }
+                if self.discovered_outputs != 0u32 {
+                    ::buffa::types::put_uint32_field(2u32, self.discovered_outputs, buf);
+                }
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for ConfigureVaultResponseView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                {
+                    if let ::core::option::Option::Some(__v) = self.config.as_option() {
+                        __map.serialize_entry("config", __v)?;
+                    }
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u32(
+                    &self.discovered_outputs,
+                ) {
+                    __map
+                        .serialize_entry(
+                            "discoveredOutputs",
+                            &::buffa::json_helpers::ProtoJson(&self.discovered_outputs),
+                        )?;
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for ConfigureVaultResponseView<'a> {
+            const PACKAGE: &'static str = "cusf.mainchain.v1";
+            const NAME: &'static str = "ConfigureVaultResponse";
+            const FULL_NAME: &'static str = "cusf.mainchain.v1.ConfigureVaultResponse";
+            const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.ConfigureVaultResponse";
+        }
+        ::buffa::impl_default_view_instance!(ConfigureVaultResponseView);
+        ::buffa::impl_view_reborrow!(ConfigureVaultResponseView);
+        /** Self-contained, `'static` owned view of a `ConfigureVaultResponse` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`ConfigureVaultResponseView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`ConfigureVaultResponseView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct ConfigureVaultResponseOwnedView(
+            ::buffa::OwnedView<ConfigureVaultResponseView<'static>>,
+        );
+        impl ConfigureVaultResponseOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    ConfigureVaultResponseOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    ConfigureVaultResponseOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::ConfigureVaultResponse,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    ConfigureVaultResponseOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                )
+            }
+            /// Borrow the full [`ConfigureVaultResponseView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &ConfigureVaultResponseView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::ConfigureVaultResponse {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Field 1: `config`
+            #[must_use]
+            pub fn config(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::__buffa::view::VaultConfigView<'_>,
+            > {
+                &self.0.reborrow().config
+            }
+            /// Unspent outputs already paying the vault address that are now tracked.
+            ///
+            /// Field 2: `discovered_outputs`
+            #[must_use]
+            pub fn discovered_outputs(&self) -> u32 {
+                self.0.reborrow().discovered_outputs
+            }
+        }
+        impl ::core::convert::From<
+            ::buffa::OwnedView<ConfigureVaultResponseView<'static>>,
+        > for ConfigureVaultResponseOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<ConfigureVaultResponseView<'static>>,
+            ) -> Self {
+                ConfigureVaultResponseOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<ConfigureVaultResponseOwnedView>
+        for ::buffa::OwnedView<ConfigureVaultResponseView<'static>> {
+            fn from(wrapper: ConfigureVaultResponseOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<
+            ::buffa::OwnedView<ConfigureVaultResponseView<'static>>,
+        > for ConfigureVaultResponseOwnedView {
+            fn as_ref(
+                &self,
+            ) -> &::buffa::OwnedView<ConfigureVaultResponseView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::ConfigureVaultResponse {
+            type View<'a> = ConfigureVaultResponseView<'a>;
+            type ViewHandle = ConfigureVaultResponseOwnedView;
+        }
+        impl ::serde::Serialize for ConfigureVaultResponseOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct TriggerUnvaultRequestView<'a> {
+            /// Field 1: `txid`
+            pub txid: ::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ReverseHexView<'a>,
+            >,
+            /// Field 2: `vout`
+            pub vout: u32,
+            /// Field 3: `destination`
+            pub destination: &'a str,
+            /// Amount to withdraw. 0 withdraws the whole output; anything less leaves
+            /// the remainder in the vault.
+            ///
+            /// Field 4: `amount_sats`
+            pub amount_sats: u64,
+            /// Fee of the final withdrawal transaction, taken from the withdrawn amount.
+            /// Defaults to 1000 sats. The trigger fixes it, so one below the queue's
+            /// minimum feerate now is refused. The trigger's own fee is paid by an extra
+            /// input from this wallet, which needs a confirmed coin.
+            ///
+            /// Field 5: `withdrawal_fee_sats`
+            pub withdrawal_fee_sats: ::buffa::MessageFieldView<
+                ::buffa_types::google::protobuf::__buffa::view::UInt64ValueView<'a>,
+            >,
+        }
+        impl<'a> ::buffa::MessageView<'a> for TriggerUnvaultRequestView<'a> {
+            type Owned = super::super::TriggerUnvaultRequest;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                _before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.txid.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.txid = ::buffa::MessageFieldView::set(
+                                    <super::super::super::super::common::v1::__buffa::view::ReverseHexView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.vout = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    3u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.destination = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    4u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.amount_sats = ::buffa::types::decode_uint64(&mut cur)?;
+                    }
+                    5u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.withdrawal_fee_sats.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.withdrawal_fee_sats = ::buffa::MessageFieldView::set(
+                                    <::buffa_types::google::protobuf::__buffa::view::UInt64ValueView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::TriggerUnvaultRequest,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::TriggerUnvaultRequest,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::TriggerUnvaultRequest {
+                    txid: match self.txid.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::super::super::common::v1::ReverseHex,
+                                ::buffa::Inline<
+                                    super::super::super::super::common::v1::ReverseHex,
+                                >,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
+                    vout: self.vout,
+                    destination: self.destination.to_string(),
+                    amount_sats: self.amount_sats,
+                    withdrawal_fee_sats: match self.withdrawal_fee_sats.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                ::buffa_types::google::protobuf::UInt64Value,
+                                ::buffa::Inline<
+                                    ::buffa_types::google::protobuf::UInt64Value,
+                                >,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for TriggerUnvaultRequestView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if self.txid.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.txid.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                if self.vout != 0u32 {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(self.vout) as u64;
+                }
+                if !self.destination.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.destination)
+                                as u64;
+                }
+                if self.amount_sats != 0u64 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint64_encoded_len(self.amount_sats)
+                                as u64;
+                }
+                if self.withdrawal_fee_sats.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.withdrawal_fee_sats.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                __cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if self.txid.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        1u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.txid.write_to(__cache, buf);
+                }
+                if self.vout != 0u32 {
+                    ::buffa::types::put_uint32_field(2u32, self.vout, buf);
+                }
+                if !self.destination.is_empty() {
+                    ::buffa::types::put_string_field(3u32, &self.destination, buf);
+                }
+                if self.amount_sats != 0u64 {
+                    ::buffa::types::put_uint64_field(4u32, self.amount_sats, buf);
+                }
+                if self.withdrawal_fee_sats.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        5u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.withdrawal_fee_sats.write_to(__cache, buf);
+                }
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for TriggerUnvaultRequestView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                {
+                    if let ::core::option::Option::Some(__v) = self.txid.as_option() {
+                        __map.serialize_entry("txid", __v)?;
+                    }
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u32(&self.vout) {
+                    __map
+                        .serialize_entry(
+                            "vout",
+                            &::buffa::json_helpers::ProtoJson(&self.vout),
+                        )?;
+                }
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.destination) {
+                    __map.serialize_entry("destination", self.destination)?;
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u64(&self.amount_sats) {
+                    __map
+                        .serialize_entry(
+                            "amountSats",
+                            &::buffa::json_helpers::ProtoJson(&self.amount_sats),
+                        )?;
+                }
+                {
+                    if let ::core::option::Option::Some(__v) = self
+                        .withdrawal_fee_sats
+                        .as_option()
+                    {
+                        __map.serialize_entry("withdrawalFeeSats", __v)?;
+                    }
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for TriggerUnvaultRequestView<'a> {
+            const PACKAGE: &'static str = "cusf.mainchain.v1";
+            const NAME: &'static str = "TriggerUnvaultRequest";
+            const FULL_NAME: &'static str = "cusf.mainchain.v1.TriggerUnvaultRequest";
+            const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.TriggerUnvaultRequest";
+        }
+        ::buffa::impl_default_view_instance!(TriggerUnvaultRequestView);
+        ::buffa::impl_view_reborrow!(TriggerUnvaultRequestView);
+        /** Self-contained, `'static` owned view of a `TriggerUnvaultRequest` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`TriggerUnvaultRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`TriggerUnvaultRequestView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct TriggerUnvaultRequestOwnedView(
+            ::buffa::OwnedView<TriggerUnvaultRequestView<'static>>,
+        );
+        impl TriggerUnvaultRequestOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    TriggerUnvaultRequestOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    TriggerUnvaultRequestOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::TriggerUnvaultRequest,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    TriggerUnvaultRequestOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                )
+            }
+            /// Borrow the full [`TriggerUnvaultRequestView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &TriggerUnvaultRequestView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::TriggerUnvaultRequest {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Field 1: `txid`
+            #[must_use]
+            pub fn txid(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ReverseHexView<'_>,
+            > {
+                &self.0.reborrow().txid
+            }
+            /// Field 2: `vout`
+            #[must_use]
+            pub fn vout(&self) -> u32 {
+                self.0.reborrow().vout
+            }
+            /// Field 3: `destination`
+            #[must_use]
+            pub fn destination(&self) -> &'_ str {
+                self.0.reborrow().destination
+            }
+            /// Amount to withdraw. 0 withdraws the whole output; anything less leaves
+            /// the remainder in the vault.
+            ///
+            /// Field 4: `amount_sats`
+            #[must_use]
+            pub fn amount_sats(&self) -> u64 {
+                self.0.reborrow().amount_sats
+            }
+            /// Fee of the final withdrawal transaction, taken from the withdrawn amount.
+            /// Defaults to 1000 sats. The trigger fixes it, so one below the queue's
+            /// minimum feerate now is refused. The trigger's own fee is paid by an extra
+            /// input from this wallet, which needs a confirmed coin.
+            ///
+            /// Field 5: `withdrawal_fee_sats`
+            #[must_use]
+            pub fn withdrawal_fee_sats(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                ::buffa_types::google::protobuf::__buffa::view::UInt64ValueView<'_>,
+            > {
+                &self.0.reborrow().withdrawal_fee_sats
+            }
+        }
+        impl ::core::convert::From<
+            ::buffa::OwnedView<TriggerUnvaultRequestView<'static>>,
+        > for TriggerUnvaultRequestOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<TriggerUnvaultRequestView<'static>>,
+            ) -> Self {
+                TriggerUnvaultRequestOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<TriggerUnvaultRequestOwnedView>
+        for ::buffa::OwnedView<TriggerUnvaultRequestView<'static>> {
+            fn from(wrapper: TriggerUnvaultRequestOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<
+            ::buffa::OwnedView<TriggerUnvaultRequestView<'static>>,
+        > for TriggerUnvaultRequestOwnedView {
+            fn as_ref(&self) -> &::buffa::OwnedView<TriggerUnvaultRequestView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::TriggerUnvaultRequest {
+            type View<'a> = TriggerUnvaultRequestView<'a>;
+            type ViewHandle = TriggerUnvaultRequestOwnedView;
+        }
+        impl ::serde::Serialize for TriggerUnvaultRequestOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct TriggerUnvaultResponseView<'a> {
+            /// Field 1: `txid`
+            pub txid: ::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ReverseHexView<'a>,
+            >,
+            /// Field 2: `trigger_vout`
+            pub trigger_vout: u32,
+        }
+        impl<'a> ::buffa::MessageView<'a> for TriggerUnvaultResponseView<'a> {
+            type Owned = super::super::TriggerUnvaultResponse;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                _before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.txid.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.txid = ::buffa::MessageFieldView::set(
+                                    <super::super::super::super::common::v1::__buffa::view::ReverseHexView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.trigger_vout = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::TriggerUnvaultResponse,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::TriggerUnvaultResponse,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::TriggerUnvaultResponse {
+                    txid: match self.txid.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::super::super::common::v1::ReverseHex,
+                                ::buffa::Inline<
+                                    super::super::super::super::common::v1::ReverseHex,
+                                >,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
+                    trigger_vout: self.trigger_vout,
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for TriggerUnvaultResponseView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if self.txid.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.txid.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                if self.trigger_vout != 0u32 {
+                    size
+                        += 1u64
+                            + ::buffa::types::uint32_encoded_len(self.trigger_vout)
+                                as u64;
+                }
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                __cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if self.txid.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        1u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.txid.write_to(__cache, buf);
+                }
+                if self.trigger_vout != 0u32 {
+                    ::buffa::types::put_uint32_field(2u32, self.trigger_vout, buf);
+                }
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for TriggerUnvaultResponseView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                {
+                    if let ::core::option::Option::Some(__v) = self.txid.as_option() {
+                        __map.serialize_entry("txid", __v)?;
+                    }
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u32(&self.trigger_vout) {
+                    __map
+                        .serialize_entry(
+                            "triggerVout",
+                            &::buffa::json_helpers::ProtoJson(&self.trigger_vout),
+                        )?;
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for TriggerUnvaultResponseView<'a> {
+            const PACKAGE: &'static str = "cusf.mainchain.v1";
+            const NAME: &'static str = "TriggerUnvaultResponse";
+            const FULL_NAME: &'static str = "cusf.mainchain.v1.TriggerUnvaultResponse";
+            const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.TriggerUnvaultResponse";
+        }
+        ::buffa::impl_default_view_instance!(TriggerUnvaultResponseView);
+        ::buffa::impl_view_reborrow!(TriggerUnvaultResponseView);
+        /** Self-contained, `'static` owned view of a `TriggerUnvaultResponse` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`TriggerUnvaultResponseView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`TriggerUnvaultResponseView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct TriggerUnvaultResponseOwnedView(
+            ::buffa::OwnedView<TriggerUnvaultResponseView<'static>>,
+        );
+        impl TriggerUnvaultResponseOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    TriggerUnvaultResponseOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    TriggerUnvaultResponseOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::TriggerUnvaultResponse,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    TriggerUnvaultResponseOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                )
+            }
+            /// Borrow the full [`TriggerUnvaultResponseView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &TriggerUnvaultResponseView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::TriggerUnvaultResponse {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Field 1: `txid`
+            #[must_use]
+            pub fn txid(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ReverseHexView<'_>,
+            > {
+                &self.0.reborrow().txid
+            }
+            /// Field 2: `trigger_vout`
+            #[must_use]
+            pub fn trigger_vout(&self) -> u32 {
+                self.0.reborrow().trigger_vout
+            }
+        }
+        impl ::core::convert::From<
+            ::buffa::OwnedView<TriggerUnvaultResponseView<'static>>,
+        > for TriggerUnvaultResponseOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<TriggerUnvaultResponseView<'static>>,
+            ) -> Self {
+                TriggerUnvaultResponseOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<TriggerUnvaultResponseOwnedView>
+        for ::buffa::OwnedView<TriggerUnvaultResponseView<'static>> {
+            fn from(wrapper: TriggerUnvaultResponseOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<
+            ::buffa::OwnedView<TriggerUnvaultResponseView<'static>>,
+        > for TriggerUnvaultResponseOwnedView {
+            fn as_ref(
+                &self,
+            ) -> &::buffa::OwnedView<TriggerUnvaultResponseView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::TriggerUnvaultResponse {
+            type View<'a> = TriggerUnvaultResponseView<'a>;
+            type ViewHandle = TriggerUnvaultResponseOwnedView;
+        }
+        impl ::serde::Serialize for TriggerUnvaultResponseOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct CompleteUnvaultRequestView<'a> {
+            /// The trigger output.
+            ///
+            /// Field 1: `txid`
+            pub txid: ::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ReverseHexView<'a>,
+            >,
+            /// Field 2: `vout`
+            pub vout: u32,
+        }
+        impl<'a> ::buffa::MessageView<'a> for CompleteUnvaultRequestView<'a> {
+            type Owned = super::super::CompleteUnvaultRequest;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                _before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.txid.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.txid = ::buffa::MessageFieldView::set(
+                                    <super::super::super::super::common::v1::__buffa::view::ReverseHexView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.vout = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::CompleteUnvaultRequest,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::CompleteUnvaultRequest,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::CompleteUnvaultRequest {
+                    txid: match self.txid.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::super::super::common::v1::ReverseHex,
+                                ::buffa::Inline<
+                                    super::super::super::super::common::v1::ReverseHex,
+                                >,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
+                    vout: self.vout,
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for CompleteUnvaultRequestView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if self.txid.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.txid.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                if self.vout != 0u32 {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(self.vout) as u64;
+                }
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                __cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if self.txid.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        1u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.txid.write_to(__cache, buf);
+                }
+                if self.vout != 0u32 {
+                    ::buffa::types::put_uint32_field(2u32, self.vout, buf);
+                }
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for CompleteUnvaultRequestView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                {
+                    if let ::core::option::Option::Some(__v) = self.txid.as_option() {
+                        __map.serialize_entry("txid", __v)?;
+                    }
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u32(&self.vout) {
+                    __map
+                        .serialize_entry(
+                            "vout",
+                            &::buffa::json_helpers::ProtoJson(&self.vout),
+                        )?;
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for CompleteUnvaultRequestView<'a> {
+            const PACKAGE: &'static str = "cusf.mainchain.v1";
+            const NAME: &'static str = "CompleteUnvaultRequest";
+            const FULL_NAME: &'static str = "cusf.mainchain.v1.CompleteUnvaultRequest";
+            const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.CompleteUnvaultRequest";
+        }
+        ::buffa::impl_default_view_instance!(CompleteUnvaultRequestView);
+        ::buffa::impl_view_reborrow!(CompleteUnvaultRequestView);
+        /** Self-contained, `'static` owned view of a `CompleteUnvaultRequest` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`CompleteUnvaultRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`CompleteUnvaultRequestView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct CompleteUnvaultRequestOwnedView(
+            ::buffa::OwnedView<CompleteUnvaultRequestView<'static>>,
+        );
+        impl CompleteUnvaultRequestOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CompleteUnvaultRequestOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CompleteUnvaultRequestOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::CompleteUnvaultRequest,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CompleteUnvaultRequestOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                )
+            }
+            /// Borrow the full [`CompleteUnvaultRequestView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &CompleteUnvaultRequestView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::CompleteUnvaultRequest {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// The trigger output.
+            ///
+            /// Field 1: `txid`
+            #[must_use]
+            pub fn txid(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ReverseHexView<'_>,
+            > {
+                &self.0.reborrow().txid
+            }
+            /// Field 2: `vout`
+            #[must_use]
+            pub fn vout(&self) -> u32 {
+                self.0.reborrow().vout
+            }
+        }
+        impl ::core::convert::From<
+            ::buffa::OwnedView<CompleteUnvaultRequestView<'static>>,
+        > for CompleteUnvaultRequestOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<CompleteUnvaultRequestView<'static>>,
+            ) -> Self {
+                CompleteUnvaultRequestOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<CompleteUnvaultRequestOwnedView>
+        for ::buffa::OwnedView<CompleteUnvaultRequestView<'static>> {
+            fn from(wrapper: CompleteUnvaultRequestOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<
+            ::buffa::OwnedView<CompleteUnvaultRequestView<'static>>,
+        > for CompleteUnvaultRequestOwnedView {
+            fn as_ref(
+                &self,
+            ) -> &::buffa::OwnedView<CompleteUnvaultRequestView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::CompleteUnvaultRequest {
+            type View<'a> = CompleteUnvaultRequestView<'a>;
+            type ViewHandle = CompleteUnvaultRequestOwnedView;
+        }
+        impl ::serde::Serialize for CompleteUnvaultRequestOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct CompleteUnvaultResponseView<'a> {
+            /// Field 1: `txid`
+            pub txid: ::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ReverseHexView<'a>,
+            >,
+        }
+        impl<'a> ::buffa::MessageView<'a> for CompleteUnvaultResponseView<'a> {
+            type Owned = super::super::CompleteUnvaultResponse;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                _before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.txid.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.txid = ::buffa::MessageFieldView::set(
+                                    <super::super::super::super::common::v1::__buffa::view::ReverseHexView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::CompleteUnvaultResponse,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::CompleteUnvaultResponse,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::CompleteUnvaultResponse {
+                    txid: match self.txid.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::super::super::common::v1::ReverseHex,
+                                ::buffa::Inline<
+                                    super::super::super::super::common::v1::ReverseHex,
+                                >,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for CompleteUnvaultResponseView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if self.txid.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.txid.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                __cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if self.txid.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        1u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.txid.write_to(__cache, buf);
+                }
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for CompleteUnvaultResponseView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                {
+                    if let ::core::option::Option::Some(__v) = self.txid.as_option() {
+                        __map.serialize_entry("txid", __v)?;
+                    }
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for CompleteUnvaultResponseView<'a> {
+            const PACKAGE: &'static str = "cusf.mainchain.v1";
+            const NAME: &'static str = "CompleteUnvaultResponse";
+            const FULL_NAME: &'static str = "cusf.mainchain.v1.CompleteUnvaultResponse";
+            const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.CompleteUnvaultResponse";
+        }
+        ::buffa::impl_default_view_instance!(CompleteUnvaultResponseView);
+        ::buffa::impl_view_reborrow!(CompleteUnvaultResponseView);
+        /** Self-contained, `'static` owned view of a `CompleteUnvaultResponse` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`CompleteUnvaultResponseView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`CompleteUnvaultResponseView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct CompleteUnvaultResponseOwnedView(
+            ::buffa::OwnedView<CompleteUnvaultResponseView<'static>>,
+        );
+        impl CompleteUnvaultResponseOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CompleteUnvaultResponseOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CompleteUnvaultResponseOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::CompleteUnvaultResponse,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    CompleteUnvaultResponseOwnedView(
+                        ::buffa::OwnedView::from_owned(msg)?,
+                    ),
+                )
+            }
+            /// Borrow the full [`CompleteUnvaultResponseView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &CompleteUnvaultResponseView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::CompleteUnvaultResponse {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Field 1: `txid`
+            #[must_use]
+            pub fn txid(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ReverseHexView<'_>,
+            > {
+                &self.0.reborrow().txid
+            }
+        }
+        impl ::core::convert::From<
+            ::buffa::OwnedView<CompleteUnvaultResponseView<'static>>,
+        > for CompleteUnvaultResponseOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<CompleteUnvaultResponseView<'static>>,
+            ) -> Self {
+                CompleteUnvaultResponseOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<CompleteUnvaultResponseOwnedView>
+        for ::buffa::OwnedView<CompleteUnvaultResponseView<'static>> {
+            fn from(wrapper: CompleteUnvaultResponseOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<
+            ::buffa::OwnedView<CompleteUnvaultResponseView<'static>>,
+        > for CompleteUnvaultResponseOwnedView {
+            fn as_ref(
+                &self,
+            ) -> &::buffa::OwnedView<CompleteUnvaultResponseView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::CompleteUnvaultResponse {
+            type View<'a> = CompleteUnvaultResponseView<'a>;
+            type ViewHandle = CompleteUnvaultResponseOwnedView;
+        }
+        impl ::serde::Serialize for CompleteUnvaultResponseOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct RecoverVaultRequestView<'a> {
+            /// A vaulted or unvaulting output.
+            ///
+            /// Field 1: `txid`
+            pub txid: ::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ReverseHexView<'a>,
+            >,
+            /// Field 2: `vout`
+            pub vout: u32,
+            /// Optional base64 PSBT that pays the recovery's fee, for when this wallet
+            /// has no confirmed coin to pay it with. Its inputs must all be finalized
+            /// and signed ALL|ANYONECANPAY (e.g. Bitcoin Core's `walletprocesspsbt` with
+            /// `sighashtype` "ALL|ANYONECANPAY"), its nLockTime must be the one this
+            /// enforcer's spends carry (0 on Bitcoin), and its output 0 must pay the
+            /// output's `recovery_address` at least the output's value; any further
+            /// outputs are the funder's change. The vault input is appended to it.
+            /// It must be a version 0 PSBT: Bitcoin Core 32 and later write version 2
+            /// unless `walletcreatefundedpsbt` is given `psbt_version` 0.
+            /// Unset, a confirmed coin of this wallet pays the fee.
+            ///
+            /// Field 3: `funding_psbt`
+            pub funding_psbt: &'a str,
+        }
+        impl<'a> ::buffa::MessageView<'a> for RecoverVaultRequestView<'a> {
+            type Owned = super::super::RecoverVaultRequest;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                _before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.txid.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.txid = ::buffa::MessageFieldView::set(
+                                    <super::super::super::super::common::v1::__buffa::view::ReverseHexView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        view.vout = ::buffa::types::decode_uint32(&mut cur)?;
+                    }
+                    3u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        view.funding_psbt = ::buffa::types::borrow_str(&mut cur)?;
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::RecoverVaultRequest,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::RecoverVaultRequest,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::RecoverVaultRequest {
+                    txid: match self.txid.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::super::super::common::v1::ReverseHex,
+                                ::buffa::Inline<
+                                    super::super::super::super::common::v1::ReverseHex,
+                                >,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
+                    vout: self.vout,
+                    funding_psbt: self.funding_psbt.to_string(),
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for RecoverVaultRequestView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if self.txid.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.txid.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                if self.vout != 0u32 {
+                    size += 1u64 + ::buffa::types::uint32_encoded_len(self.vout) as u64;
+                }
+                if !self.funding_psbt.is_empty() {
+                    size
+                        += 1u64
+                            + ::buffa::types::string_encoded_len(&self.funding_psbt)
+                                as u64;
+                }
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                __cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if self.txid.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        1u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.txid.write_to(__cache, buf);
+                }
+                if self.vout != 0u32 {
+                    ::buffa::types::put_uint32_field(2u32, self.vout, buf);
+                }
+                if !self.funding_psbt.is_empty() {
+                    ::buffa::types::put_string_field(3u32, &self.funding_psbt, buf);
+                }
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for RecoverVaultRequestView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                {
+                    if let ::core::option::Option::Some(__v) = self.txid.as_option() {
+                        __map.serialize_entry("txid", __v)?;
+                    }
+                }
+                if !::buffa::json_helpers::skip_if::is_zero_u32(&self.vout) {
+                    __map
+                        .serialize_entry(
+                            "vout",
+                            &::buffa::json_helpers::ProtoJson(&self.vout),
+                        )?;
+                }
+                if !::buffa::json_helpers::skip_if::is_empty_str(self.funding_psbt) {
+                    __map.serialize_entry("fundingPsbt", self.funding_psbt)?;
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for RecoverVaultRequestView<'a> {
+            const PACKAGE: &'static str = "cusf.mainchain.v1";
+            const NAME: &'static str = "RecoverVaultRequest";
+            const FULL_NAME: &'static str = "cusf.mainchain.v1.RecoverVaultRequest";
+            const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.RecoverVaultRequest";
+        }
+        ::buffa::impl_default_view_instance!(RecoverVaultRequestView);
+        ::buffa::impl_view_reborrow!(RecoverVaultRequestView);
+        /** Self-contained, `'static` owned view of a `RecoverVaultRequest` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`RecoverVaultRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`RecoverVaultRequestView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct RecoverVaultRequestOwnedView(
+            ::buffa::OwnedView<RecoverVaultRequestView<'static>>,
+        );
+        impl RecoverVaultRequestOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    RecoverVaultRequestOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    RecoverVaultRequestOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::RecoverVaultRequest,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    RecoverVaultRequestOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                )
+            }
+            /// Borrow the full [`RecoverVaultRequestView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &RecoverVaultRequestView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::RecoverVaultRequest {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// A vaulted or unvaulting output.
+            ///
+            /// Field 1: `txid`
+            #[must_use]
+            pub fn txid(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ReverseHexView<'_>,
+            > {
+                &self.0.reborrow().txid
+            }
+            /// Field 2: `vout`
+            #[must_use]
+            pub fn vout(&self) -> u32 {
+                self.0.reborrow().vout
+            }
+            /// Optional base64 PSBT that pays the recovery's fee, for when this wallet
+            /// has no confirmed coin to pay it with. Its inputs must all be finalized
+            /// and signed ALL|ANYONECANPAY (e.g. Bitcoin Core's `walletprocesspsbt` with
+            /// `sighashtype` "ALL|ANYONECANPAY"), its nLockTime must be the one this
+            /// enforcer's spends carry (0 on Bitcoin), and its output 0 must pay the
+            /// output's `recovery_address` at least the output's value; any further
+            /// outputs are the funder's change. The vault input is appended to it.
+            /// It must be a version 0 PSBT: Bitcoin Core 32 and later write version 2
+            /// unless `walletcreatefundedpsbt` is given `psbt_version` 0.
+            /// Unset, a confirmed coin of this wallet pays the fee.
+            ///
+            /// Field 3: `funding_psbt`
+            #[must_use]
+            pub fn funding_psbt(&self) -> &'_ str {
+                self.0.reborrow().funding_psbt
+            }
+        }
+        impl ::core::convert::From<::buffa::OwnedView<RecoverVaultRequestView<'static>>>
+        for RecoverVaultRequestOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<RecoverVaultRequestView<'static>>,
+            ) -> Self {
+                RecoverVaultRequestOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<RecoverVaultRequestOwnedView>
+        for ::buffa::OwnedView<RecoverVaultRequestView<'static>> {
+            fn from(wrapper: RecoverVaultRequestOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<::buffa::OwnedView<RecoverVaultRequestView<'static>>>
+        for RecoverVaultRequestOwnedView {
+            fn as_ref(&self) -> &::buffa::OwnedView<RecoverVaultRequestView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::RecoverVaultRequest {
+            type View<'a> = RecoverVaultRequestView<'a>;
+            type ViewHandle = RecoverVaultRequestOwnedView;
+        }
+        impl ::serde::Serialize for RecoverVaultRequestOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
+        #[derive(Clone, Debug, Default)]
+        pub struct RecoverVaultResponseView<'a> {
+            /// Field 1: `txid`
+            pub txid: ::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ReverseHexView<'a>,
+            >,
+        }
+        impl<'a> ::buffa::MessageView<'a> for RecoverVaultResponseView<'a> {
+            type Owned = super::super::RecoverVaultResponse;
+            fn decode_view(
+                buf: &'a [u8],
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                let __limit = ::core::cell::Cell::new(
+                    ::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT,
+                );
+                <Self as ::buffa::MessageView>::decode_view_ctx(
+                    buf,
+                    ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit),
+                )
+            }
+            fn decode_view_with_ctx(
+                buf: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+            }
+            #[inline]
+            fn merge_view_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                cur: &'a [u8],
+                _before_tag: &'a [u8],
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+                let _ = ctx;
+                #[allow(unused_variables)]
+                let view = self;
+                let mut cur = cur;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        let __sub_ctx = ctx.descend()?;
+                        let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                        match view.txid.as_mut() {
+                            Some(existing) => {
+                                ::buffa::MessageView::merge_into_view(
+                                    existing,
+                                    sub,
+                                    __sub_ctx,
+                                )?
+                            }
+                            None => {
+                                view.txid = ::buffa::MessageFieldView::set(
+                                    <super::super::super::super::common::v1::__buffa::view::ReverseHexView as ::buffa::MessageView>::decode_view_ctx(
+                                        sub,
+                                        __sub_ctx,
+                                    )?,
+                                );
+                            }
+                        }
+                    }
+                    _ => {
+                        ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                    }
+                }
+                ::core::result::Result::Ok(cur)
+            }
+            fn to_owned_message(
+                &self,
+            ) -> ::core::result::Result<
+                super::super::RecoverVaultResponse,
+                ::buffa::DecodeError,
+            > {
+                self.to_owned_from_source(None)
+            }
+            #[allow(clippy::useless_conversion, clippy::needless_update)]
+            fn to_owned_from_source(
+                &self,
+                __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+            ) -> ::core::result::Result<
+                super::super::RecoverVaultResponse,
+                ::buffa::DecodeError,
+            > {
+                #[allow(unused_imports)]
+                use ::buffa::alloc::string::ToString as _;
+                let _ = __buffa_src;
+                ::core::result::Result::Ok(super::super::RecoverVaultResponse {
+                    txid: match self.txid.as_option() {
+                        Some(v) => {
+                            ::buffa::MessageField::<
+                                super::super::super::super::common::v1::ReverseHex,
+                                ::buffa::Inline<
+                                    super::super::super::super::common::v1::ReverseHex,
+                                >,
+                            >::some(v.to_owned_from_source(__buffa_src)?)
+                        }
+                        None => ::buffa::MessageField::none(),
+                    },
+                    ..::core::default::Default::default()
+                })
+            }
+        }
+        impl<'a> ::buffa::ViewEncode<'a> for RecoverVaultResponseView<'a> {
+            #[allow(clippy::needless_borrow, clippy::let_and_return)]
+            fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if self.txid.is_set() {
+                    let __slot = __cache.reserve();
+                    let inner_size = self.txid.compute_size(__cache);
+                    __cache.set(__slot, inner_size);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                            + inner_size as u64;
+                }
+                ::buffa::saturate_size(size)
+            }
+            #[allow(clippy::needless_borrow)]
+            fn write_to(
+                &self,
+                __cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if self.txid.is_set() {
+                    ::buffa::types::put_len_delimited_header(
+                        1u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    self.txid.write_to(__cache, buf);
+                }
+            }
+        }
+        /// Serializes this view as protobuf JSON.
+        ///
+        /// Implicit-presence fields with default values are omitted, `required`
+        /// fields are always emitted, explicit-presence (`optional`) fields are
+        /// emitted only when set, bytes fields are base64-encoded, and enum
+        /// values are their proto name strings.
+        ///
+        /// This impl uses `serialize_map(None)` because the number of emitted
+        /// fields depends on default-omission rules; serializers that require
+        /// known map lengths (e.g. `bincode`) will return a runtime error.
+        /// Use the owned message type for those formats.
+        impl<'__a> ::serde::Serialize for RecoverVaultResponseView<'__a> {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                use ::serde::ser::SerializeMap as _;
+                let mut __map = __s.serialize_map(::core::option::Option::None)?;
+                {
+                    if let ::core::option::Option::Some(__v) = self.txid.as_option() {
+                        __map.serialize_entry("txid", __v)?;
+                    }
+                }
+                __map.end()
+            }
+        }
+        impl<'a> ::buffa::MessageName for RecoverVaultResponseView<'a> {
+            const PACKAGE: &'static str = "cusf.mainchain.v1";
+            const NAME: &'static str = "RecoverVaultResponse";
+            const FULL_NAME: &'static str = "cusf.mainchain.v1.RecoverVaultResponse";
+            const TYPE_URL: &'static str = "type.googleapis.com/cusf.mainchain.v1.RecoverVaultResponse";
+        }
+        ::buffa::impl_default_view_instance!(RecoverVaultResponseView);
+        ::buffa::impl_view_reborrow!(RecoverVaultResponseView);
+        /** Self-contained, `'static` owned view of a `RecoverVaultResponse` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`RecoverVaultResponseView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`RecoverVaultResponseView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+        #[derive(Clone, Debug)]
+        pub struct RecoverVaultResponseOwnedView(
+            ::buffa::OwnedView<RecoverVaultResponseView<'static>>,
+        );
+        impl RecoverVaultResponseOwnedView {
+            /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+            ///
+            /// The view borrows directly from the buffer's data; the buffer is
+            /// retained inside the returned handle.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+            /// protobuf data.
+            pub fn decode(
+                bytes: ::buffa::bytes::Bytes,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    RecoverVaultResponseOwnedView(::buffa::OwnedView::decode(bytes)?),
+                )
+            }
+            /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+            /// max message size).
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+            /// exceeds the configured limits.
+            pub fn decode_with_options(
+                bytes: ::buffa::bytes::Bytes,
+                opts: &::buffa::DecodeOptions,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    RecoverVaultResponseOwnedView(
+                        ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                    ),
+                )
+            }
+            /// Build from an owned message via an encode → decode round-trip.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+            /// message's encoded size exceeds the 2 GiB protobuf limit, or
+            /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+            /// somehow invalid (should not happen for well-formed messages).
+            pub fn from_owned(
+                msg: &super::super::RecoverVaultResponse,
+            ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+                ::core::result::Result::Ok(
+                    RecoverVaultResponseOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                )
+            }
+            /// Borrow the full [`RecoverVaultResponseView`] with its lifetime tied to `&self`.
+            #[must_use]
+            pub fn view(&self) -> &RecoverVaultResponseView<'_> {
+                self.0.reborrow()
+            }
+            /// Convert to the owned message type.
+            ///
+            /// Infallible: this type's constructors wire-decode their
+            /// buffer, and a view produced by wire decoding always
+            /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+            /// whose contract also governs handles converted from a raw
+            /// [`::buffa::OwnedView`].
+            #[must_use]
+            pub fn to_owned_message(&self) -> super::super::RecoverVaultResponse {
+                self.0.to_owned_message()
+            }
+            /// The underlying bytes buffer.
+            #[must_use]
+            pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+                self.0.bytes()
+            }
+            /// Consume the handle, returning the underlying bytes buffer.
+            #[must_use]
+            pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+                self.0.into_bytes()
+            }
+            /// Field 1: `txid`
+            #[must_use]
+            pub fn txid(
+                &self,
+            ) -> &::buffa::MessageFieldView<
+                super::super::super::super::common::v1::__buffa::view::ReverseHexView<'_>,
+            > {
+                &self.0.reborrow().txid
+            }
+        }
+        impl ::core::convert::From<::buffa::OwnedView<RecoverVaultResponseView<'static>>>
+        for RecoverVaultResponseOwnedView {
+            fn from(
+                inner: ::buffa::OwnedView<RecoverVaultResponseView<'static>>,
+            ) -> Self {
+                RecoverVaultResponseOwnedView(inner)
+            }
+        }
+        impl ::core::convert::From<RecoverVaultResponseOwnedView>
+        for ::buffa::OwnedView<RecoverVaultResponseView<'static>> {
+            fn from(wrapper: RecoverVaultResponseOwnedView) -> Self {
+                wrapper.0
+            }
+        }
+        impl ::core::convert::AsRef<
+            ::buffa::OwnedView<RecoverVaultResponseView<'static>>,
+        > for RecoverVaultResponseOwnedView {
+            fn as_ref(&self) -> &::buffa::OwnedView<RecoverVaultResponseView<'static>> {
+                &self.0
+            }
+        }
+        impl ::buffa::HasMessageView for super::super::RecoverVaultResponse {
+            type View<'a> = RecoverVaultResponseView<'a>;
+            type ViewHandle = RecoverVaultResponseOwnedView;
+        }
+        impl ::serde::Serialize for RecoverVaultResponseOwnedView {
+            fn serialize<__S: ::serde::Serializer>(
+                &self,
+                __s: __S,
+            ) -> ::core::result::Result<__S::Ok, __S::Error> {
+                ::serde::Serialize::serialize(&self.0, __s)
+            }
+        }
         pub mod oneof {
             #[allow(unused_imports)]
             use super::*;
@@ -30812,6 +38199,18 @@ pub mod __buffa {
         reg.register_json_any(super::list_p2qh_outputs_response::__OUTPUT_JSON_ANY);
         reg.register_json_any(super::__SPEND_P2QH_REQUEST_JSON_ANY);
         reg.register_json_any(super::__SPEND_P2QH_RESPONSE_JSON_ANY);
+        reg.register_json_any(super::__VAULT_CONFIG_JSON_ANY);
+        reg.register_json_any(super::__VAULT_OUTPUT_JSON_ANY);
+        reg.register_json_any(super::__GET_VAULT_INFO_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__GET_VAULT_INFO_RESPONSE_JSON_ANY);
+        reg.register_json_any(super::__CONFIGURE_VAULT_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__CONFIGURE_VAULT_RESPONSE_JSON_ANY);
+        reg.register_json_any(super::__TRIGGER_UNVAULT_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__TRIGGER_UNVAULT_RESPONSE_JSON_ANY);
+        reg.register_json_any(super::__COMPLETE_UNVAULT_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__COMPLETE_UNVAULT_RESPONSE_JSON_ANY);
+        reg.register_json_any(super::__RECOVER_VAULT_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__RECOVER_VAULT_RESPONSE_JSON_ANY);
     }
     /// Reflection support: embedded descriptor pool shared by this
     /// package's [`Reflectable`](::buffa_descriptor::reflect::Reflectable)
@@ -31377,7 +38776,7 @@ pub mod __buffa {
             170u8, 2u8, 30u8, 71u8, 111u8, 111u8, 103u8, 108u8, 101u8, 46u8, 80u8, 114u8,
             111u8, 116u8, 111u8, 98u8, 117u8, 102u8, 46u8, 87u8, 101u8, 108u8, 108u8,
             75u8, 110u8, 111u8, 119u8, 110u8, 84u8, 121u8, 112u8, 101u8, 115u8, 98u8,
-            6u8, 112u8, 114u8, 111u8, 116u8, 111u8, 51u8, 10u8, 179u8, 49u8, 10u8, 30u8,
+            6u8, 112u8, 114u8, 111u8, 116u8, 111u8, 51u8, 10u8, 182u8, 68u8, 10u8, 30u8,
             99u8, 117u8, 115u8, 102u8, 47u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8,
             97u8, 105u8, 110u8, 47u8, 118u8, 49u8, 47u8, 119u8, 97u8, 108u8, 108u8,
             101u8, 116u8, 46u8, 112u8, 114u8, 111u8, 116u8, 111u8, 18u8, 17u8, 99u8,
@@ -31802,128 +39201,340 @@ pub mod __buffa {
             104u8, 97u8, 110u8, 103u8, 101u8, 65u8, 100u8, 100u8, 114u8, 101u8, 115u8,
             115u8, 18u8, 31u8, 10u8, 11u8, 99u8, 104u8, 97u8, 110u8, 103u8, 101u8, 95u8,
             115u8, 97u8, 116u8, 115u8, 24u8, 3u8, 32u8, 1u8, 40u8, 4u8, 82u8, 10u8, 99u8,
-            104u8, 97u8, 110u8, 103u8, 101u8, 83u8, 97u8, 116u8, 115u8, 42u8, 141u8, 1u8,
-            10u8, 10u8, 80u8, 50u8, 113u8, 104u8, 83u8, 99u8, 104u8, 101u8, 109u8, 101u8,
-            18u8, 27u8, 10u8, 23u8, 80u8, 50u8, 81u8, 72u8, 95u8, 83u8, 67u8, 72u8, 69u8,
-            77u8, 69u8, 95u8, 85u8, 78u8, 83u8, 80u8, 69u8, 67u8, 73u8, 70u8, 73u8, 69u8,
-            68u8, 16u8, 0u8, 18u8, 23u8, 10u8, 19u8, 80u8, 50u8, 81u8, 72u8, 95u8, 83u8,
-            67u8, 72u8, 69u8, 77u8, 69u8, 95u8, 77u8, 76u8, 68u8, 83u8, 65u8, 52u8, 52u8,
-            16u8, 1u8, 18u8, 23u8, 10u8, 19u8, 80u8, 50u8, 81u8, 72u8, 95u8, 83u8, 67u8,
-            72u8, 69u8, 77u8, 69u8, 95u8, 77u8, 76u8, 68u8, 83u8, 65u8, 54u8, 53u8, 16u8,
-            2u8, 18u8, 23u8, 10u8, 19u8, 80u8, 50u8, 81u8, 72u8, 95u8, 83u8, 67u8, 72u8,
-            69u8, 77u8, 69u8, 95u8, 83u8, 76u8, 72u8, 49u8, 50u8, 56u8, 83u8, 16u8, 3u8,
-            18u8, 23u8, 10u8, 19u8, 80u8, 50u8, 81u8, 72u8, 95u8, 83u8, 67u8, 72u8, 69u8,
-            77u8, 69u8, 95u8, 83u8, 76u8, 72u8, 49u8, 57u8, 50u8, 83u8, 16u8, 4u8, 50u8,
-            218u8, 9u8, 10u8, 13u8, 87u8, 97u8, 108u8, 108u8, 101u8, 116u8, 83u8, 101u8,
-            114u8, 118u8, 105u8, 99u8, 101u8, 18u8, 107u8, 10u8, 16u8, 67u8, 114u8,
-            101u8, 97u8, 116u8, 101u8, 78u8, 101u8, 119u8, 65u8, 100u8, 100u8, 114u8,
-            101u8, 115u8, 115u8, 18u8, 42u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8,
+            104u8, 97u8, 110u8, 103u8, 101u8, 83u8, 97u8, 116u8, 115u8, 34u8, 234u8, 1u8,
+            10u8, 11u8, 86u8, 97u8, 117u8, 108u8, 116u8, 67u8, 111u8, 110u8, 102u8,
+            105u8, 103u8, 18u8, 58u8, 10u8, 14u8, 116u8, 114u8, 105u8, 103u8, 103u8,
+            101u8, 114u8, 95u8, 112u8, 117u8, 98u8, 107u8, 101u8, 121u8, 24u8, 1u8, 32u8,
+            1u8, 40u8, 11u8, 50u8, 19u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 99u8,
+            111u8, 109u8, 109u8, 111u8, 110u8, 46u8, 118u8, 49u8, 46u8, 72u8, 101u8,
+            120u8, 82u8, 13u8, 116u8, 114u8, 105u8, 103u8, 103u8, 101u8, 114u8, 80u8,
+            117u8, 98u8, 107u8, 101u8, 121u8, 18u8, 33u8, 10u8, 12u8, 114u8, 101u8, 99u8,
+            111u8, 118u8, 101u8, 114u8, 121u8, 95u8, 107u8, 101u8, 121u8, 24u8, 2u8,
+            32u8, 1u8, 40u8, 9u8, 82u8, 11u8, 114u8, 101u8, 99u8, 111u8, 118u8, 101u8,
+            114u8, 121u8, 75u8, 101u8, 121u8, 18u8, 41u8, 10u8, 16u8, 114u8, 101u8, 99u8,
+            111u8, 118u8, 101u8, 114u8, 121u8, 95u8, 97u8, 100u8, 100u8, 114u8, 101u8,
+            115u8, 115u8, 24u8, 3u8, 32u8, 1u8, 40u8, 9u8, 82u8, 15u8, 114u8, 101u8,
+            99u8, 111u8, 118u8, 101u8, 114u8, 121u8, 65u8, 100u8, 100u8, 114u8, 101u8,
+            115u8, 115u8, 18u8, 44u8, 10u8, 18u8, 115u8, 112u8, 101u8, 110u8, 100u8,
+            95u8, 100u8, 101u8, 108u8, 97u8, 121u8, 95u8, 98u8, 108u8, 111u8, 99u8,
+            107u8, 115u8, 24u8, 4u8, 32u8, 1u8, 40u8, 13u8, 82u8, 16u8, 115u8, 112u8,
+            101u8, 110u8, 100u8, 68u8, 101u8, 108u8, 97u8, 121u8, 66u8, 108u8, 111u8,
+            99u8, 107u8, 115u8, 18u8, 35u8, 10u8, 13u8, 118u8, 97u8, 117u8, 108u8, 116u8,
+            95u8, 97u8, 100u8, 100u8, 114u8, 101u8, 115u8, 115u8, 24u8, 5u8, 32u8, 1u8,
+            40u8, 9u8, 82u8, 12u8, 118u8, 97u8, 117u8, 108u8, 116u8, 65u8, 100u8, 100u8,
+            114u8, 101u8, 115u8, 115u8, 34u8, 209u8, 3u8, 10u8, 11u8, 86u8, 97u8, 117u8,
+            108u8, 116u8, 79u8, 117u8, 116u8, 112u8, 117u8, 116u8, 18u8, 46u8, 10u8, 4u8,
+            116u8, 120u8, 105u8, 100u8, 24u8, 1u8, 32u8, 1u8, 40u8, 11u8, 50u8, 26u8,
+            46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 99u8, 111u8, 109u8, 109u8, 111u8,
+            110u8, 46u8, 118u8, 49u8, 46u8, 82u8, 101u8, 118u8, 101u8, 114u8, 115u8,
+            101u8, 72u8, 101u8, 120u8, 82u8, 4u8, 116u8, 120u8, 105u8, 100u8, 18u8, 18u8,
+            10u8, 4u8, 118u8, 111u8, 117u8, 116u8, 24u8, 2u8, 32u8, 1u8, 40u8, 13u8,
+            82u8, 4u8, 118u8, 111u8, 117u8, 116u8, 18u8, 29u8, 10u8, 10u8, 118u8, 97u8,
+            108u8, 117u8, 101u8, 95u8, 115u8, 97u8, 116u8, 115u8, 24u8, 3u8, 32u8, 1u8,
+            40u8, 4u8, 82u8, 9u8, 118u8, 97u8, 108u8, 117u8, 101u8, 83u8, 97u8, 116u8,
+            115u8, 18u8, 58u8, 10u8, 5u8, 115u8, 116u8, 97u8, 116u8, 101u8, 24u8, 4u8,
+            32u8, 1u8, 40u8, 14u8, 50u8, 36u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8,
             109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8,
-            49u8, 46u8, 67u8, 114u8, 101u8, 97u8, 116u8, 101u8, 78u8, 101u8, 119u8, 65u8,
-            100u8, 100u8, 114u8, 101u8, 115u8, 115u8, 82u8, 101u8, 113u8, 117u8, 101u8,
-            115u8, 116u8, 26u8, 43u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8,
-            105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 67u8,
-            114u8, 101u8, 97u8, 116u8, 101u8, 78u8, 101u8, 119u8, 65u8, 100u8, 100u8,
-            114u8, 101u8, 115u8, 115u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8,
-            101u8, 18u8, 95u8, 10u8, 12u8, 67u8, 114u8, 101u8, 97u8, 116u8, 101u8, 87u8,
-            97u8, 108u8, 108u8, 101u8, 116u8, 18u8, 38u8, 46u8, 99u8, 117u8, 115u8,
-            102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8,
-            46u8, 118u8, 49u8, 46u8, 67u8, 114u8, 101u8, 97u8, 116u8, 101u8, 87u8, 97u8,
-            108u8, 108u8, 101u8, 116u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8,
-            26u8, 39u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8,
-            99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 67u8, 114u8, 101u8,
-            97u8, 116u8, 101u8, 87u8, 97u8, 108u8, 108u8, 101u8, 116u8, 82u8, 101u8,
-            115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 18u8, 83u8, 10u8, 8u8, 70u8, 117u8,
-            108u8, 108u8, 83u8, 99u8, 97u8, 110u8, 18u8, 34u8, 46u8, 99u8, 117u8, 115u8,
-            102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8,
-            46u8, 118u8, 49u8, 46u8, 70u8, 117u8, 108u8, 108u8, 83u8, 99u8, 97u8, 110u8,
-            82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 35u8, 46u8, 99u8,
+            49u8, 46u8, 86u8, 97u8, 117u8, 108u8, 116u8, 79u8, 117u8, 116u8, 112u8,
+            117u8, 116u8, 46u8, 83u8, 116u8, 97u8, 116u8, 101u8, 82u8, 5u8, 115u8, 116u8,
+            97u8, 116u8, 101u8, 18u8, 41u8, 10u8, 16u8, 99u8, 111u8, 110u8, 102u8, 105u8,
+            114u8, 109u8, 101u8, 100u8, 95u8, 104u8, 101u8, 105u8, 103u8, 104u8, 116u8,
+            24u8, 5u8, 32u8, 1u8, 40u8, 13u8, 82u8, 15u8, 99u8, 111u8, 110u8, 102u8,
+            105u8, 114u8, 109u8, 101u8, 100u8, 72u8, 101u8, 105u8, 103u8, 104u8, 116u8,
+            18u8, 35u8, 10u8, 13u8, 117u8, 110u8, 108u8, 111u8, 99u8, 107u8, 95u8, 104u8,
+            101u8, 105u8, 103u8, 104u8, 116u8, 24u8, 6u8, 32u8, 1u8, 40u8, 13u8, 82u8,
+            12u8, 117u8, 110u8, 108u8, 111u8, 99u8, 107u8, 72u8, 101u8, 105u8, 103u8,
+            104u8, 116u8, 18u8, 37u8, 10u8, 14u8, 116u8, 97u8, 114u8, 103u8, 101u8,
+            116u8, 95u8, 97u8, 100u8, 100u8, 114u8, 101u8, 115u8, 115u8, 24u8, 7u8, 32u8,
+            1u8, 40u8, 9u8, 82u8, 13u8, 116u8, 97u8, 114u8, 103u8, 101u8, 116u8, 65u8,
+            100u8, 100u8, 114u8, 101u8, 115u8, 115u8, 18u8, 31u8, 10u8, 11u8, 116u8,
+            97u8, 114u8, 103u8, 101u8, 116u8, 95u8, 115u8, 97u8, 116u8, 115u8, 24u8, 8u8,
+            32u8, 1u8, 40u8, 4u8, 82u8, 10u8, 116u8, 97u8, 114u8, 103u8, 101u8, 116u8,
+            83u8, 97u8, 116u8, 115u8, 18u8, 41u8, 10u8, 16u8, 114u8, 101u8, 99u8, 111u8,
+            118u8, 101u8, 114u8, 121u8, 95u8, 97u8, 100u8, 100u8, 114u8, 101u8, 115u8,
+            115u8, 24u8, 9u8, 32u8, 1u8, 40u8, 9u8, 82u8, 15u8, 114u8, 101u8, 99u8,
+            111u8, 118u8, 101u8, 114u8, 121u8, 65u8, 100u8, 100u8, 114u8, 101u8, 115u8,
+            115u8, 34u8, 96u8, 10u8, 5u8, 83u8, 116u8, 97u8, 116u8, 101u8, 18u8, 21u8,
+            10u8, 17u8, 83u8, 84u8, 65u8, 84u8, 69u8, 95u8, 85u8, 78u8, 83u8, 80u8, 69u8,
+            67u8, 73u8, 70u8, 73u8, 69u8, 68u8, 16u8, 0u8, 18u8, 17u8, 10u8, 13u8, 83u8,
+            84u8, 65u8, 84u8, 69u8, 95u8, 86u8, 65u8, 85u8, 76u8, 84u8, 69u8, 68u8, 16u8,
+            1u8, 18u8, 20u8, 10u8, 16u8, 83u8, 84u8, 65u8, 84u8, 69u8, 95u8, 85u8, 78u8,
+            86u8, 65u8, 85u8, 76u8, 84u8, 73u8, 78u8, 71u8, 16u8, 2u8, 18u8, 23u8, 10u8,
+            19u8, 83u8, 84u8, 65u8, 84u8, 69u8, 95u8, 85u8, 78u8, 86u8, 65u8, 85u8, 76u8,
+            84u8, 95u8, 82u8, 69u8, 65u8, 68u8, 89u8, 16u8, 3u8, 34u8, 21u8, 10u8, 19u8,
+            71u8, 101u8, 116u8, 86u8, 97u8, 117u8, 108u8, 116u8, 73u8, 110u8, 102u8,
+            111u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 34u8, 243u8, 1u8,
+            10u8, 20u8, 71u8, 101u8, 116u8, 86u8, 97u8, 117u8, 108u8, 116u8, 73u8, 110u8,
+            102u8, 111u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 18u8,
+            54u8, 10u8, 6u8, 99u8, 111u8, 110u8, 102u8, 105u8, 103u8, 24u8, 1u8, 32u8,
+            1u8, 40u8, 11u8, 50u8, 30u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8,
+            97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8,
+            86u8, 97u8, 117u8, 108u8, 116u8, 67u8, 111u8, 110u8, 102u8, 105u8, 103u8,
+            82u8, 6u8, 99u8, 111u8, 110u8, 102u8, 105u8, 103u8, 18u8, 33u8, 10u8, 12u8,
+            118u8, 97u8, 117u8, 108u8, 116u8, 101u8, 100u8, 95u8, 115u8, 97u8, 116u8,
+            115u8, 24u8, 2u8, 32u8, 1u8, 40u8, 4u8, 82u8, 11u8, 118u8, 97u8, 117u8,
+            108u8, 116u8, 101u8, 100u8, 83u8, 97u8, 116u8, 115u8, 18u8, 39u8, 10u8, 15u8,
+            117u8, 110u8, 118u8, 97u8, 117u8, 108u8, 116u8, 105u8, 110u8, 103u8, 95u8,
+            115u8, 97u8, 116u8, 115u8, 24u8, 3u8, 32u8, 1u8, 40u8, 4u8, 82u8, 14u8,
+            117u8, 110u8, 118u8, 97u8, 117u8, 108u8, 116u8, 105u8, 110u8, 103u8, 83u8,
+            97u8, 116u8, 115u8, 18u8, 56u8, 10u8, 7u8, 111u8, 117u8, 116u8, 112u8, 117u8,
+            116u8, 115u8, 24u8, 4u8, 32u8, 3u8, 40u8, 11u8, 50u8, 30u8, 46u8, 99u8,
             117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8,
-            105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 70u8, 117u8, 108u8, 108u8, 83u8, 99u8,
-            97u8, 110u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 18u8,
-            94u8, 10u8, 10u8, 71u8, 101u8, 116u8, 66u8, 97u8, 108u8, 97u8, 110u8, 99u8,
-            101u8, 18u8, 36u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8,
-            110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 71u8, 101u8,
-            116u8, 66u8, 97u8, 108u8, 97u8, 110u8, 99u8, 101u8, 82u8, 101u8, 113u8,
-            117u8, 101u8, 115u8, 116u8, 26u8, 37u8, 46u8, 99u8, 117u8, 115u8, 102u8,
+            105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 86u8, 97u8, 117u8, 108u8, 116u8, 79u8,
+            117u8, 116u8, 112u8, 117u8, 116u8, 82u8, 7u8, 111u8, 117u8, 116u8, 112u8,
+            117u8, 116u8, 115u8, 18u8, 29u8, 10u8, 10u8, 116u8, 105u8, 112u8, 95u8,
+            104u8, 101u8, 105u8, 103u8, 104u8, 116u8, 24u8, 5u8, 32u8, 1u8, 40u8, 13u8,
+            82u8, 9u8, 116u8, 105u8, 112u8, 72u8, 101u8, 105u8, 103u8, 104u8, 116u8,
+            34u8, 104u8, 10u8, 21u8, 67u8, 111u8, 110u8, 102u8, 105u8, 103u8, 117u8,
+            114u8, 101u8, 86u8, 97u8, 117u8, 108u8, 116u8, 82u8, 101u8, 113u8, 117u8,
+            101u8, 115u8, 116u8, 18u8, 33u8, 10u8, 12u8, 114u8, 101u8, 99u8, 111u8,
+            118u8, 101u8, 114u8, 121u8, 95u8, 107u8, 101u8, 121u8, 24u8, 1u8, 32u8, 1u8,
+            40u8, 9u8, 82u8, 11u8, 114u8, 101u8, 99u8, 111u8, 118u8, 101u8, 114u8, 121u8,
+            75u8, 101u8, 121u8, 18u8, 44u8, 10u8, 18u8, 115u8, 112u8, 101u8, 110u8,
+            100u8, 95u8, 100u8, 101u8, 108u8, 97u8, 121u8, 95u8, 98u8, 108u8, 111u8,
+            99u8, 107u8, 115u8, 24u8, 2u8, 32u8, 1u8, 40u8, 13u8, 82u8, 16u8, 115u8,
+            112u8, 101u8, 110u8, 100u8, 68u8, 101u8, 108u8, 97u8, 121u8, 66u8, 108u8,
+            111u8, 99u8, 107u8, 115u8, 34u8, 127u8, 10u8, 22u8, 67u8, 111u8, 110u8,
+            102u8, 105u8, 103u8, 117u8, 114u8, 101u8, 86u8, 97u8, 117u8, 108u8, 116u8,
+            82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 18u8, 54u8, 10u8, 6u8,
+            99u8, 111u8, 110u8, 102u8, 105u8, 103u8, 24u8, 1u8, 32u8, 1u8, 40u8, 11u8,
+            50u8, 30u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8,
+            99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 86u8, 97u8, 117u8,
+            108u8, 116u8, 67u8, 111u8, 110u8, 102u8, 105u8, 103u8, 82u8, 6u8, 99u8,
+            111u8, 110u8, 102u8, 105u8, 103u8, 18u8, 45u8, 10u8, 18u8, 100u8, 105u8,
+            115u8, 99u8, 111u8, 118u8, 101u8, 114u8, 101u8, 100u8, 95u8, 111u8, 117u8,
+            116u8, 112u8, 117u8, 116u8, 115u8, 24u8, 2u8, 32u8, 1u8, 40u8, 13u8, 82u8,
+            17u8, 100u8, 105u8, 115u8, 99u8, 111u8, 118u8, 101u8, 114u8, 101u8, 100u8,
+            79u8, 117u8, 116u8, 112u8, 117u8, 116u8, 115u8, 34u8, 236u8, 1u8, 10u8, 21u8,
+            84u8, 114u8, 105u8, 103u8, 103u8, 101u8, 114u8, 85u8, 110u8, 118u8, 97u8,
+            117u8, 108u8, 116u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 18u8,
+            46u8, 10u8, 4u8, 116u8, 120u8, 105u8, 100u8, 24u8, 1u8, 32u8, 1u8, 40u8,
+            11u8, 50u8, 26u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 99u8, 111u8, 109u8,
+            109u8, 111u8, 110u8, 46u8, 118u8, 49u8, 46u8, 82u8, 101u8, 118u8, 101u8,
+            114u8, 115u8, 101u8, 72u8, 101u8, 120u8, 82u8, 4u8, 116u8, 120u8, 105u8,
+            100u8, 18u8, 18u8, 10u8, 4u8, 118u8, 111u8, 117u8, 116u8, 24u8, 2u8, 32u8,
+            1u8, 40u8, 13u8, 82u8, 4u8, 118u8, 111u8, 117u8, 116u8, 18u8, 32u8, 10u8,
+            11u8, 100u8, 101u8, 115u8, 116u8, 105u8, 110u8, 97u8, 116u8, 105u8, 111u8,
+            110u8, 24u8, 3u8, 32u8, 1u8, 40u8, 9u8, 82u8, 11u8, 100u8, 101u8, 115u8,
+            116u8, 105u8, 110u8, 97u8, 116u8, 105u8, 111u8, 110u8, 18u8, 31u8, 10u8,
+            11u8, 97u8, 109u8, 111u8, 117u8, 110u8, 116u8, 95u8, 115u8, 97u8, 116u8,
+            115u8, 24u8, 4u8, 32u8, 1u8, 40u8, 4u8, 82u8, 10u8, 97u8, 109u8, 111u8,
+            117u8, 110u8, 116u8, 83u8, 97u8, 116u8, 115u8, 18u8, 76u8, 10u8, 19u8, 119u8,
+            105u8, 116u8, 104u8, 100u8, 114u8, 97u8, 119u8, 97u8, 108u8, 95u8, 102u8,
+            101u8, 101u8, 95u8, 115u8, 97u8, 116u8, 115u8, 24u8, 5u8, 32u8, 1u8, 40u8,
+            11u8, 50u8, 28u8, 46u8, 103u8, 111u8, 111u8, 103u8, 108u8, 101u8, 46u8,
+            112u8, 114u8, 111u8, 116u8, 111u8, 98u8, 117u8, 102u8, 46u8, 85u8, 73u8,
+            110u8, 116u8, 54u8, 52u8, 86u8, 97u8, 108u8, 117u8, 101u8, 82u8, 17u8, 119u8,
+            105u8, 116u8, 104u8, 100u8, 114u8, 97u8, 119u8, 97u8, 108u8, 70u8, 101u8,
+            101u8, 83u8, 97u8, 116u8, 115u8, 34u8, 107u8, 10u8, 22u8, 84u8, 114u8, 105u8,
+            103u8, 103u8, 101u8, 114u8, 85u8, 110u8, 118u8, 97u8, 117u8, 108u8, 116u8,
+            82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 18u8, 46u8, 10u8, 4u8,
+            116u8, 120u8, 105u8, 100u8, 24u8, 1u8, 32u8, 1u8, 40u8, 11u8, 50u8, 26u8,
+            46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 99u8, 111u8, 109u8, 109u8, 111u8,
+            110u8, 46u8, 118u8, 49u8, 46u8, 82u8, 101u8, 118u8, 101u8, 114u8, 115u8,
+            101u8, 72u8, 101u8, 120u8, 82u8, 4u8, 116u8, 120u8, 105u8, 100u8, 18u8, 33u8,
+            10u8, 12u8, 116u8, 114u8, 105u8, 103u8, 103u8, 101u8, 114u8, 95u8, 118u8,
+            111u8, 117u8, 116u8, 24u8, 2u8, 32u8, 1u8, 40u8, 13u8, 82u8, 11u8, 116u8,
+            114u8, 105u8, 103u8, 103u8, 101u8, 114u8, 86u8, 111u8, 117u8, 116u8, 34u8,
+            92u8, 10u8, 22u8, 67u8, 111u8, 109u8, 112u8, 108u8, 101u8, 116u8, 101u8,
+            85u8, 110u8, 118u8, 97u8, 117u8, 108u8, 116u8, 82u8, 101u8, 113u8, 117u8,
+            101u8, 115u8, 116u8, 18u8, 46u8, 10u8, 4u8, 116u8, 120u8, 105u8, 100u8, 24u8,
+            1u8, 32u8, 1u8, 40u8, 11u8, 50u8, 26u8, 46u8, 99u8, 117u8, 115u8, 102u8,
+            46u8, 99u8, 111u8, 109u8, 109u8, 111u8, 110u8, 46u8, 118u8, 49u8, 46u8, 82u8,
+            101u8, 118u8, 101u8, 114u8, 115u8, 101u8, 72u8, 101u8, 120u8, 82u8, 4u8,
+            116u8, 120u8, 105u8, 100u8, 18u8, 18u8, 10u8, 4u8, 118u8, 111u8, 117u8,
+            116u8, 24u8, 2u8, 32u8, 1u8, 40u8, 13u8, 82u8, 4u8, 118u8, 111u8, 117u8,
+            116u8, 34u8, 73u8, 10u8, 23u8, 67u8, 111u8, 109u8, 112u8, 108u8, 101u8,
+            116u8, 101u8, 85u8, 110u8, 118u8, 97u8, 117u8, 108u8, 116u8, 82u8, 101u8,
+            115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 18u8, 46u8, 10u8, 4u8, 116u8,
+            120u8, 105u8, 100u8, 24u8, 1u8, 32u8, 1u8, 40u8, 11u8, 50u8, 26u8, 46u8,
+            99u8, 117u8, 115u8, 102u8, 46u8, 99u8, 111u8, 109u8, 109u8, 111u8, 110u8,
+            46u8, 118u8, 49u8, 46u8, 82u8, 101u8, 118u8, 101u8, 114u8, 115u8, 101u8,
+            72u8, 101u8, 120u8, 82u8, 4u8, 116u8, 120u8, 105u8, 100u8, 34u8, 124u8, 10u8,
+            19u8, 82u8, 101u8, 99u8, 111u8, 118u8, 101u8, 114u8, 86u8, 97u8, 117u8,
+            108u8, 116u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 18u8, 46u8,
+            10u8, 4u8, 116u8, 120u8, 105u8, 100u8, 24u8, 1u8, 32u8, 1u8, 40u8, 11u8,
+            50u8, 26u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 99u8, 111u8, 109u8, 109u8,
+            111u8, 110u8, 46u8, 118u8, 49u8, 46u8, 82u8, 101u8, 118u8, 101u8, 114u8,
+            115u8, 101u8, 72u8, 101u8, 120u8, 82u8, 4u8, 116u8, 120u8, 105u8, 100u8,
+            18u8, 18u8, 10u8, 4u8, 118u8, 111u8, 117u8, 116u8, 24u8, 2u8, 32u8, 1u8,
+            40u8, 13u8, 82u8, 4u8, 118u8, 111u8, 117u8, 116u8, 18u8, 33u8, 10u8, 12u8,
+            102u8, 117u8, 110u8, 100u8, 105u8, 110u8, 103u8, 95u8, 112u8, 115u8, 98u8,
+            116u8, 24u8, 3u8, 32u8, 1u8, 40u8, 9u8, 82u8, 11u8, 102u8, 117u8, 110u8,
+            100u8, 105u8, 110u8, 103u8, 80u8, 115u8, 98u8, 116u8, 34u8, 70u8, 10u8, 20u8,
+            82u8, 101u8, 99u8, 111u8, 118u8, 101u8, 114u8, 86u8, 97u8, 117u8, 108u8,
+            116u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 18u8, 46u8,
+            10u8, 4u8, 116u8, 120u8, 105u8, 100u8, 24u8, 1u8, 32u8, 1u8, 40u8, 11u8,
+            50u8, 26u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 99u8, 111u8, 109u8, 109u8,
+            111u8, 110u8, 46u8, 118u8, 49u8, 46u8, 82u8, 101u8, 118u8, 101u8, 114u8,
+            115u8, 101u8, 72u8, 101u8, 120u8, 82u8, 4u8, 116u8, 120u8, 105u8, 100u8,
+            42u8, 141u8, 1u8, 10u8, 10u8, 80u8, 50u8, 113u8, 104u8, 83u8, 99u8, 104u8,
+            101u8, 109u8, 101u8, 18u8, 27u8, 10u8, 23u8, 80u8, 50u8, 81u8, 72u8, 95u8,
+            83u8, 67u8, 72u8, 69u8, 77u8, 69u8, 95u8, 85u8, 78u8, 83u8, 80u8, 69u8, 67u8,
+            73u8, 70u8, 73u8, 69u8, 68u8, 16u8, 0u8, 18u8, 23u8, 10u8, 19u8, 80u8, 50u8,
+            81u8, 72u8, 95u8, 83u8, 67u8, 72u8, 69u8, 77u8, 69u8, 95u8, 77u8, 76u8, 68u8,
+            83u8, 65u8, 52u8, 52u8, 16u8, 1u8, 18u8, 23u8, 10u8, 19u8, 80u8, 50u8, 81u8,
+            72u8, 95u8, 83u8, 67u8, 72u8, 69u8, 77u8, 69u8, 95u8, 77u8, 76u8, 68u8, 83u8,
+            65u8, 54u8, 53u8, 16u8, 2u8, 18u8, 23u8, 10u8, 19u8, 80u8, 50u8, 81u8, 72u8,
+            95u8, 83u8, 67u8, 72u8, 69u8, 77u8, 69u8, 95u8, 83u8, 76u8, 72u8, 49u8, 50u8,
+            56u8, 83u8, 16u8, 3u8, 18u8, 23u8, 10u8, 19u8, 80u8, 50u8, 81u8, 72u8, 95u8,
+            83u8, 67u8, 72u8, 69u8, 77u8, 69u8, 95u8, 83u8, 76u8, 72u8, 49u8, 57u8, 50u8,
+            83u8, 16u8, 4u8, 50u8, 217u8, 13u8, 10u8, 13u8, 87u8, 97u8, 108u8, 108u8,
+            101u8, 116u8, 83u8, 101u8, 114u8, 118u8, 105u8, 99u8, 101u8, 18u8, 107u8,
+            10u8, 16u8, 67u8, 114u8, 101u8, 97u8, 116u8, 101u8, 78u8, 101u8, 119u8, 65u8,
+            100u8, 100u8, 114u8, 101u8, 115u8, 115u8, 18u8, 42u8, 46u8, 99u8, 117u8,
+            115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8,
+            110u8, 46u8, 118u8, 49u8, 46u8, 67u8, 114u8, 101u8, 97u8, 116u8, 101u8, 78u8,
+            101u8, 119u8, 65u8, 100u8, 100u8, 114u8, 101u8, 115u8, 115u8, 82u8, 101u8,
+            113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 43u8, 46u8, 99u8, 117u8, 115u8,
+            102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8,
+            46u8, 118u8, 49u8, 46u8, 67u8, 114u8, 101u8, 97u8, 116u8, 101u8, 78u8, 101u8,
+            119u8, 65u8, 100u8, 100u8, 114u8, 101u8, 115u8, 115u8, 82u8, 101u8, 115u8,
+            112u8, 111u8, 110u8, 115u8, 101u8, 18u8, 95u8, 10u8, 12u8, 67u8, 114u8,
+            101u8, 97u8, 116u8, 101u8, 87u8, 97u8, 108u8, 108u8, 101u8, 116u8, 18u8,
+            38u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8,
+            104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 67u8, 114u8, 101u8, 97u8,
+            116u8, 101u8, 87u8, 97u8, 108u8, 108u8, 101u8, 116u8, 82u8, 101u8, 113u8,
+            117u8, 101u8, 115u8, 116u8, 26u8, 39u8, 46u8, 99u8, 117u8, 115u8, 102u8,
+            46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8,
+            118u8, 49u8, 46u8, 67u8, 114u8, 101u8, 97u8, 116u8, 101u8, 87u8, 97u8, 108u8,
+            108u8, 101u8, 116u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8,
+            18u8, 83u8, 10u8, 8u8, 70u8, 117u8, 108u8, 108u8, 83u8, 99u8, 97u8, 110u8,
+            18u8, 34u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8,
+            99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 70u8, 117u8, 108u8,
+            108u8, 83u8, 99u8, 97u8, 110u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8,
+            116u8, 26u8, 35u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8,
+            110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 70u8, 117u8,
+            108u8, 108u8, 83u8, 99u8, 97u8, 110u8, 82u8, 101u8, 115u8, 112u8, 111u8,
+            110u8, 115u8, 101u8, 18u8, 94u8, 10u8, 10u8, 71u8, 101u8, 116u8, 66u8, 97u8,
+            108u8, 97u8, 110u8, 99u8, 101u8, 18u8, 36u8, 46u8, 99u8, 117u8, 115u8, 102u8,
             46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8,
             118u8, 49u8, 46u8, 71u8, 101u8, 116u8, 66u8, 97u8, 108u8, 97u8, 110u8, 99u8,
-            101u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 34u8, 3u8,
-            144u8, 2u8, 1u8, 18u8, 112u8, 10u8, 16u8, 76u8, 105u8, 115u8, 116u8, 84u8,
-            114u8, 97u8, 110u8, 115u8, 97u8, 99u8, 116u8, 105u8, 111u8, 110u8, 115u8,
-            18u8, 42u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8,
-            99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 76u8, 105u8, 115u8,
-            116u8, 84u8, 114u8, 97u8, 110u8, 115u8, 97u8, 99u8, 116u8, 105u8, 111u8,
-            110u8, 115u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 43u8,
+            101u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 37u8, 46u8,
+            99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8,
+            97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 71u8, 101u8, 116u8, 66u8, 97u8,
+            108u8, 97u8, 110u8, 99u8, 101u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8,
+            115u8, 101u8, 34u8, 3u8, 144u8, 2u8, 1u8, 18u8, 112u8, 10u8, 16u8, 76u8,
+            105u8, 115u8, 116u8, 84u8, 114u8, 97u8, 110u8, 115u8, 97u8, 99u8, 116u8,
+            105u8, 111u8, 110u8, 115u8, 18u8, 42u8, 46u8, 99u8, 117u8, 115u8, 102u8,
+            46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8,
+            118u8, 49u8, 46u8, 76u8, 105u8, 115u8, 116u8, 84u8, 114u8, 97u8, 110u8,
+            115u8, 97u8, 99u8, 116u8, 105u8, 111u8, 110u8, 115u8, 82u8, 101u8, 113u8,
+            117u8, 101u8, 115u8, 116u8, 26u8, 43u8, 46u8, 99u8, 117u8, 115u8, 102u8,
+            46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8,
+            118u8, 49u8, 46u8, 76u8, 105u8, 115u8, 116u8, 84u8, 114u8, 97u8, 110u8,
+            115u8, 97u8, 99u8, 116u8, 105u8, 111u8, 110u8, 115u8, 82u8, 101u8, 115u8,
+            112u8, 111u8, 110u8, 115u8, 101u8, 34u8, 3u8, 144u8, 2u8, 1u8, 18u8, 118u8,
+            10u8, 18u8, 76u8, 105u8, 115u8, 116u8, 85u8, 110u8, 115u8, 112u8, 101u8,
+            110u8, 116u8, 79u8, 117u8, 116u8, 112u8, 117u8, 116u8, 115u8, 18u8, 44u8,
             46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8,
             104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 76u8, 105u8, 115u8,
-            116u8, 84u8, 114u8, 97u8, 110u8, 115u8, 97u8, 99u8, 116u8, 105u8, 111u8,
-            110u8, 115u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 34u8,
-            3u8, 144u8, 2u8, 1u8, 18u8, 118u8, 10u8, 18u8, 76u8, 105u8, 115u8, 116u8,
-            85u8, 110u8, 115u8, 112u8, 101u8, 110u8, 116u8, 79u8, 117u8, 116u8, 112u8,
-            117u8, 116u8, 115u8, 18u8, 44u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8,
+            116u8, 85u8, 110u8, 115u8, 112u8, 101u8, 110u8, 116u8, 79u8, 117u8, 116u8,
+            112u8, 117u8, 116u8, 115u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8,
+            26u8, 45u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8,
+            99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 76u8, 105u8, 115u8,
+            116u8, 85u8, 110u8, 115u8, 112u8, 101u8, 110u8, 116u8, 79u8, 117u8, 116u8,
+            112u8, 117u8, 116u8, 115u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8,
+            101u8, 34u8, 3u8, 144u8, 2u8, 1u8, 18u8, 85u8, 10u8, 7u8, 71u8, 101u8, 116u8,
+            73u8, 110u8, 102u8, 111u8, 18u8, 33u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8,
             109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8,
-            49u8, 46u8, 76u8, 105u8, 115u8, 116u8, 85u8, 110u8, 115u8, 112u8, 101u8,
-            110u8, 116u8, 79u8, 117u8, 116u8, 112u8, 117u8, 116u8, 115u8, 82u8, 101u8,
-            113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 45u8, 46u8, 99u8, 117u8, 115u8,
+            49u8, 46u8, 71u8, 101u8, 116u8, 73u8, 110u8, 102u8, 111u8, 82u8, 101u8,
+            113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 34u8, 46u8, 99u8, 117u8, 115u8,
             102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8,
-            46u8, 118u8, 49u8, 46u8, 76u8, 105u8, 115u8, 116u8, 85u8, 110u8, 115u8,
-            112u8, 101u8, 110u8, 116u8, 79u8, 117u8, 116u8, 112u8, 117u8, 116u8, 115u8,
-            82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 34u8, 3u8, 144u8, 2u8,
-            1u8, 18u8, 85u8, 10u8, 7u8, 71u8, 101u8, 116u8, 73u8, 110u8, 102u8, 111u8,
-            18u8, 33u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8,
-            99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 71u8, 101u8, 116u8,
-            73u8, 110u8, 102u8, 111u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8,
-            26u8, 34u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8,
-            99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 71u8, 101u8, 116u8,
-            73u8, 110u8, 102u8, 111u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8,
-            101u8, 34u8, 3u8, 144u8, 2u8, 1u8, 18u8, 104u8, 10u8, 15u8, 83u8, 101u8,
-            110u8, 100u8, 84u8, 114u8, 97u8, 110u8, 115u8, 97u8, 99u8, 116u8, 105u8,
-            111u8, 110u8, 18u8, 41u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8,
-            105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 83u8,
-            101u8, 110u8, 100u8, 84u8, 114u8, 97u8, 110u8, 115u8, 97u8, 99u8, 116u8,
-            105u8, 111u8, 110u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 26u8,
-            42u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8,
-            104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 83u8, 101u8, 110u8,
-            100u8, 84u8, 114u8, 97u8, 110u8, 115u8, 97u8, 99u8, 116u8, 105u8, 111u8,
-            110u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 18u8, 100u8,
-            10u8, 12u8, 85u8, 110u8, 108u8, 111u8, 99u8, 107u8, 87u8, 97u8, 108u8, 108u8,
-            101u8, 116u8, 18u8, 38u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8,
-            105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 85u8,
-            110u8, 108u8, 111u8, 99u8, 107u8, 87u8, 97u8, 108u8, 108u8, 101u8, 116u8,
-            82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 39u8, 46u8, 99u8,
-            117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8,
-            105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 85u8, 110u8, 108u8, 111u8, 99u8,
-            107u8, 87u8, 97u8, 108u8, 108u8, 101u8, 116u8, 82u8, 101u8, 115u8, 112u8,
-            111u8, 110u8, 115u8, 101u8, 34u8, 3u8, 144u8, 2u8, 2u8, 18u8, 110u8, 10u8,
-            17u8, 67u8, 114u8, 101u8, 97u8, 116u8, 101u8, 80u8, 50u8, 113u8, 104u8, 65u8,
-            100u8, 100u8, 114u8, 101u8, 115u8, 115u8, 18u8, 43u8, 46u8, 99u8, 117u8,
+            46u8, 118u8, 49u8, 46u8, 71u8, 101u8, 116u8, 73u8, 110u8, 102u8, 111u8, 82u8,
+            101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 34u8, 3u8, 144u8, 2u8, 1u8,
+            18u8, 104u8, 10u8, 15u8, 83u8, 101u8, 110u8, 100u8, 84u8, 114u8, 97u8, 110u8,
+            115u8, 97u8, 99u8, 116u8, 105u8, 111u8, 110u8, 18u8, 41u8, 46u8, 99u8, 117u8,
             115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8,
-            110u8, 46u8, 118u8, 49u8, 46u8, 67u8, 114u8, 101u8, 97u8, 116u8, 101u8, 80u8,
-            50u8, 113u8, 104u8, 65u8, 100u8, 100u8, 114u8, 101u8, 115u8, 115u8, 82u8,
-            101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 44u8, 46u8, 99u8, 117u8,
-            115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8,
-            110u8, 46u8, 118u8, 49u8, 46u8, 67u8, 114u8, 101u8, 97u8, 116u8, 101u8, 80u8,
-            50u8, 113u8, 104u8, 65u8, 100u8, 100u8, 114u8, 101u8, 115u8, 115u8, 82u8,
-            101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 18u8, 109u8, 10u8, 15u8,
-            76u8, 105u8, 115u8, 116u8, 80u8, 50u8, 113u8, 104u8, 79u8, 117u8, 116u8,
-            112u8, 117u8, 116u8, 115u8, 18u8, 41u8, 46u8, 99u8, 117u8, 115u8, 102u8,
+            110u8, 46u8, 118u8, 49u8, 46u8, 83u8, 101u8, 110u8, 100u8, 84u8, 114u8, 97u8,
+            110u8, 115u8, 97u8, 99u8, 116u8, 105u8, 111u8, 110u8, 82u8, 101u8, 113u8,
+            117u8, 101u8, 115u8, 116u8, 26u8, 42u8, 46u8, 99u8, 117u8, 115u8, 102u8,
             46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8,
-            118u8, 49u8, 46u8, 76u8, 105u8, 115u8, 116u8, 80u8, 50u8, 113u8, 104u8, 79u8,
-            117u8, 116u8, 112u8, 117u8, 116u8, 115u8, 82u8, 101u8, 113u8, 117u8, 101u8,
-            115u8, 116u8, 26u8, 42u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8,
-            105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 76u8,
-            105u8, 115u8, 116u8, 80u8, 50u8, 113u8, 104u8, 79u8, 117u8, 116u8, 112u8,
-            117u8, 116u8, 115u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8,
-            34u8, 3u8, 144u8, 2u8, 1u8, 18u8, 86u8, 10u8, 9u8, 83u8, 112u8, 101u8, 110u8,
-            100u8, 80u8, 50u8, 113u8, 104u8, 18u8, 35u8, 46u8, 99u8, 117u8, 115u8, 102u8,
-            46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8,
-            118u8, 49u8, 46u8, 83u8, 112u8, 101u8, 110u8, 100u8, 80u8, 50u8, 113u8,
-            104u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 36u8, 46u8,
+            118u8, 49u8, 46u8, 83u8, 101u8, 110u8, 100u8, 84u8, 114u8, 97u8, 110u8,
+            115u8, 97u8, 99u8, 116u8, 105u8, 111u8, 110u8, 82u8, 101u8, 115u8, 112u8,
+            111u8, 110u8, 115u8, 101u8, 18u8, 100u8, 10u8, 12u8, 85u8, 110u8, 108u8,
+            111u8, 99u8, 107u8, 87u8, 97u8, 108u8, 108u8, 101u8, 116u8, 18u8, 38u8, 46u8,
             99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8,
-            97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 83u8, 112u8, 101u8, 110u8,
-            100u8, 80u8, 50u8, 113u8, 104u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8,
-            115u8, 101u8, 98u8, 6u8, 112u8, 114u8, 111u8, 116u8, 111u8, 51u8,
+            97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 85u8, 110u8, 108u8, 111u8, 99u8,
+            107u8, 87u8, 97u8, 108u8, 108u8, 101u8, 116u8, 82u8, 101u8, 113u8, 117u8,
+            101u8, 115u8, 116u8, 26u8, 39u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8,
+            109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8,
+            49u8, 46u8, 85u8, 110u8, 108u8, 111u8, 99u8, 107u8, 87u8, 97u8, 108u8, 108u8,
+            101u8, 116u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 34u8,
+            3u8, 144u8, 2u8, 2u8, 18u8, 110u8, 10u8, 17u8, 67u8, 114u8, 101u8, 97u8,
+            116u8, 101u8, 80u8, 50u8, 113u8, 104u8, 65u8, 100u8, 100u8, 114u8, 101u8,
+            115u8, 115u8, 18u8, 43u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8,
+            105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 67u8,
+            114u8, 101u8, 97u8, 116u8, 101u8, 80u8, 50u8, 113u8, 104u8, 65u8, 100u8,
+            100u8, 114u8, 101u8, 115u8, 115u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8,
+            116u8, 26u8, 44u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8,
+            110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 67u8, 114u8,
+            101u8, 97u8, 116u8, 101u8, 80u8, 50u8, 113u8, 104u8, 65u8, 100u8, 100u8,
+            114u8, 101u8, 115u8, 115u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8,
+            101u8, 18u8, 109u8, 10u8, 15u8, 76u8, 105u8, 115u8, 116u8, 80u8, 50u8, 113u8,
+            104u8, 79u8, 117u8, 116u8, 112u8, 117u8, 116u8, 115u8, 18u8, 41u8, 46u8,
+            99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8,
+            97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 76u8, 105u8, 115u8, 116u8, 80u8,
+            50u8, 113u8, 104u8, 79u8, 117u8, 116u8, 112u8, 117u8, 116u8, 115u8, 82u8,
+            101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 42u8, 46u8, 99u8, 117u8,
+            115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8,
+            110u8, 46u8, 118u8, 49u8, 46u8, 76u8, 105u8, 115u8, 116u8, 80u8, 50u8, 113u8,
+            104u8, 79u8, 117u8, 116u8, 112u8, 117u8, 116u8, 115u8, 82u8, 101u8, 115u8,
+            112u8, 111u8, 110u8, 115u8, 101u8, 34u8, 3u8, 144u8, 2u8, 1u8, 18u8, 86u8,
+            10u8, 9u8, 83u8, 112u8, 101u8, 110u8, 100u8, 80u8, 50u8, 113u8, 104u8, 18u8,
+            35u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8,
+            104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 83u8, 112u8, 101u8,
+            110u8, 100u8, 80u8, 50u8, 113u8, 104u8, 82u8, 101u8, 113u8, 117u8, 101u8,
+            115u8, 116u8, 26u8, 36u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8,
+            105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 83u8,
+            112u8, 101u8, 110u8, 100u8, 80u8, 50u8, 113u8, 104u8, 82u8, 101u8, 115u8,
+            112u8, 111u8, 110u8, 115u8, 101u8, 18u8, 100u8, 10u8, 12u8, 71u8, 101u8,
+            116u8, 86u8, 97u8, 117u8, 108u8, 116u8, 73u8, 110u8, 102u8, 111u8, 18u8,
+            38u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8,
+            104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 71u8, 101u8, 116u8, 86u8,
+            97u8, 117u8, 108u8, 116u8, 73u8, 110u8, 102u8, 111u8, 82u8, 101u8, 113u8,
+            117u8, 101u8, 115u8, 116u8, 26u8, 39u8, 46u8, 99u8, 117u8, 115u8, 102u8,
+            46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8,
+            118u8, 49u8, 46u8, 71u8, 101u8, 116u8, 86u8, 97u8, 117u8, 108u8, 116u8, 73u8,
+            110u8, 102u8, 111u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8,
+            34u8, 3u8, 144u8, 2u8, 1u8, 18u8, 101u8, 10u8, 14u8, 67u8, 111u8, 110u8,
+            102u8, 105u8, 103u8, 117u8, 114u8, 101u8, 86u8, 97u8, 117u8, 108u8, 116u8,
+            18u8, 40u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8,
+            99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 67u8, 111u8, 110u8,
+            102u8, 105u8, 103u8, 117u8, 114u8, 101u8, 86u8, 97u8, 117u8, 108u8, 116u8,
+            82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 41u8, 46u8, 99u8,
+            117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8,
+            105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 67u8, 111u8, 110u8, 102u8, 105u8,
+            103u8, 117u8, 114u8, 101u8, 86u8, 97u8, 117u8, 108u8, 116u8, 82u8, 101u8,
+            115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 18u8, 101u8, 10u8, 14u8, 84u8,
+            114u8, 105u8, 103u8, 103u8, 101u8, 114u8, 85u8, 110u8, 118u8, 97u8, 117u8,
+            108u8, 116u8, 18u8, 40u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8,
+            105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 84u8,
+            114u8, 105u8, 103u8, 103u8, 101u8, 114u8, 85u8, 110u8, 118u8, 97u8, 117u8,
+            108u8, 116u8, 82u8, 101u8, 113u8, 117u8, 101u8, 115u8, 116u8, 26u8, 41u8,
+            46u8, 99u8, 117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8,
+            104u8, 97u8, 105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 84u8, 114u8, 105u8,
+            103u8, 103u8, 101u8, 114u8, 85u8, 110u8, 118u8, 97u8, 117u8, 108u8, 116u8,
+            82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 18u8, 104u8, 10u8,
+            15u8, 67u8, 111u8, 109u8, 112u8, 108u8, 101u8, 116u8, 101u8, 85u8, 110u8,
+            118u8, 97u8, 117u8, 108u8, 116u8, 18u8, 41u8, 46u8, 99u8, 117u8, 115u8,
+            102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8,
+            46u8, 118u8, 49u8, 46u8, 67u8, 111u8, 109u8, 112u8, 108u8, 101u8, 116u8,
+            101u8, 85u8, 110u8, 118u8, 97u8, 117u8, 108u8, 116u8, 82u8, 101u8, 113u8,
+            117u8, 101u8, 115u8, 116u8, 26u8, 42u8, 46u8, 99u8, 117u8, 115u8, 102u8,
+            46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8,
+            118u8, 49u8, 46u8, 67u8, 111u8, 109u8, 112u8, 108u8, 101u8, 116u8, 101u8,
+            85u8, 110u8, 118u8, 97u8, 117u8, 108u8, 116u8, 82u8, 101u8, 115u8, 112u8,
+            111u8, 110u8, 115u8, 101u8, 18u8, 95u8, 10u8, 12u8, 82u8, 101u8, 99u8, 111u8,
+            118u8, 101u8, 114u8, 86u8, 97u8, 117u8, 108u8, 116u8, 18u8, 38u8, 46u8, 99u8,
+            117u8, 115u8, 102u8, 46u8, 109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8,
+            105u8, 110u8, 46u8, 118u8, 49u8, 46u8, 82u8, 101u8, 99u8, 111u8, 118u8,
+            101u8, 114u8, 86u8, 97u8, 117u8, 108u8, 116u8, 82u8, 101u8, 113u8, 117u8,
+            101u8, 115u8, 116u8, 26u8, 39u8, 46u8, 99u8, 117u8, 115u8, 102u8, 46u8,
+            109u8, 97u8, 105u8, 110u8, 99u8, 104u8, 97u8, 105u8, 110u8, 46u8, 118u8,
+            49u8, 46u8, 82u8, 101u8, 99u8, 111u8, 118u8, 101u8, 114u8, 86u8, 97u8, 117u8,
+            108u8, 116u8, 82u8, 101u8, 115u8, 112u8, 111u8, 110u8, 115u8, 101u8, 98u8,
+            6u8, 112u8, 114u8, 111u8, 116u8, 111u8, 51u8,
         ];
         /// The lazily-built descriptor pool for this package's
         /// `Reflectable` impls. Built from
@@ -32154,5 +39765,53 @@ pub use self::__buffa::view::SpendP2qhRequestOwnedView;
 pub use self::__buffa::view::SpendP2qhResponseView;
 #[doc(inline)]
 pub use self::__buffa::view::SpendP2qhResponseOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::VaultConfigView;
+#[doc(inline)]
+pub use self::__buffa::view::VaultConfigOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::VaultOutputView;
+#[doc(inline)]
+pub use self::__buffa::view::VaultOutputOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::GetVaultInfoRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::GetVaultInfoRequestOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::GetVaultInfoResponseView;
+#[doc(inline)]
+pub use self::__buffa::view::GetVaultInfoResponseOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::ConfigureVaultRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::ConfigureVaultRequestOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::ConfigureVaultResponseView;
+#[doc(inline)]
+pub use self::__buffa::view::ConfigureVaultResponseOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::TriggerUnvaultRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::TriggerUnvaultRequestOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::TriggerUnvaultResponseView;
+#[doc(inline)]
+pub use self::__buffa::view::TriggerUnvaultResponseOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::CompleteUnvaultRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::CompleteUnvaultRequestOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::CompleteUnvaultResponseView;
+#[doc(inline)]
+pub use self::__buffa::view::CompleteUnvaultResponseOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::RecoverVaultRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::RecoverVaultRequestOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::RecoverVaultResponseView;
+#[doc(inline)]
+pub use self::__buffa::view::RecoverVaultResponseOwnedView;
 #[doc(inline)]
 pub use self::__buffa::register_types;

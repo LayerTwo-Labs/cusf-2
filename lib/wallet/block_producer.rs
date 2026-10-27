@@ -195,10 +195,10 @@ impl WalletInner {
                     }
                 }
             }
-            // Reap mined P2QH and tapscript spends; index P2QH/vault
-            // outputs. On every replayed block, not just the live one, so a
-            // block connected while the wallet was down or locked counts too.
-            self.note_connected_block(&block).await;
+            // Reap mined P2QH and tapscript spends; index P2QH outputs. On
+            // every replayed block, not just the live one, so a block
+            // connected while the wallet was down or locked counts too.
+            self.note_connected_block(&block);
             processed_blocks += 1;
             // If the wallet tip is equal to the incoming block - 1, we've applied all 'em all
             if processed_blocks == expected_blocks {
@@ -372,6 +372,10 @@ impl CusfEnforcer for Wallet {
             .get_mainchain_tip()
             .map_err(|err| SyncToTipError::Other(err.into()))?;
         tracing::debug!(%tip_hash, %synced_tip_hash, "Synced validator");
+        // Before the wallet's own sync, which may skip its replay (a locked
+        // wallet, a full scan) and with it the queues.
+        self.inner.producer.reconcile_queue().await;
+        self.inner.note_stores_tip(synced_tip_hash, None).await;
 
         let sync_wallet_to_tip = self.inner.sync_wallet_to_tip(synced_tip_hash, None);
         tokio::pin!(sync_wallet_to_tip);
@@ -424,6 +428,11 @@ impl CusfEnforcer for Wallet {
         // `SubmitTapscriptSpend` queues without it.
         if matches!(res, ConnectBlockAction::Accept { .. }) {
             self.inner.producer.reap_confirmed_spends(block);
+            // The vault store needs no keys, so it follows the chain while
+            // the wallet is locked too.
+            self.inner
+                .note_stores_tip(block.block_hash(), Some(block))
+                .await;
         }
         match &res {
             ConnectBlockAction::Accept { remove_mempool_txs } if wallet_unlocked => {
@@ -473,6 +482,9 @@ impl CusfEnforcer for Wallet {
         // it will be considered the best tip in the BDK wallet until it is overtaken
         // by another.
         // https://github.com/bitcoindevkit/bdk_wallet/issues/116
+        //
+        // The vault store does track confirmations itself, so unwind those.
+        self.inner.note_disconnected_block(block_hash).await;
         self.inner
             .producer
             .clone()

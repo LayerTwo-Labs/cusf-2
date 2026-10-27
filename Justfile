@@ -301,8 +301,10 @@ it-all auto='':
     trials=(
         bip360_activation_height
         bip360_enforcement
+        bip360_p2qh_recovery
         bip360_tapscript_submit
         bip360_vault_enforcement
+        bip360_vault_wallet
         bip360_wallet_lifecycle
         file_based_block_parser
         gbt_during_initial_sync
