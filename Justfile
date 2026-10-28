@@ -230,9 +230,9 @@ setup-core:
     echo "Deps cache: $DEPS_DIR"
     echo "Run trials with: just it-all / just it <trial_name>"
 
-# Channels: `mainnet` (the latest release) or the rolling `alphanet` /
-# `betanet` builds. Needs curl, jq, unzip and the GitHub CLI (`gh`, no login)
-# to verify build provenance. Run trials against the build with
+# The only channel is `mainnet` (the latest release). Needs curl, jq, unzip and
+# the GitHub CLI (`gh`, no login) to verify build provenance. Run trials against
+# the build with
 #   CUSF_ENFORCER_INTEGRATION_TEST_ENV=integrationtests.ecash-<channel>.env just it-all
 # Fetch an eCash build of Bitcoin Core and write its integration env file.
 setup-ecash channel='mainnet':
@@ -248,8 +248,7 @@ setup-ecash channel='mainnet':
     CHANNEL="{{channel}}"
     case "$CHANNEL" in
         mainnet) FORK="ecash" ;;
-        alphanet | betanet) FORK="ecash-$CHANNEL" ;;
-        *) echo "unknown eCash channel '$CHANNEL' (expected mainnet, alphanet or betanet)" >&2; exit 1 ;;
+        *) echo "unknown eCash channel '$CHANNEL' (expected mainnet)" >&2; exit 1 ;;
     esac
     case "$(uname -s)-$(uname -m)" in
         Linux-x86_64)  TARGET="x86_64-unknown-linux-gnu" ;;

@@ -426,11 +426,8 @@ pub struct Config {
     pub node_rpc_opts: NodeRpcConfig,
     #[command(flatten)]
     pub node_blocks_dir_opts: NodeBlocksDirConfig,
-    /// The build of Bitcoin Core the node runs. Detected from the node's user
-    /// agent if unset, defaulting to bitcoin. Only `ecash` is detectable:
-    /// alphanet and betanet nodes report the same user agent as Bitcoin Core,
-    /// so they must be named explicitly or they run with Bitcoin's
-    /// parameters, including no replay protection.
+    /// The fork the node is on. Detected from the node's user agent if unset,
+    /// defaulting to bitcoin.
     #[arg(long, value_enum)]
     pub fork: Option<Fork>,
     /// P2P message-start bytes as hex, e.g. `eca5d404`. Overrides the value
@@ -881,8 +878,6 @@ mod tests {
                 .fork
         };
         assert_eq!(fork("bitcoin"), Some(Fork::Bitcoin));
-        assert_eq!(fork("ecash-alphanet"), Some(Fork::EcashAlphanet));
-        assert_eq!(fork("ecash-betanet"), Some(Fork::EcashBetanet));
         assert_eq!(fork("ecash"), Some(Fork::Ecash));
     }
 

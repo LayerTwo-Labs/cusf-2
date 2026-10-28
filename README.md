@@ -54,8 +54,6 @@ release, verifies its build provenance and installs it under
 
 ```bash
 just setup-ecash            # eCash mainnet
-just setup-ecash alphanet
-just setup-ecash betanet
 ```
 
 ### Start the node
@@ -87,11 +85,7 @@ cusf_enforcer \
 
 The enforcer works out which fork the node runs:
 
-- **eCash mainnet** is detected from the node's user agent, which starts with
-  `/eCash`.
-- **Alphanet and betanet** report the same user agent as Bitcoin Core. Pass
-  `--fork=ecash-alphanet` or `--fork=ecash-betanet`. Without it the enforcer
-  runs with Bitcoin's parameters, including no replay protection.
+- **eCash** is detected from the node's user agent, which starts with `/eCash`.
 - A `--fork` that contradicts the node's user agent is refused at startup.
 
 Data lives under `<data-dir>/<fork>/<chain>`, for example `ecash/mainnet`, with
@@ -102,20 +96,17 @@ logs in its `logs` directory.
 Each fork's parameters live in `NetworkParams::new` in
 [`lib/types.rs`](./lib/types.rs):
 
-| Fork           | `--fork`         | Mainnet activation height | Mainnet magic | Replay nLockTime |
-| -------------- | ---------------- | ------------------------- | ------------- | ---------------- |
-| Bitcoin        | `bitcoin`        | 0                         | stock         | none             |
-| eCash          | `ecash`          | 973,728                   | `eca5dcb7`    | 499,999,998      |
-| eCash alphanet | `ecash-alphanet` | 963,648                   | `eca5a104`    | 499,999,999      |
-| eCash betanet  | `ecash-betanet`  | 967,680                   | `eca5b104`    | 499,999,999      |
+| Fork    | `--fork`  | Mainnet activation height | Mainnet magic | Replay nLockTime |
+| ------- | --------- | ------------------------- | ------------- | ---------------- |
+| Bitcoin | `bitcoin` | 0                         | stock         | none             |
+| eCash   | `ecash`   | 973,728                   | `eca5dcb7`    | 499,999,998      |
 
 - **Activation height.** Blocks below it are recorded but not run through your
   rules. Test chains activate at 0. If your soft fork activates later than the
   fork itself, change the height there.
-- **Magic.** eCash test chains use `eca5 <fork byte> <chain byte>`: fork byte
-  `a1` on alphanet and `b1` on eCash and betanet, chain byte `14` testnet, `24`
-  testnet4, `34` regtest. eCash signets hash an `ecash` tag ahead of the
-  challenge.
+- **Magic.** eCash test chains use `eca5 b1 <chain byte>`: chain byte `14`
+  testnet, `24` testnet4, `34` regtest. eCash signets hash an `ecash` tag ahead
+  of the challenge.
 
 ### Replay protection
 

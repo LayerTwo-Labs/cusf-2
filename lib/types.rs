@@ -19,14 +19,11 @@ use crate::proto::{StatusBuilder, ToStatus};
 #[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
 pub enum Fork {
     Bitcoin,
-    EcashAlphanet,
-    EcashBetanet,
     Ecash,
 }
 
 impl Fork {
-    /// The fork a node's user agent names. Only eCash renames it, so
-    /// alphanet and betanet nodes detect as Bitcoin.
+    /// The fork a node's user agent names. Only eCash renames it.
     pub fn detect(subversion: &str) -> Self {
         if subversion.starts_with("/eCash") {
             Self::Ecash
@@ -38,8 +35,6 @@ impl Fork {
     pub const fn name(self) -> &'static str {
         match self {
             Self::Bitcoin => "bitcoin",
-            Self::EcashAlphanet => "ecash-alphanet",
-            Self::EcashBetanet => "ecash-betanet",
             Self::Ecash => "ecash",
         }
     }
@@ -89,25 +84,22 @@ impl NetworkParams {
                 .map(|challenge| crate::p2p::compute_signet_magic(fork, challenge).to_bytes()),
             ..Self::for_network(network)
         };
-        // eCash builds rebrand every chain's magic to `eca5 <fork> <chain>`,
-        // and keep betanet's fork byte everywhere except mainnet. Each fork
-        // activates on mainnet at its fork height, a retarget boundary.
-        let (lock_time, fork_byte, mainnet_activation_height, mainnet_magic) = match fork {
-            Fork::Bitcoin => return params,
-            Fork::EcashAlphanet => (499_999_999, 0xa1, 963_648, [0xec, 0xa5, 0xa1, 0x04]),
-            Fork::EcashBetanet => (499_999_999, 0xb1, 967_680, [0xec, 0xa5, 0xb1, 0x04]),
-            Fork::Ecash => (499_999_998, 0xb1, 973_728, [0xec, 0xa5, 0xdc, 0xb7]),
-        };
-        params.replay_protection_lock_time = Some(lock_time);
+        if fork == Fork::Bitcoin {
+            return params;
+        }
+        // eCash activates on mainnet at its fork height, a retarget boundary,
+        // and rebrands every chain's magic to `eca5 b1 <chain>`, except
+        // mainnet's. Signet keeps the magic derived from its challenge.
+        params.replay_protection_lock_time = Some(499_999_998);
         params.network_magic = match network {
             bitcoin::Network::Bitcoin => {
-                params.activation_height = mainnet_activation_height;
-                Some(mainnet_magic)
+                params.activation_height = 973_728;
+                Some([0xec, 0xa5, 0xdc, 0xb7])
             }
             bitcoin::Network::Signet => params.network_magic,
-            bitcoin::Network::Testnet => Some([0xec, 0xa5, fork_byte, 0x14]),
-            bitcoin::Network::Testnet4 => Some([0xec, 0xa5, fork_byte, 0x24]),
-            bitcoin::Network::Regtest => Some([0xec, 0xa5, fork_byte, 0x34]),
+            bitcoin::Network::Testnet => Some([0xec, 0xa5, 0xb1, 0x14]),
+            bitcoin::Network::Testnet4 => Some([0xec, 0xa5, 0xb1, 0x24]),
+            bitcoin::Network::Regtest => Some([0xec, 0xa5, 0xb1, 0x34]),
         };
         params
     }
@@ -266,9 +258,9 @@ mod tests {
         assert!(!bitcoin.cltv_rejects_lock_time(lock_time));
     }
 
-    /// Each eCash fork activates at its mainnet fork height, with its
-    /// rebranded magic and replay-protection lock time; Bitcoin enforces
-    /// from genesis with the stock magic.
+    /// eCash activates at its mainnet fork height, with its rebranded magic
+    /// and replay-protection lock time; Bitcoin enforces from genesis with
+    /// the stock magic.
     #[test]
     fn forks_resolve_their_mainnet_parameters() {
         let mainnet = |fork| NetworkParams::new(fork, bitcoin::Network::Bitcoin, None);
@@ -276,35 +268,15 @@ mod tests {
             mainnet(Fork::Bitcoin),
             NetworkParams::for_network(bitcoin::Network::Bitcoin)
         );
-        for (fork, height, magic, lock_time) in [
-            (
-                Fork::EcashAlphanet,
-                963_648,
-                [0xec, 0xa5, 0xa1, 0x04],
-                499_999_999,
-            ),
-            (
-                Fork::EcashBetanet,
-                967_680,
-                [0xec, 0xa5, 0xb1, 0x04],
-                499_999_999,
-            ),
-            (Fork::Ecash, 973_728, [0xec, 0xa5, 0xdc, 0xb7], 499_999_998),
-        ] {
-            let params = mainnet(fork);
-            assert_eq!(params.activation_height, height, "{fork}");
-            assert_eq!(params.network_magic, Some(magic), "{fork}");
-            assert_eq!(
-                params.replay_protection_lock_time,
-                Some(lock_time),
-                "{fork}"
-            );
-        }
+        let ecash = mainnet(Fork::Ecash);
+        assert_eq!(ecash.activation_height, 973_728);
+        assert_eq!(ecash.network_magic, Some([0xec, 0xa5, 0xdc, 0xb7]));
+        assert_eq!(ecash.replay_protection_lock_time, Some(499_999_998));
     }
 
-    /// eCash v1.0.0 keeps betanet's `b1` fork byte on its test chains.
+    /// eCash's test chains use the `b1` fork byte, unlike its mainnet.
     #[test]
-    fn ecash_test_chains_use_the_betanet_fork_byte() {
+    fn ecash_test_chains_use_the_b1_fork_byte() {
         let magic = |network| NetworkParams::new(Fork::Ecash, network, None).network_magic;
         assert_eq!(
             magic(bitcoin::Network::Regtest),

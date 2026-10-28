@@ -1018,15 +1018,10 @@ pub fn bitcoind_fork() -> Fork {
     if name.is_empty() {
         return Fork::Bitcoin;
     }
-    [
-        Fork::Bitcoin,
-        Fork::EcashAlphanet,
-        Fork::EcashBetanet,
-        Fork::Ecash,
-    ]
-    .into_iter()
-    .find(|fork| fork.name() == name)
-    .unwrap_or_else(|| panic!("BITCOIND_FORK=`{name}` names no fork"))
+    [Fork::Bitcoin, Fork::Ecash]
+        .into_iter()
+        .find(|fork| fork.name() == name)
+        .unwrap_or_else(|| panic!("BITCOIND_FORK=`{name}` names no fork"))
 }
 
 /// The regtest parameters of the bitcoind under test: its magic and
