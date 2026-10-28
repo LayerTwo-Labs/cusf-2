@@ -23,12 +23,16 @@ pub enum Fork {
 }
 
 impl Fork {
-    /// The fork a node's user agent names. Only eCash renames it.
-    pub fn detect(subversion: &str) -> Self {
+    /// Identifies the build from the node's user agent. Only Bitcoin Core
+    /// (`/Satoshi:`, which Knots and other derivatives keep) and eCash
+    /// (`/eCash`) are recognised; anything else is `None` rather than a guess.
+    pub fn detect(subversion: &str) -> Option<Self> {
         if subversion.starts_with("/eCash") {
-            Self::Ecash
+            Some(Self::Ecash)
+        } else if subversion.starts_with("/Satoshi:") {
+            Some(Self::Bitcoin)
         } else {
-            Self::Bitcoin
+            None
         }
     }
 
@@ -319,7 +323,8 @@ mod tests {
 
     #[test]
     fn only_ecash_renames_its_user_agent() {
-        assert_eq!(Fork::detect("/eCash Satoshi:31.1.0/"), Fork::Ecash);
-        assert_eq!(Fork::detect("/Satoshi:31.0.0/"), Fork::Bitcoin);
+        assert_eq!(Fork::detect("/eCash Satoshi:31.1.0/"), Some(Fork::Ecash));
+        assert_eq!(Fork::detect("/Satoshi:31.0.0/"), Some(Fork::Bitcoin));
+        assert_eq!(Fork::detect("/btcd:0.24.0/"), None);
     }
 }

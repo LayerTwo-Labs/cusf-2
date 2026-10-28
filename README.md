@@ -85,7 +85,10 @@ cusf_enforcer \
 
 The enforcer works out which fork the node runs:
 
-- **eCash** is detected from the node's user agent, which starts with `/eCash`.
+- **eCash** is detected from the node's user agent, which starts with `/eCash`,
+  and **Bitcoin Core** from one that starts with `/Satoshi:`.
+- Any other user agent is refused on mainnet unless `--fork` names the fork; on
+  test chains the enforcer assumes Bitcoin's parameters.
 - A `--fork` that contradicts the node's user agent is refused at startup.
 
 Data lives under `<data-dir>/<fork>/<chain>`, for example `ecash/mainnet`, with
