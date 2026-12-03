@@ -428,7 +428,7 @@ jobs:
 
       - name: Install just
         if: matrix.grpc_checks
-        uses: extractions/setup-just@v3
+        uses: extractions/setup-just@v4
 
       - name: Verify gRPC reflection (grpcurl + buf curl)
         if: matrix.grpc_checks
