@@ -20,9 +20,9 @@ use futures::channel::mpsc;
 
 use crate::{
     bip360_enforce,
-    bip360_flows::{VERDICT_TIMEOUT, submit_and_expect, validator_only_setup},
+    bip360_flows::{VERDICT_TIMEOUT, submit_and_expect, validator_only_setup, wallet_less_setup},
     block_verdict::Expect,
-    setup::{PostSetup, PreSetup},
+    setup::{Mode, PostSetup, PreSetup},
 };
 
 /// Sats paid into the P2QH funding output. The rest of the coinbase is fee,
@@ -42,8 +42,20 @@ pub async fn test_bip360_enforcement(pre_setup: PreSetup) -> anyhow::Result<()> 
     // A coinbase matures after 100 blocks. Mine enough that the four low-height
     // coinbases we fund from (heights 1..=4) are all mature.
     let (res_tx, _res_rx) = mpsc::unbounded();
-    let mut post_setup = validator_only_setup(pre_setup, vec![], 104, res_tx).await?;
+    let post_setup = validator_only_setup(pre_setup, vec![], 104, res_tx).await?;
+    run_reject_cases(post_setup).await
+}
 
+/// [`test_bip360_enforcement`] with the enforcer in [`Mode::Mempool`]: a
+/// block is judged the same whichever sync task hands it to the validator,
+/// and the reject must reach the node from either.
+pub async fn test_bip360_enforcement_mempool(pre_setup: PreSetup) -> anyhow::Result<()> {
+    let (res_tx, _res_rx) = mpsc::unbounded();
+    let post_setup = wallet_less_setup(pre_setup, Mode::Mempool, vec![], 104, res_tx).await?;
+    run_reject_cases(post_setup).await
+}
+
+async fn run_reject_cases(mut post_setup: PostSetup) -> anyhow::Result<()> {
     let cases: [(u32, PqScheme, &[u8]); 4] = [
         (1, PqScheme::MlDsa44, &MLDSA44_ENTROPY),
         (2, PqScheme::MlDsa65, &MLDSA65_ENTROPY),

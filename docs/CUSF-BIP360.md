@@ -256,17 +256,13 @@ sees the 12 words in its seed file.
 ## Verification
 
 ```bash
-just test-pqc                     # per-scheme roundtrips, rejection matrix, NIST and BIP 360 vectors
+just test-pqc                     # P2QH unit tests: per-scheme roundtrips, rejection matrix, NIST and BIP 360 vectors
 just verify                       # fmt-check, unit tests, clippy, integration build
-just it bip360_wallet_lifecycle   # four-scheme end-to-end trial against stock bitcoind
+just it bip360_wallet_lifecycle   # end-to-end trial against stock bitcoind
+cargo run --example integration_tests -- --list   # every trial
 ```
 
-The `bip360_wallet_lifecycle` trial creates a P2QH address for each of the four
-schemes, funds it from the enforcer wallet, spends it via `SpendP2qh` (injected
-into the enforcer's own block template), mines the block on a stock node, and
-asserts the enforcer validates the spend and drops the output from the P2QH UTXO
-set. `bip360_enforcement` rejects a tampered signature per scheme, and
-`bip360_invalid_spends` the other ways a spend can be wrong (merkle path, leaf
-key, control byte, signature count and length). The `pqc::` unit tests hold the
-full rejection matrix. `cargo run --example integration_tests -- --list` names
-every trial.
+Each `bip360_*` trial describes itself in its module doc. Together they cover
+the wallet lifecycle and restore, enforcement in every mode, invalid spends and
+the spend shapes the wallet never builds, the spend queue through reorgs, and
+the vault and tapscript flows.

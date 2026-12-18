@@ -288,6 +288,22 @@ pub fn tests(
             &failure_collector,
             crate::test_bip360_enforcement::test_bip360_enforcement,
         ),
+        new_trial(
+            "bip360_enforcement (mode: Mempool)",
+            Network::Regtest,
+            bin_paths,
+            &file_registry,
+            &failure_collector,
+            crate::test_bip360_enforcement::test_bip360_enforcement_mempool,
+        ),
+        new_trial(
+            "bip360_spend_shapes",
+            Network::Regtest,
+            bin_paths,
+            &file_registry,
+            &failure_collector,
+            crate::test_bip360_spend_shapes::test_bip360_spend_shapes,
+        ),
         new_bespoke_trial(
             "bip360_p2qh_recovery",
             bin_paths,
