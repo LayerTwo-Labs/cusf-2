@@ -109,7 +109,10 @@ minimal form. Every site's signature must verify. So the matcher refuses:
 - an `OP_N` that does not lead directly to its `OP_CHECKMULTISIG` (so a trailing
   `OP_1`, or Bitcoin's leading `OP_M` of an M-of-N), a missing `OP_0`, or an
   `OP_N` other than the number of keys;
-- a Schnorr (32-byte) key with a 64-byte signature.
+- a Schnorr (32-byte) key with a 64 or 65-byte signature. BIP 360 itself would
+  run this as an ordinary BIP 340 check; it is refused here on purpose, so that
+  a P2QH output can only ever be spent by a post-quantum signature as a matter
+  of rule, not of which leaves a wallet chose to commit to.
 
 A leaf BIP342 would fail on its final stack (`<pk> OP_CHECKSIGVERIFY`, two
 `OP_CHECKSIG` sites in a row) is accepted once its signatures verify.
