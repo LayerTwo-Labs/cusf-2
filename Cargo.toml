@@ -122,11 +122,18 @@ unfulfilled_lint_expectations = "deny"
 opt-level = 3
 
 # Post-quantum signing in unit tests and trials is hash-bound; unoptimized
-# SLH-DSA takes seconds per signature.
+# SLH-DSA takes seconds per signature. SHA2 serves the SHA2 parameter sets,
+# sha3 and keccak the SHAKE one.
 [profile.dev.package.slh-dsa]
 opt-level = 3
 
 [profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.sha3]
+opt-level = 3
+
+[profile.dev.package.keccak]
 opt-level = 3
 
 [profile.dev.package.libcrux-ml-dsa]

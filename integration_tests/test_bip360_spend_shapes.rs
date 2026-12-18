@@ -62,6 +62,9 @@ enum Shape {
     Multisig,
     /// `<pk> OP_CHECKSIGVERIFY <pk> OP_CHECKSIG` with keys of two schemes.
     CheckSigVerifyPair,
+    /// A 2-of-2 of the two category-5 schemes, one of each family: the
+    /// largest signatures the rules admit in one input.
+    Category5Pair,
     /// Two P2QH inputs, each signature committing to both prevouts.
     TwoP2qhInputs,
     /// A P2QH input beside one the node's wallet signs.
@@ -69,7 +72,7 @@ enum Shape {
 }
 
 impl Shape {
-    const ALL: [Self; 11] = [
+    const ALL: [Self; 12] = [
         Self::DepthZero,
         Self::UnknownLeafVersion,
         Self::SighashAll,
@@ -79,6 +82,7 @@ impl Shape {
         Self::Annex,
         Self::Multisig,
         Self::CheckSigVerifyPair,
+        Self::Category5Pair,
         Self::TwoP2qhInputs,
         Self::NodeCoInput,
     ];
@@ -96,6 +100,7 @@ impl Shape {
             | Self::NodeCoInput => "invalid ML-DSA-44 signature",
             Self::Multisig => "incompatible with signature scheme",
             Self::CheckSigVerifyPair => "witness signature count",
+            Self::Category5Pair => "invalid SLH-DSA-SHAKE-256s signature",
             Self::TwoP2qhInputs => "invalid ML-DSA-65 signature",
         }
     }
@@ -105,7 +110,9 @@ impl Shape {
 struct Keys {
     mldsa44: Key,
     mldsa65: Key,
+    mldsa87: Key,
     slh128s: Key,
+    slh256s: Key,
 }
 
 /// The next mature coinbase to fund from.
@@ -125,7 +132,9 @@ pub async fn test_bip360_spend_shapes(pre_setup: PreSetup) -> anyhow::Result<()>
     let keys = Keys {
         mldsa44: Key::from_seed(PqScheme::MlDsa44, 0x41)?,
         mldsa65: Key::from_seed(PqScheme::MlDsa65, 0x42)?,
+        mldsa87: Key::from_seed(PqScheme::MlDsa87, 0x44)?,
         slh128s: Key::from_seed(PqScheme::SlhDsaSha2_128s, 0x43)?,
+        slh256s: Key::from_seed(PqScheme::SlhDsaShake256s, 0x45)?,
     };
     let mut heights = Heights::default();
     for shape in Shape::ALL {
@@ -430,6 +439,48 @@ async fn build(
                 vec![sig_c, sig_a]
             };
             tx.input[0].witness = witness(sigs, &leaf, tree.control_block(0), None);
+            Ok(vec![funded.tx, tx])
+        }
+        Shape::Category5Pair => {
+            let (lattice, hash) = (&keys.mldsa87, &keys.slh256s);
+            let leaf = multisig_leaf(&[lattice, hash]);
+            let tree = Tree::with_filler(leaf.clone());
+            let funded = fund(post_setup, heights, vec![tree.script_pubkey()]).await?;
+            let (outpoint, prevout) = funded.coins[0].clone();
+            let mut tx = unsigned(&[outpoint], one_output);
+            let prevouts = Prevouts::All(std::slice::from_ref(&prevout));
+            let sig_lattice = sign(
+                lattice,
+                &tx,
+                0,
+                &prevouts,
+                &leaf,
+                None,
+                TapSighashType::Default,
+            )?;
+            let mut sig_hash = sign(
+                hash,
+                &tx,
+                0,
+                &prevouts,
+                &leaf,
+                None,
+                TapSighashType::Default,
+            )?;
+            anyhow::ensure!(
+                sig_lattice.len() + sig_hash.len()
+                    > bip360p_enforcer_lib::validator::pqc::limits::MAX_PQC_SIG_WU_PER_INPUT / 2,
+                "the pair is the cap's reason"
+            );
+            if spoil {
+                sig_hash[0] ^= 1;
+            }
+            tx.input[0].witness = witness(
+                vec![sig_lattice, sig_hash],
+                &leaf,
+                tree.control_block(0),
+                None,
+            );
             Ok(vec![funded.tx, tx])
         }
         Shape::TwoP2qhInputs => {

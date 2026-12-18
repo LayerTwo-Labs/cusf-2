@@ -9,10 +9,13 @@ fired.
 BIP 360 calls these outputs P2MR (Pay-to-Merkle-Root). This enforcer names them
 P2QH throughout: in code, RPCs and addresses.
 
-The enforcer validates four spend schemes against a stock Bitcoin Core or eCash
-node: ML-DSA-44, ML-DSA-65, SLH-DSA-SHA2-128s and SLH-DSA-SHA2-192s. Their key
-and signature sizes are in the table under "Overloaded tapscript signature
-opcodes"; the [README](../README.md) lists their families and NIST categories.
+The enforcer validates six spend schemes against a stock Bitcoin Core or eCash
+node: ML-DSA-44, ML-DSA-65 and ML-DSA-87 (lattice-based), and SLH-DSA-SHA2-128s,
+SLH-DSA-SHA2-192s and SLH-DSA-SHAKE-256s (hash-based). NIST categories 3 and 5
+each have one scheme of each family, whose security rests on different
+assumptions, so a two-site leaf can require both. Their key and signature sizes
+are in the table under "Overloaded tapscript signature opcodes"; the
+[README](../README.md) lists their families and NIST categories.
 
 ## Activation height
 
@@ -86,12 +89,14 @@ At each signature-check site the enforcer
 5. Recomputes the tapscript sighash with the parsed type and verifies, in the
    scheme's pure mode with an empty context.
 
-| Sig size (bytes) | Scheme                       | Pubkey size |
-| ---------------- | ---------------------------- | ----------- |
-| 2420             | ML-DSA-44 (FIPS 204)         | 1312        |
-| 3309             | ML-DSA-65 (FIPS 204)         | 1952        |
-| 7856             | SLH-DSA-SHA2-128s (FIPS 205) | 32          |
-| 16224            | SLH-DSA-SHA2-192s (FIPS 205) | 48          |
+| Sig size (bytes) | Scheme                        | Pubkey size |
+| ---------------- | ----------------------------- | ----------- |
+| 2420             | ML-DSA-44 (FIPS 204)          | 1312        |
+| 3309             | ML-DSA-65 (FIPS 204)          | 1952        |
+| 4627             | ML-DSA-87 (FIPS 204)          | 2592        |
+| 7856             | SLH-DSA-SHA2-128s (FIPS 205)  | 32          |
+| 16224            | SLH-DSA-SHA2-192s (FIPS 205)  | 48          |
+| 29792            | SLH-DSA-SHAKE-256s (FIPS 205) | 64          |
 
 A P2QH leaf is matched against a template, not executed. It must be exactly a
 sequence of signature sites, each one of:
@@ -122,9 +127,12 @@ is the signature for site `i`. That is the reverse of BIP342, where the first
 signature check pops the last witness element.
 
 Multi-site leaves (`OP_CHECKSIGADD`, `OP_CHECKMULTISIG`) consume one signature
-per site in script execution order. The largest signature, 16,224 bytes plus its
-sighash byte, fits the per-input cap of 16,384 WU (`MAX_PQC_SIG_WU_PER_INPUT` in
-`limits.rs`).
+per site in script execution order. An input's signatures together may weigh at
+most 65,536 WU (`MAX_PQC_SIG_WU_PER_INPUT` in `limits.rs`): room for the two
+largest, SLH-DSA-SHAKE-256s (29,792 bytes) and ML-DSA-87 (4,627 bytes), with
+their sighash bytes, so a two-site leaf can pair a category-5 scheme of each
+family. The cap is what bounds the verification work one input can demand, since
+a stock node counts no sigops for a witness-v2 input.
 
 Exclusion (different algorithms in different leaves) is a wallet/miner concern;
 the enforcer validates whichever leaf is revealed.

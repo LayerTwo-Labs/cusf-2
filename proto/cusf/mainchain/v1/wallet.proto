@@ -318,14 +318,16 @@ message ListUnspentOutputsResponse {
   repeated Output outputs = 1;
 }
 
-// The four P2QH spend schemes: ML-DSA-44 and ML-DSA-65 (FIPS 204), and
-// SLH-DSA-SHA2-128s and SLH-DSA-SHA2-192s (FIPS 205).
+// The six P2QH spend schemes: ML-DSA-44, ML-DSA-65 and ML-DSA-87 (FIPS 204),
+// and SLH-DSA-SHA2-128s, SLH-DSA-SHA2-192s and SLH-DSA-SHAKE-256s (FIPS 205).
 enum P2qhScheme {
   P2QH_SCHEME_UNSPECIFIED = 0;
   P2QH_SCHEME_MLDSA44 = 1;
   P2QH_SCHEME_MLDSA65 = 2;
   P2QH_SCHEME_SLH128S = 3;
   P2QH_SCHEME_SLH192S = 4;
+  P2QH_SCHEME_MLDSA87 = 5;
+  P2QH_SCHEME_SLH256S = 6;
 }
 
 message CreateP2qhAddressRequest {

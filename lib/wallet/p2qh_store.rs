@@ -644,9 +644,10 @@ mod tests {
             assert_eq!(found.scheme, scheme);
         }
         // One handed-out record plus a full lookahead per scheme.
+        let schemes = P2qhScheme::ALL.len();
         let records = store.list().unwrap();
-        assert_eq!(records.len() as u32, 4 * (1 + LOOKAHEAD));
-        assert_eq!(records.iter().filter(|r| r.handed_out).count(), 4);
+        assert_eq!(records.len(), schemes * (1 + LOOKAHEAD as usize));
+        assert_eq!(records.iter().filter(|r| r.handed_out).count(), schemes);
     }
 
     /// Every record commits to the two-leaf tree (signing leaf + unspendable
@@ -779,8 +780,8 @@ mod tests {
 
     /// A full drain is a single output. Exercises the largest signature too.
     #[test]
-    fn build_spend_drain_is_single_output_slh192s() {
-        let record = random_record(P2qhScheme::SlhDsaSha2_192s);
+    fn build_spend_drain_is_single_output_slh256s() {
+        let record = random_record(P2qhScheme::SlhDsaShake256s);
         let dest = random_record(P2qhScheme::MlDsa44);
         let prevout = txout(100_000, record.script_pubkey());
         let tx = record

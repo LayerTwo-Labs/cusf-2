@@ -11,7 +11,7 @@ is required.
 
 The enforced ruleset:
 
-- BIP 360 SegWit v2 outputs and their post-quantum signature spends (four
+- BIP 360 SegWit v2 outputs and their post-quantum signature spends (six
   schemes, below). BIP 360 calls these outputs P2MR (Pay-to-Merkle-Root); this
   enforcer names them P2QH throughout.
 - BIP360+ opcodes given fail-closed meaning inside standard Taproot v1
@@ -78,15 +78,17 @@ grpcurl -plaintext -d '{"raw_transaction":{"hex":"<signed tx hex>"}}' \
     localhost:50051 cusf.mainchain.v1.MiningService/SubmitTapscriptSpend
 ```
 
-Four post-quantum spend schemes are validated inside P2QH tapscript leaves, two
-lattice-based and two hash-based:
+Six post-quantum spend schemes are validated inside P2QH tapscript leaves, three
+lattice-based and three hash-based:
 
-| Scheme                                 | Pubkey | Signature | Family     | NIST category |
-| -------------------------------------- | ------ | --------- | ---------- | ------------- |
-| ML-DSA-44 (Dilithium 2, FIPS 204)      | 1312 B | 2420 B    | lattice    | 2             |
-| ML-DSA-65 (Dilithium 3, FIPS 204)      | 1952 B | 3309 B    | lattice    | 3             |
-| SLH-DSA-SHA2-128s (SPHINCS+, FIPS 205) | 32 B   | 7856 B    | hash-based | 1             |
-| SLH-DSA-SHA2-192s (SPHINCS+, FIPS 205) | 48 B   | 16224 B   | hash-based | 3             |
+| Scheme                                  | Pubkey | Signature | Family     | NIST category |
+| --------------------------------------- | ------ | --------- | ---------- | ------------- |
+| ML-DSA-44 (Dilithium 2, FIPS 204)       | 1312 B | 2420 B    | lattice    | 2             |
+| ML-DSA-65 (Dilithium 3, FIPS 204)       | 1952 B | 3309 B    | lattice    | 3             |
+| ML-DSA-87 (Dilithium 5, FIPS 204)       | 2592 B | 4627 B    | lattice    | 5             |
+| SLH-DSA-SHA2-128s (SPHINCS+, FIPS 205)  | 32 B   | 7856 B    | hash-based | 1             |
+| SLH-DSA-SHA2-192s (SPHINCS+, FIPS 205)  | 48 B   | 16224 B   | hash-based | 3             |
+| SLH-DSA-SHAKE-256s (SPHINCS+, FIPS 205) | 64 B   | 29792 B   | hash-based | 5             |
 
 Validation lives in `lib/validator/pqc/`, and the wallet's spend construction in
 `lib/validator/pqc/signer.rs`. See [docs/CUSF-BIP360.md](./docs/CUSF-BIP360.md)

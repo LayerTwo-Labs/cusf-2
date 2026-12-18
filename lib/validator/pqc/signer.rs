@@ -1,6 +1,6 @@
 //! P2QH script-path signing helpers.
 //!
-//! Builds and signs P2QH spends for the four post-quantum schemes
+//! Builds and signs P2QH spends for the six post-quantum schemes
 //! ([`PqScheme`]). Every tree the wallet builds has two leaves, the signing
 //! leaf `PUSH <pk> OP_CHECKSIG` and [`unspendable_sibling`]. BIP 360 (draft
 //! 0.13.0) executes a depth-zero (single-leaf) leaf like any other, but says

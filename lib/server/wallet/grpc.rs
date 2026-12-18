@@ -94,6 +94,8 @@ fn map_scheme<M: buffa::MessageName>(
         Some(P2qhScheme::P2QH_SCHEME_MLDSA65) => Ok(p2qh_store::P2qhScheme::MlDsa65),
         Some(P2qhScheme::P2QH_SCHEME_SLH128S) => Ok(p2qh_store::P2qhScheme::SlhDsaSha2_128s),
         Some(P2qhScheme::P2QH_SCHEME_SLH192S) => Ok(p2qh_store::P2qhScheme::SlhDsaSha2_192s),
+        Some(P2qhScheme::P2QH_SCHEME_MLDSA87) => Ok(p2qh_store::P2qhScheme::MlDsa87),
+        Some(P2qhScheme::P2QH_SCHEME_SLH256S) => Ok(p2qh_store::P2qhScheme::SlhDsaShake256s),
         _ => Err(crate::server::invalid_field_value::<M, _>(
             "scheme",
             "unspecified",
@@ -108,6 +110,8 @@ fn store_scheme_to_proto(scheme: p2qh_store::P2qhScheme) -> P2qhScheme {
         p2qh_store::P2qhScheme::MlDsa65 => P2qhScheme::P2QH_SCHEME_MLDSA65,
         p2qh_store::P2qhScheme::SlhDsaSha2_128s => P2qhScheme::P2QH_SCHEME_SLH128S,
         p2qh_store::P2qhScheme::SlhDsaSha2_192s => P2qhScheme::P2QH_SCHEME_SLH192S,
+        p2qh_store::P2qhScheme::MlDsa87 => P2qhScheme::P2QH_SCHEME_MLDSA87,
+        p2qh_store::P2qhScheme::SlhDsaShake256s => P2qhScheme::P2QH_SCHEME_SLH256S,
     }
 }
 
