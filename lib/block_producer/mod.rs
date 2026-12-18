@@ -494,6 +494,7 @@ impl PendingSpends {
         if self.is_empty() {
             return Vec::new();
         }
+        let overflowed = self.overflows();
         let mut dropped = Vec::new();
         let mut mined = Vec::new();
         let mut spent_in_block = HashSet::new();
@@ -520,6 +521,12 @@ impl PendingSpends {
             spent_in_block,
             "an input was spent on-chain or its parent was dropped",
         ));
+        // A recheck asks only about the spends a template carries. This
+        // block may have moved spends past the caps, unchecked since a
+        // disconnect queued them again, into the next template: ask first.
+        if overflowed && !self.is_empty() {
+            self.recheck = true;
+        }
         dropped
     }
 
@@ -556,22 +563,36 @@ impl PendingSpends {
         (requeued_txids, dropped)
     }
 
-    /// The spends the next template carries, P2QH first then tapscript, in
-    /// queue order, while they fit the weight and sigop caps. Only spends
-    /// queued again on a disconnect can push the queues past them; the rest
-    /// wait for a later template.
-    fn snapshot(&self) -> Vec<(Transaction, Amount)> {
+    /// The leading spends of [`Self::ordered`] that fit the weight and sigop
+    /// caps together: what a template carries, and all a recheck proposes.
+    /// Only spends queued again on a disconnect can push the queues past the
+    /// caps; the rest wait for a later template.
+    fn fitting_prefix(&self) -> Vec<(&Txid, &QueuedSpend)> {
         let (mut weight, mut sigops) = (0, 0);
         let mut out = Vec::new();
-        for (_, spend) in self.ordered() {
+        for (txid, spend) in self.ordered() {
             weight += spend.tx.weight().to_wu();
             sigops += spend.sigops;
             if weight > MAX_QUEUED_WEIGHT.to_wu() || sigops > MAX_QUEUED_SIGOP_COST {
                 break;
             }
-            out.push((spend.tx.clone(), spend.fee));
+            out.push((txid, spend));
         }
         out
+    }
+
+    /// Whether a queued spend lies past the caps, out of the next template.
+    fn overflows(&self) -> bool {
+        self.fitting_prefix().len() < self.p2qh.len() + self.tapscript.len()
+    }
+
+    /// The spends the next template carries, P2QH first then tapscript, in
+    /// queue order, while they fit the caps.
+    fn snapshot(&self) -> Vec<(Transaction, Amount)> {
+        self.fitting_prefix()
+            .into_iter()
+            .map(|(_, spend)| (spend.tx.clone(), spend.fee))
+            .collect()
     }
 }
 
@@ -811,11 +832,16 @@ impl BlockProducer {
         Ok(block.0)
     }
 
-    /// After a disconnect or a refused block, ask the node about the queue
-    /// again, in template order, and drop the first spend it refuses with its
-    /// descendants until it accepts the rest. Proposals build on the
-    /// validator's tip, so this waits until the node is on the same one:
-    /// mid-reorg it would refuse them all.
+    /// After a disconnect or a refused block, ask the node about the queued
+    /// spends the next template carries, in template order, and drop the
+    /// first spend it refuses with its descendants until it accepts the rest.
+    /// Only those are proposed: the whole queue can exceed the caps after a
+    /// disconnect, and past a block's limits the node refuses a proposal for
+    /// its size, which a bisection would blame on whichever spend sits at
+    /// the boundary. Spends past the caps are asked about once a block moves
+    /// them into a template. Proposals build on the validator's tip, so this
+    /// waits until the node is on the same one: mid-reorg it would refuse
+    /// them all.
     /// On an RPC error or an inconclusive answer the queue stays marked for the
     /// next try. With `wait`, a recheck already running is waited for rather
     /// than left to finish alone.
@@ -835,7 +861,7 @@ impl BlockProducer {
                     return;
                 }
                 let queued: Vec<(Txid, Transaction)> = pending
-                    .ordered()
+                    .fitting_prefix()
                     .into_iter()
                     .map(|(txid, spend)| (*txid, spend.tx.clone()))
                     .collect();
@@ -1838,6 +1864,77 @@ mod tests {
             vec![mined.compute_txid(), after.compute_txid()]
         );
         assert!(pending.mined.is_empty());
+    }
+
+    /// A disconnect can queue spends again past the caps. A recheck then
+    /// proposes only what a template carries, so the node never refuses a
+    /// proposal for its size (and a bisection never blames a valid spend for
+    /// it), and a block that moves spends past the caps into the template
+    /// has them checked first.
+    #[test]
+    fn rechecks_cover_what_templates_carry_and_follow_promotions() {
+        let mut pending = PendingSpends::default();
+        // Two of these fit the sigop cap together; three do not.
+        let sigops = MAX_QUEUED_SIGOP_COST / 2;
+        let mined: Vec<Transaction> = (20..22)
+            .map(|byte| spend(&[outpoint(byte, 0)], 1))
+            .collect();
+        for tx in &mined {
+            enqueue(&mut pending, Queue::P2qh, queued(tx, 1_000, sigops)).unwrap();
+        }
+        let block = block(mined.clone());
+        pending.reap(&block);
+        assert!(!pending.recheck, "nothing was past the caps");
+        let waiting = spend(&[outpoint(22, 0)], 1);
+        enqueue(&mut pending, Queue::P2qh, queued(&waiting, 1_000, sigops)).unwrap();
+
+        let (requeued, _) = pending.disconnect(&block);
+        assert_eq!(requeued.len(), 2);
+        assert!(pending.overflows());
+        assert_eq!(
+            pending
+                .fitting_prefix()
+                .into_iter()
+                .map(|(txid, _)| *txid)
+                .collect::<Vec<_>>(),
+            mined
+                .iter()
+                .map(Transaction::compute_txid)
+                .collect::<Vec<_>>(),
+            "the proposal is the template's spends, not the whole queue"
+        );
+        let chain_epoch = pending.chain_epoch;
+        assert_eq!(
+            pending
+                .apply_recheck(chain_epoch, None)
+                .map(|dropped| dropped.len()),
+            Some(0)
+        );
+        assert!(!pending.recheck);
+        assert_eq!(pending.template_snapshot().map(|txs| txs.len()), Some(2));
+        assert_eq!(
+            txids(&pending).len(),
+            3,
+            "the spend past the caps stays queued"
+        );
+
+        // Mining one of the two moves the third into the template: unchecked
+        // since the disconnect, so the queue is checked again first.
+        pending.reap(&self::block(vec![mined[0].clone()]));
+        assert!(pending.recheck);
+        assert!(pending.template_snapshot().is_none());
+        let chain_epoch = pending.chain_epoch;
+        pending.apply_recheck(chain_epoch, None).unwrap();
+        assert_eq!(
+            pending.template_snapshot().map(|txs| txs
+                .iter()
+                .map(|(tx, _)| tx.compute_txid())
+                .collect::<Vec<_>>()),
+            Some(vec![mined[1].compute_txid(), waiting.compute_txid()])
+        );
+        // Nothing is past the caps now, so a connect asks nothing.
+        pending.reap(&self::block(vec![mined[1].clone()]));
+        assert!(!pending.recheck);
     }
 
     #[test]
