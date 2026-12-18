@@ -66,6 +66,8 @@ rustls-ring = ["bdk_electrum/use-rustls-ring"]
 
 [dev-dependencies]
 bdk_wallet = { workspace = true, features = ["test-utils"] }
+# `unbounded_depth`: the BIP 360 depth-128 spending vector nests 128 arrays.
+serde_json = { workspace = true, features = ["unbounded_depth"] }
 temp-dir = { workspace = true }
 
 [lints]

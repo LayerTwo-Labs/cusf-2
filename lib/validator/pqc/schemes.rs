@@ -7,7 +7,7 @@
 use std::{borrow::Borrow, cell::RefCell};
 
 use bitcoin::{
-    Transaction,
+    TapSighash, Transaction,
     hashes::Hash as _,
     sighash::{Annex, Prevouts, SighashCache, TapSighashType},
     taproot::TapLeafHash,
@@ -91,6 +91,30 @@ pub fn validate_pubkey_for_scheme(
     }
 }
 
+/// The BIP 342 tapscript sighash of the input and leaf in `ctx` under
+/// `sighash_type`: the message every signature at a site of that leaf signs.
+pub(crate) fn tapscript_sighash<T: Borrow<bitcoin::TxOut>>(
+    ctx: &TapscriptVerifyContext<'_, '_, T>,
+    sighash_type: TapSighashType,
+) -> Result<TapSighash, SchemeError> {
+    let annex = match ctx.annex {
+        Some(bytes) => {
+            Some(Annex::new(bytes).map_err(|err| SchemeError::Sighash(err.to_string()))?)
+        }
+        None => None,
+    };
+    ctx.sighash
+        .borrow_mut()
+        .taproot_signature_hash(
+            ctx.input_index,
+            ctx.prevouts,
+            annex,
+            Some((ctx.leaf_hash, NO_CODESEPARATOR)),
+            sighash_type,
+        )
+        .map_err(|err| SchemeError::Sighash(err.to_string()))
+}
+
 /// Verify an overloaded OP_CHECKSIG: the signature's length picks the scheme,
 /// the pubkey must have that scheme's length, and the signature must verify
 /// over the tapscript sighash of the leaf and input in `ctx`.
@@ -102,23 +126,7 @@ pub fn verify_overloaded_checksig<T: Borrow<bitcoin::TxOut>>(
     let (body, sighash_type) = split_signature(signature);
     let scheme = scheme_of_body(body)?;
     validate_pubkey_for_scheme(pubkey_bytes, scheme)?;
-    let annex = match ctx.annex {
-        Some(bytes) => {
-            Some(Annex::new(bytes).map_err(|err| SchemeError::Sighash(err.to_string()))?)
-        }
-        None => None,
-    };
-    let sighash = ctx
-        .sighash
-        .borrow_mut()
-        .taproot_signature_hash(
-            ctx.input_index,
-            ctx.prevouts,
-            annex,
-            Some((ctx.leaf_hash, NO_CODESEPARATOR)),
-            sighash_type,
-        )
-        .map_err(|err| SchemeError::Sighash(err.to_string()))?;
+    let sighash = tapscript_sighash(ctx, sighash_type)?;
 
     if pq::verify(scheme, pubkey_bytes, sighash.as_byte_array(), body) {
         Ok(())

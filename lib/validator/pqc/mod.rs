@@ -5,6 +5,8 @@
 //! per transaction, beside the tapscript opcode rules, by
 //! [`crate::validator::rules`].
 
+#[cfg(test)]
+mod bip360_vectors;
 pub mod leaf_script;
 pub mod limits;
 pub mod merkle;

@@ -256,7 +256,7 @@ sees the 12 words in its seed file.
 ## Verification
 
 ```bash
-just test-pqc                     # per-scheme roundtrips + rejection matrix
+just test-pqc                     # per-scheme roundtrips, rejection matrix, NIST and BIP 360 vectors
 just verify                       # fmt-check, unit tests, clippy, integration build
 just it bip360_wallet_lifecycle   # four-scheme end-to-end trial against stock bitcoind
 ```
