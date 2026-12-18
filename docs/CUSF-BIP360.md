@@ -25,7 +25,7 @@ it the enforcer refuses to start rather than apply the rules to all of it. The
 wallet hands out no P2QH, vault or tapscript address, and builds no spend, until
 the rules apply to the next block.
 
-## Spend validation (BIP 360 draft 0.12.1)
+## Spend validation (BIP 360 draft 0.13.0)
 
 A P2QH spend's witness is `[stack..., leaf_script, control_block]`, with an
 optional annex (a last element starting `0x50`, behind at least two others) that
@@ -34,12 +34,15 @@ followed by `32 * m` merkle-path nodes, `m <= 128`; `c & 0xfe` is the leaf
 version and the low bit of `c` must be set (there is no internal key). The leaf
 is hashed under that version and folded up the path to the output's root.
 
-As in the BIP, a depth-zero tree (`m = 0`) is anyone-can-spend and a leaf
-version other than `0xc0` succeeds without execution, both on the merkle check
-alone. Only a `0xc0` leaf at depth one or more is executed: one signature per
-signature site, under the per-input signature weight limit. The wallet therefore
-builds every address as a two-leaf tree, the signing leaf beside the TapLeaf
-hash of `OP_RETURN`, and spends with a 33-byte control block.
+As in the BIP, a leaf version other than `0xc0` succeeds without execution, on
+the merkle check alone. Every `0xc0` leaf is executed, at any depth: one
+signature per signature site, under the per-input signature weight limit. A
+depth-zero tree (`m = 0`, a one-byte control block) is an ordinary spend whose
+root is the leaf's TapLeaf hash; draft 0.12 of the BIP made it anyone-can-spend,
+and draft 0.13.0 (2026-12-04) restored execution. The wallet still builds every
+address as a two-leaf tree, the signing leaf beside the TapLeaf hash of
+`OP_RETURN`, and spends with a 33-byte control block: the BIP leaves that to
+wallet policy, and every address handed out so far commits to that shape.
 
 ## Overloaded tapscript signature opcodes
 
