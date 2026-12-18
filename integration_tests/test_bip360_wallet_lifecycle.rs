@@ -33,7 +33,8 @@ use crate::{
 /// Sats paid into each freshly created P2QH address.
 const FUNDING_VALUE: u64 = 100_000;
 /// Absolute fee taken by the P2QH spend: above the queue's 1 sat/vB floor for
-/// the largest, an SLH-DSA-SHA2-192s spend of about 4,300 vB.
+/// every scheme but SLH-DSA-SHAKE-256s (a spend of about 7,700 vB), which
+/// leaves the fee to the wallet.
 const SPEND_FEE: u64 = 6_000;
 /// Amount paid to the recipient in the partial-spend leg (well below the funded
 /// value so the remainder is returned as change rather than burned as fee).
@@ -48,8 +49,10 @@ pub async fn test_bip360_wallet_lifecycle(mut post_setup: PostSetup) -> anyhow::
     for (scheme, label) in [
         (P2qhScheme::P2QH_SCHEME_MLDSA44, "mldsa44"),
         (P2qhScheme::P2QH_SCHEME_MLDSA65, "mldsa65"),
+        (P2qhScheme::P2QH_SCHEME_MLDSA87, "mldsa87"),
         (P2qhScheme::P2QH_SCHEME_SLH128S, "slh128s"),
         (P2qhScheme::P2QH_SCHEME_SLH192S, "slh192s"),
+        (P2qhScheme::P2QH_SCHEME_SLH256S, "slh256s"),
     ] {
         run_scheme(&mut post_setup, scheme, label, &destination).await?;
     }
@@ -89,7 +92,7 @@ async fn run_scheme(
     // enforcer template injects it into the block suffix and submitblock lands it.
     // The largest scheme leaves the fee to the wallet: the queue's minimum
     // feerate (1 sat/vB on regtest) for the spend's exact weight.
-    let default_fee = scheme == P2qhScheme::P2QH_SCHEME_SLH192S;
+    let default_fee = scheme == P2qhScheme::P2QH_SCHEME_SLH256S;
     let amount_sats = FUNDING_VALUE
         - if default_fee {
             3 * SPEND_FEE

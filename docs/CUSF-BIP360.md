@@ -9,10 +9,13 @@ fired.
 BIP 360 calls these outputs P2MR (Pay-to-Merkle-Root). This enforcer names them
 P2QH throughout: in code, RPCs and addresses.
 
-The enforcer validates four spend schemes against a stock Bitcoin Core or eCash
-node: ML-DSA-44, ML-DSA-65, SLH-DSA-SHA2-128s and SLH-DSA-SHA2-192s. Their key
-and signature sizes are in the table under "Overloaded tapscript signature
-opcodes"; the [README](../README.md) lists their families and NIST categories.
+The enforcer validates six spend schemes against a stock Bitcoin Core or eCash
+node: ML-DSA-44, ML-DSA-65 and ML-DSA-87 (lattice-based), and SLH-DSA-SHA2-128s,
+SLH-DSA-SHA2-192s and SLH-DSA-SHAKE-256s (hash-based). NIST categories 3 and 5
+each have one scheme of each family, whose security rests on different
+assumptions, so a two-site leaf can require both. Their key and signature sizes
+are in the table under "Overloaded tapscript signature opcodes"; the
+[README](../README.md) lists their families and NIST categories.
 
 ## Activation height
 
@@ -25,7 +28,7 @@ it the enforcer refuses to start rather than apply the rules to all of it. The
 wallet hands out no P2QH, vault or tapscript address, and builds no spend, until
 the rules apply to the next block.
 
-## Spend validation (BIP 360 draft 0.12.1)
+## Spend validation (BIP 360 draft 0.13.0)
 
 A P2QH spend's witness is `[stack..., leaf_script, control_block]`, with an
 optional annex (a last element starting `0x50`, behind at least two others) that
@@ -34,12 +37,15 @@ followed by `32 * m` merkle-path nodes, `m <= 128`; `c & 0xfe` is the leaf
 version and the low bit of `c` must be set (there is no internal key). The leaf
 is hashed under that version and folded up the path to the output's root.
 
-As in the BIP, a depth-zero tree (`m = 0`) is anyone-can-spend and a leaf
-version other than `0xc0` succeeds without execution, both on the merkle check
-alone. Only a `0xc0` leaf at depth one or more is executed: one signature per
-signature site, under the per-input signature weight limit. The wallet therefore
-builds every address as a two-leaf tree, the signing leaf beside the TapLeaf
-hash of `OP_RETURN`, and spends with a 33-byte control block.
+As in the BIP, a leaf version other than `0xc0` succeeds without execution, on
+the merkle check alone. Every `0xc0` leaf is executed, at any depth: one
+signature per signature site, under the per-input signature weight limit. A
+depth-zero tree (`m = 0`, a one-byte control block) is an ordinary spend whose
+root is the leaf's TapLeaf hash; draft 0.12 of the BIP made it anyone-can-spend,
+and draft 0.13.0 (2026-12-04) restored execution. The wallet still builds every
+address as a two-leaf tree, the signing leaf beside the TapLeaf hash of
+`OP_RETURN`, and spends with a 33-byte control block: the BIP leaves that to
+wallet policy, and every address handed out so far commits to that shape.
 
 ## Overloaded tapscript signature opcodes
 
@@ -83,12 +89,14 @@ At each signature-check site the enforcer
 5. Recomputes the tapscript sighash with the parsed type and verifies, in the
    scheme's pure mode with an empty context.
 
-| Sig size (bytes) | Scheme                       | Pubkey size |
-| ---------------- | ---------------------------- | ----------- |
-| 2420             | ML-DSA-44 (FIPS 204)         | 1312        |
-| 3309             | ML-DSA-65 (FIPS 204)         | 1952        |
-| 7856             | SLH-DSA-SHA2-128s (FIPS 205) | 32          |
-| 16224            | SLH-DSA-SHA2-192s (FIPS 205) | 48          |
+| Sig size (bytes) | Scheme                        | Pubkey size |
+| ---------------- | ----------------------------- | ----------- |
+| 2420             | ML-DSA-44 (FIPS 204)          | 1312        |
+| 3309             | ML-DSA-65 (FIPS 204)          | 1952        |
+| 4627             | ML-DSA-87 (FIPS 204)          | 2592        |
+| 7856             | SLH-DSA-SHA2-128s (FIPS 205)  | 32          |
+| 16224            | SLH-DSA-SHA2-192s (FIPS 205)  | 48          |
+| 29792            | SLH-DSA-SHAKE-256s (FIPS 205) | 64          |
 
 A P2QH leaf is matched against a template, not executed. It must be exactly a
 sequence of signature sites, each one of:
@@ -106,7 +114,10 @@ minimal form. Every site's signature must verify. So the matcher refuses:
 - an `OP_N` that does not lead directly to its `OP_CHECKMULTISIG` (so a trailing
   `OP_1`, or Bitcoin's leading `OP_M` of an M-of-N), a missing `OP_0`, or an
   `OP_N` other than the number of keys;
-- a Schnorr (32-byte) key with a 64-byte signature.
+- a Schnorr (32-byte) key with a 64 or 65-byte signature. BIP 360 itself would
+  run this as an ordinary BIP 340 check; it is refused here on purpose, so that
+  a P2QH output can only ever be spent by a post-quantum signature as a matter
+  of rule, not of which leaves a wallet chose to commit to.
 
 A leaf BIP342 would fail on its final stack (`<pk> OP_CHECKSIGVERIFY`, two
 `OP_CHECKSIG` sites in a row) is accepted once its signatures verify.
@@ -116,9 +127,12 @@ is the signature for site `i`. That is the reverse of BIP342, where the first
 signature check pops the last witness element.
 
 Multi-site leaves (`OP_CHECKSIGADD`, `OP_CHECKMULTISIG`) consume one signature
-per site in script execution order. The largest signature, 16,224 bytes plus its
-sighash byte, fits the per-input cap of 16,384 WU (`MAX_PQC_SIG_WU_PER_INPUT` in
-`limits.rs`).
+per site in script execution order. An input's signatures together may weigh at
+most 65,536 WU (`MAX_PQC_SIG_WU_PER_INPUT` in `limits.rs`): room for the two
+largest, SLH-DSA-SHAKE-256s (29,792 bytes) and ML-DSA-87 (4,627 bytes), with
+their sighash bytes, so a two-site leaf can pair a category-5 scheme of each
+family. The cap is what bounds the verification work one input can demand, since
+a stock node counts no sigops for a witness-v2 input.
 
 Exclusion (different algorithms in different leaves) is a wallet/miner concern;
 the enforcer validates whichever leaf is revealed.
@@ -253,17 +267,13 @@ sees the 12 words in its seed file.
 ## Verification
 
 ```bash
-just test-pqc                     # per-scheme roundtrips + rejection matrix
+just test-pqc                     # P2QH unit tests: per-scheme roundtrips, rejection matrix, NIST and BIP 360 vectors
 just verify                       # fmt-check, unit tests, clippy, integration build
-just it bip360_wallet_lifecycle   # four-scheme end-to-end trial against stock bitcoind
+just it bip360_wallet_lifecycle   # end-to-end trial against stock bitcoind
+cargo run --example integration_tests -- --list   # every trial
 ```
 
-The `bip360_wallet_lifecycle` trial creates a P2QH address for each of the four
-schemes, funds it from the enforcer wallet, spends it via `SpendP2qh` (injected
-into the enforcer's own block template), mines the block on a stock node, and
-asserts the enforcer validates the spend and drops the output from the P2QH UTXO
-set. `bip360_enforcement` rejects a tampered signature per scheme, and
-`bip360_invalid_spends` the other ways a spend can be wrong (merkle path, leaf
-key, control byte, signature count and length). The `pqc::` unit tests hold the
-full rejection matrix. `cargo run --example integration_tests -- --list` names
-every trial.
+Each `bip360_*` trial describes itself in its module doc. Together they cover
+the wallet lifecycle and restore, enforcement in every mode, invalid spends and
+the spend shapes the wallet never builds, the spend queue through reorgs, and
+the vault and tapscript flows.

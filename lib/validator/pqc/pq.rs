@@ -9,14 +9,16 @@
 //! Every scheme has its own public key and signature lengths, which is how a
 //! leaf's `OP_CHECKSIG` tells them apart (see `schemes`).
 
-use libcrux_ml_dsa::{ml_dsa_44, ml_dsa_65};
+use libcrux_ml_dsa::{ml_dsa_44, ml_dsa_65, ml_dsa_87};
 use serde::{Deserialize, Serialize};
-use slh_dsa::{Sha2_128s, Sha2_192s, Signature, SigningKey, VerifyingKey};
+use slh_dsa::{Sha2_128s, Sha2_192s, Shake256s, Signature, SigningKey, VerifyingKey};
 use thiserror::Error;
 use zeroize::Zeroizing;
 
-/// A post-quantum signature scheme a P2QH leaf can require. Two lattice-based
-/// and two hash-based, at NIST security categories 1 to 3.
+/// A post-quantum signature scheme a P2QH leaf can require. Three
+/// lattice-based and three hash-based, at NIST security categories 1 to 5,
+/// so that each category from 3 up has one of each family: a lattice
+/// scheme's security and a hash-based one's rest on different assumptions.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 pub enum PqScheme {
     /// ML-DSA-44 (Dilithium 2), FIPS 204, category 2.
@@ -25,20 +27,28 @@ pub enum PqScheme {
     /// ML-DSA-65 (Dilithium 3), FIPS 204, category 3.
     #[serde(rename = "mldsa65")]
     MlDsa65,
+    /// ML-DSA-87 (Dilithium 5), FIPS 204, category 5.
+    #[serde(rename = "mldsa87")]
+    MlDsa87,
     /// SLH-DSA-SHA2-128s (SPHINCS+ SHA-256, small), FIPS 205, category 1.
     #[serde(rename = "slh128s")]
     SlhDsaSha2_128s,
     /// SLH-DSA-SHA2-192s (SPHINCS+ SHA-256, small), FIPS 205, category 3.
     #[serde(rename = "slh192s")]
     SlhDsaSha2_192s,
+    /// SLH-DSA-SHAKE-256s (SPHINCS+ SHAKE256, small), FIPS 205, category 5.
+    #[serde(rename = "slh256s")]
+    SlhDsaShake256s,
 }
 
 impl PqScheme {
-    pub const ALL: [PqScheme; 4] = [
+    pub const ALL: [PqScheme; 6] = [
         PqScheme::MlDsa44,
         PqScheme::MlDsa65,
+        PqScheme::MlDsa87,
         PqScheme::SlhDsaSha2_128s,
         PqScheme::SlhDsaSha2_192s,
+        PqScheme::SlhDsaShake256s,
     ];
 
     /// The scheme's standard name.
@@ -47,8 +57,10 @@ impl PqScheme {
         match self {
             Self::MlDsa44 => "ML-DSA-44",
             Self::MlDsa65 => "ML-DSA-65",
+            Self::MlDsa87 => "ML-DSA-87",
             Self::SlhDsaSha2_128s => "SLH-DSA-SHA2-128s",
             Self::SlhDsaSha2_192s => "SLH-DSA-SHA2-192s",
+            Self::SlhDsaShake256s => "SLH-DSA-SHAKE-256s",
         }
     }
 
@@ -58,8 +70,10 @@ impl PqScheme {
         match self {
             Self::MlDsa44 => "mldsa44",
             Self::MlDsa65 => "mldsa65",
+            Self::MlDsa87 => "mldsa87",
             Self::SlhDsaSha2_128s => "slh128s",
             Self::SlhDsaSha2_192s => "slh192s",
+            Self::SlhDsaShake256s => "slh256s",
         }
     }
 
@@ -69,8 +83,10 @@ impl PqScheme {
         match self {
             Self::MlDsa44 => ml_dsa_44::MLDSA44VerificationKey::len(),
             Self::MlDsa65 => ml_dsa_65::MLDSA65VerificationKey::len(),
+            Self::MlDsa87 => ml_dsa_87::MLDSA87VerificationKey::len(),
             Self::SlhDsaSha2_128s => 32,
             Self::SlhDsaSha2_192s => 48,
+            Self::SlhDsaShake256s => 64,
         }
     }
 
@@ -80,8 +96,10 @@ impl PqScheme {
         match self {
             Self::MlDsa44 => ml_dsa_44::MLDSA44Signature::len(),
             Self::MlDsa65 => ml_dsa_65::MLDSA65Signature::len(),
+            Self::MlDsa87 => ml_dsa_87::MLDSA87Signature::len(),
             Self::SlhDsaSha2_128s => 7856,
             Self::SlhDsaSha2_192s => 16224,
+            Self::SlhDsaShake256s => 29792,
         }
     }
 
@@ -90,9 +108,10 @@ impl PqScheme {
     #[must_use]
     pub const fn seed_len(self) -> usize {
         match self {
-            Self::MlDsa44 | Self::MlDsa65 => 32,
+            Self::MlDsa44 | Self::MlDsa65 | Self::MlDsa87 => 32,
             Self::SlhDsaSha2_128s => 3 * 16,
             Self::SlhDsaSha2_192s => 3 * 24,
+            Self::SlhDsaShake256s => 3 * 32,
         }
     }
 
@@ -156,8 +175,16 @@ pub fn keypair_from_entropy(scheme: PqScheme, entropy: &[u8]) -> Result<PqKeyPai
                 keypair.verification_key.as_slice().to_vec(),
             )
         }
+        PqScheme::MlDsa87 => {
+            let keypair = ml_dsa_87::generate_key_pair(seed32(entropy));
+            (
+                keypair.signing_key.as_slice().to_vec(),
+                keypair.verification_key.as_slice().to_vec(),
+            )
+        }
         PqScheme::SlhDsaSha2_128s => slh_keypair::<Sha2_128s>(entropy, 16),
         PqScheme::SlhDsaSha2_192s => slh_keypair::<Sha2_192s>(entropy, 24),
+        PqScheme::SlhDsaShake256s => slh_keypair::<Shake256s>(entropy, 32),
     };
     Ok(PqKeyPair {
         scheme,
@@ -201,11 +228,20 @@ pub fn sign(scheme: PqScheme, secret_key: &[u8], message: &[u8]) -> Result<Vec<u
             let signature = ml_dsa_65::sign(&key, message, &[], [0u8; 32]).map_err(failed)?;
             Ok(signature.as_slice().to_vec())
         }
+        PqScheme::MlDsa87 => {
+            let key =
+                ml_dsa_87::MLDSA87SigningKey::new(secret_key.try_into().map_err(|_| malformed())?);
+            let signature = ml_dsa_87::sign(&key, message, &[], [0u8; 32]).map_err(failed)?;
+            Ok(signature.as_slice().to_vec())
+        }
         PqScheme::SlhDsaSha2_128s => {
             slh_sign::<Sha2_128s>(secret_key, message).ok_or(PqError::Signing(scheme))
         }
         PqScheme::SlhDsaSha2_192s => {
             slh_sign::<Sha2_192s>(secret_key, message).ok_or(PqError::Signing(scheme))
+        }
+        PqScheme::SlhDsaShake256s => {
+            slh_sign::<Shake256s>(secret_key, message).ok_or(PqError::Signing(scheme))
         }
     }
 }
@@ -254,11 +290,27 @@ pub fn verify_with_context(
             )
             .is_ok()
         }
+        PqScheme::MlDsa87 => {
+            let (Ok(public_key), Ok(signature)) = (public_key.try_into(), signature.try_into())
+            else {
+                return false;
+            };
+            ml_dsa_87::verify(
+                &ml_dsa_87::MLDSA87VerificationKey::new(public_key),
+                message,
+                context,
+                &ml_dsa_87::MLDSA87Signature::new(signature),
+            )
+            .is_ok()
+        }
         PqScheme::SlhDsaSha2_128s => {
             slh_verify::<Sha2_128s>(public_key, message, context, signature)
         }
         PqScheme::SlhDsaSha2_192s => {
             slh_verify::<Sha2_192s>(public_key, message, context, signature)
+        }
+        PqScheme::SlhDsaShake256s => {
+            slh_verify::<Shake256s>(public_key, message, context, signature)
         }
     }
 }

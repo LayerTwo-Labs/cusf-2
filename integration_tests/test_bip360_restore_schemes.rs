@@ -18,14 +18,17 @@ use crate::{
 };
 
 const FUNDING_VALUE: u64 = 100_000;
-/// Above the queue's 1 sat/vB floor for the largest spend, about 4,300 vB.
-const SPEND_FEE: u64 = 6_000;
+/// Above the queue's 1 sat/vB floor for the largest spend, an
+/// SLH-DSA-SHAKE-256s one of about 7,700 vB.
+const SPEND_FEE: u64 = 10_000;
 
-const SCHEMES: [P2qhScheme; 4] = [
+const SCHEMES: [P2qhScheme; 6] = [
     P2qhScheme::P2QH_SCHEME_MLDSA44,
     P2qhScheme::P2QH_SCHEME_MLDSA65,
+    P2qhScheme::P2QH_SCHEME_MLDSA87,
     P2qhScheme::P2QH_SCHEME_SLH128S,
     P2qhScheme::P2QH_SCHEME_SLH192S,
+    P2qhScheme::P2QH_SCHEME_SLH256S,
 ];
 
 pub async fn test_bip360_restore_schemes(bin_paths: BinPaths) -> anyhow::Result<()> {
@@ -44,7 +47,7 @@ pub async fn test_bip360_restore_schemes(bin_paths: BinPaths) -> anyhow::Result<
     let listed = listed_p2qh_outputs(post_setup).await?;
     anyhow::ensure!(
         coins.iter().all(|coin| listed.contains(coin)),
-        "the four funded outputs must be the wallet's before the wipe"
+        "every funded output must be the wallet's before the wipe"
     );
 
     // Lose the whole wallet directory and start again from the same words.

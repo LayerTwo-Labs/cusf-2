@@ -28,7 +28,8 @@ pub enum LeafScriptError {
     #[error("invalid opcode in P2QH leaf script")]
     InvalidOpcode,
     #[error(
-        "invalid pubkey size {size} at signature-check site (expected 32, 48, 1312 or 1952 bytes)"
+        "invalid pubkey size {size} at signature-check site (expected 32, 48, 64, 1312, 1952 or \
+         2592 bytes)"
     )]
     InvalidPubkeySize { size: usize },
     #[error("OP_BOOLAND / OP_VERIFY not directly after a completed signature-check site")]

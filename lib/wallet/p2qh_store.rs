@@ -122,6 +122,14 @@ impl P2qhAddressRecord {
 /// The records as loaded from the database: every record with its id, in id
 /// order. Records are only ever added or updated, never removed, so the next
 /// id is the count.
+/// What one scheme's recovery walk found: `(scheme, index)` pairs of stored
+/// records to mark handed out, and records derived fresh.
+#[derive(Default)]
+struct SchemeScan {
+    mark_used: Vec<(P2qhScheme, u32)>,
+    derived: Vec<P2qhAddressRecord>,
+}
+
 struct Records {
     meta: P2qhMeta,
     entries: Vec<(u32, P2qhAddressRecord)>,
@@ -267,8 +275,20 @@ impl P2qhStore {
         index: u32,
         handed_out: bool,
     ) -> Result<P2qhAddressRecord, error::P2qhStore> {
+        tokio::task::block_in_place(|| {
+            Self::derive_record_blocking(root, scheme, index, handed_out)
+        })
+    }
+
+    /// [`Self::derive_record`] for a thread that is not a runtime worker.
+    fn derive_record_blocking(
+        root: &Root,
+        scheme: P2qhScheme,
+        index: u32,
+        handed_out: bool,
+    ) -> Result<P2qhAddressRecord, error::P2qhStore> {
         let entropy = zeroize::Zeroizing::new(derive_entropy(root, scheme, index));
-        tokio::task::block_in_place(|| Self::build_record(scheme, &entropy, index, handed_out))
+        Self::build_record(scheme, &entropy, index, handed_out)
     }
 
     /// Derive lookahead records for `scheme` until `self.lookahead` unused ones
@@ -434,6 +454,66 @@ impl P2qhStore {
         Ok(())
     }
 
+    /// One scheme's share of [`Self::recover`]: walk its indices from 0 until
+    /// `gap` consecutive ones were never paid to. Runs on a plain thread, so
+    /// errors from `seen` are converted here rather than sent across.
+    fn scan_scheme<E>(
+        &self,
+        snapshot: &Records,
+        root: &Root,
+        seen: &(impl Fn(&[u8]) -> Result<bool, E> + Sync),
+        scheme: P2qhScheme,
+        gap: u32,
+    ) -> Result<SchemeScan, error::RecoverP2qh>
+    where
+        error::RecoverP2qh: From<E>,
+    {
+        let mut scan = SchemeScan::default();
+        let mut index = 0u32;
+        let mut unseen_run = 0u32;
+        let mut last_used: Option<u32> = None;
+        let mut fresh: Vec<P2qhAddressRecord> = Vec::new();
+        while unseen_run < gap {
+            let existing = snapshot
+                .records()
+                .find(|r| r.scheme == scheme && r.index == index);
+            let used = match existing {
+                Some(r) if r.handed_out => true,
+                Some(r) => {
+                    let paid = seen(&r.script_pubkey)?;
+                    if paid {
+                        scan.mark_used.push((scheme, index));
+                    }
+                    paid
+                }
+                None => {
+                    let mut record = Self::derive_record_blocking(root, scheme, index, false)?;
+                    let paid = seen(&record.script_pubkey)?;
+                    record.handed_out = paid;
+                    fresh.push(record);
+                    paid
+                }
+            };
+            if used {
+                last_used = Some(index);
+            }
+            unseen_run = if used { 0 } else { unseen_run + 1 };
+            index += 1;
+        }
+        // Unpaid records under the last used index stay watched; the first
+        // ones past it fill the lookahead.
+        let mut ahead = 0;
+        for record in fresh {
+            if last_used.is_some_and(|last| record.index <= last) {
+                scan.derived.push(record);
+            } else if ahead < self.lookahead {
+                ahead += 1;
+                scan.derived.push(record);
+            }
+        }
+        Ok(scan)
+    }
+
     /// Recover derived keys after a restore: for every scheme, walk the
     /// indices from 0, stopping `gap` never-seen indices past the last one
     /// `seen` reports as ever paid to (spent or not). Every index up to that
@@ -442,11 +522,13 @@ impl P2qhStore {
     /// become the lookahead. Returns the number of keys recovered.
     ///
     /// The walk derives hundreds of post-quantum keys, so it runs against a
-    /// read snapshot; the write transaction is taken only to merge the result,
-    /// so block indexing is not held up meanwhile.
+    /// read snapshot, with one thread per scheme (the walks are independent
+    /// and each is a chain of sequential key generations); the write
+    /// transaction is taken only to merge the result, so block indexing is
+    /// not held up meanwhile.
     pub(crate) fn recover<E>(
         &self,
-        seen: impl Fn(&[u8]) -> Result<bool, E>,
+        seen: impl Fn(&[u8]) -> Result<bool, E> + Sync,
         gap: u32,
     ) -> Result<u32, error::RecoverP2qh>
     where
@@ -460,52 +542,27 @@ impl P2qhStore {
                 .map_err(|err| error::P2qhStore::from(Lmdb::from(err)))?;
             self.load(&rotxn)?
         };
+        let (seen, snapshot, root) = (&seen, &snapshot, &root);
+        let scans = tokio::task::block_in_place(|| {
+            std::thread::scope(|scope| {
+                let handles: Vec<_> = P2qhScheme::ALL
+                    .into_iter()
+                    .map(|scheme| {
+                        scope.spawn(move || self.scan_scheme(snapshot, root, seen, scheme, gap))
+                    })
+                    .collect();
+                handles
+                    .into_iter()
+                    .map(|handle| handle.join().expect("P2QH recovery scan panicked"))
+                    .collect::<Result<Vec<SchemeScan>, error::RecoverP2qh>>()
+            })
+        })?;
         // (scheme, index) pairs to mark handed out, and records derived fresh.
         let mut mark_used: Vec<(P2qhScheme, u32)> = Vec::new();
         let mut derived: Vec<P2qhAddressRecord> = Vec::new();
-        for scheme in P2qhScheme::ALL {
-            let mut index = 0u32;
-            let mut unseen_run = 0u32;
-            let mut last_used: Option<u32> = None;
-            let mut fresh: Vec<P2qhAddressRecord> = Vec::new();
-            while unseen_run < gap {
-                let existing = snapshot
-                    .records()
-                    .find(|r| r.scheme == scheme && r.index == index);
-                let used = match existing {
-                    Some(r) if r.handed_out => true,
-                    Some(r) => {
-                        let paid = seen(&r.script_pubkey)?;
-                        if paid {
-                            mark_used.push((scheme, index));
-                        }
-                        paid
-                    }
-                    None => {
-                        let mut record = Self::derive_record(&root, scheme, index, false)?;
-                        let paid = seen(&record.script_pubkey)?;
-                        record.handed_out = paid;
-                        fresh.push(record);
-                        paid
-                    }
-                };
-                if used {
-                    last_used = Some(index);
-                }
-                unseen_run = if used { 0 } else { unseen_run + 1 };
-                index += 1;
-            }
-            // Unpaid records under the last used index stay watched; the
-            // first ones past it fill the lookahead.
-            let mut ahead = 0;
-            for record in fresh {
-                if last_used.is_some_and(|last| record.index <= last) {
-                    derived.push(record);
-                } else if ahead < self.lookahead {
-                    ahead += 1;
-                    derived.push(record);
-                }
-            }
+        for scan in scans {
+            mark_used.extend(scan.mark_used);
+            derived.extend(scan.derived);
         }
 
         let mut rwtxn = self
@@ -545,7 +602,7 @@ impl P2qhStore {
             }
         }
         for scheme in P2qhScheme::ALL {
-            self.top_up(&mut records, &root, scheme)?;
+            self.top_up(&mut records, root, scheme)?;
         }
         records.meta.recovered = true;
         self.save(&mut rwtxn, &records)?;
@@ -644,9 +701,10 @@ mod tests {
             assert_eq!(found.scheme, scheme);
         }
         // One handed-out record plus a full lookahead per scheme.
+        let schemes = P2qhScheme::ALL.len();
         let records = store.list().unwrap();
-        assert_eq!(records.len() as u32, 4 * (1 + LOOKAHEAD));
-        assert_eq!(records.iter().filter(|r| r.handed_out).count(), 4);
+        assert_eq!(records.len(), schemes * (1 + LOOKAHEAD as usize));
+        assert_eq!(records.iter().filter(|r| r.handed_out).count(), schemes);
     }
 
     /// Every record commits to the two-leaf tree (signing leaf + unspendable
@@ -779,8 +837,8 @@ mod tests {
 
     /// A full drain is a single output. Exercises the largest signature too.
     #[test]
-    fn build_spend_drain_is_single_output_slh192s() {
-        let record = random_record(P2qhScheme::SlhDsaSha2_192s);
+    fn build_spend_drain_is_single_output_slh256s() {
+        let record = random_record(P2qhScheme::SlhDsaShake256s);
         let dest = random_record(P2qhScheme::MlDsa44);
         let prevout = txout(100_000, record.script_pubkey());
         let tx = record

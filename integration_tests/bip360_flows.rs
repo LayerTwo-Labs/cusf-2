@@ -71,12 +71,30 @@ pub async fn validator_only_setup(
     blocks: u32,
     res_tx: mpsc::UnboundedSender<anyhow::Result<()>>,
 ) -> anyhow::Result<PostSetup> {
+    wallet_less_setup(pre_setup, Mode::NoMempool, enforcer_args, blocks, res_tx).await
+}
+
+/// [`validator_only_setup`] in `mode`. In [`Mode::Mempool`] the node gets
+/// `-txindex`, which the enforcer's mempool sync needs without a wallet.
+pub async fn wallet_less_setup(
+    pre_setup: PreSetup,
+    mode: Mode,
+    enforcer_args: Vec<String>,
+    blocks: u32,
+    res_tx: mpsc::UnboundedSender<anyhow::Result<()>>,
+) -> anyhow::Result<PostSetup> {
     let opts: SetupOpts = SetupOpts {
-        enforcer_wallet: EnforcerWallet::Disabled,
         enforcer_args,
-        ..SetupOpts::default()
+        ..if matches!(mode, Mode::Mempool) {
+            wallet_less_setup_opts()
+        } else {
+            SetupOpts {
+                enforcer_wallet: EnforcerWallet::Disabled,
+                ..SetupOpts::default()
+            }
+        }
     };
-    let post_setup = pre_setup.setup(Mode::NoMempool, opts, res_tx).await?;
+    let post_setup = pre_setup.setup(mode, opts, res_tx).await?;
     bip360_enforce::wait_for_enforcer_synced(&post_setup).await?;
     bip360_enforce::generate_blocks(&post_setup, blocks).await?;
     bip360_enforce::wait_for_enforcer_synced(&post_setup).await?;

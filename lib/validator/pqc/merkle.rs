@@ -1,4 +1,4 @@
-//! P2QH merkle path verification via control blocks (BIP 360 draft 0.12.1).
+//! P2QH merkle path verification via control blocks (BIP 360 draft 0.13.0).
 //!
 //! ```text
 //! control_block = c || (32 * m merkle-path nodes), 0 <= m <= 128
