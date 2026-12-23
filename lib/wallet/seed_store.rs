@@ -128,12 +128,17 @@ impl SeedStore {
                 ciphertext_mnemonic,
                 key_salt,
                 kdf,
-            } => Either::Right(EncryptedMnemonic {
-                initialization_vector,
-                ciphertext_mnemonic,
-                key_salt,
-                kdf: kdf.into(),
-            }),
+            } => {
+                let initialization_vector = initialization_vector
+                    .try_into()
+                    .map_err(|iv: Vec<_>| error::ReadSeedInner::Iv { length: iv.len() })?;
+                Either::Right(EncryptedMnemonic {
+                    initialization_vector,
+                    ciphertext_mnemonic,
+                    key_salt,
+                    kdf: kdf.into(),
+                })
+            }
         };
         Ok(Some(seed))
     }
@@ -165,7 +170,7 @@ impl SeedStore {
                     mnemonic: mnemonic.to_string(),
                 },
                 Seed::Encrypted(encrypted) => StoredSeed::Encrypted {
-                    initialization_vector: encrypted.initialization_vector.clone(),
+                    initialization_vector: encrypted.initialization_vector.to_vec(),
                     ciphertext_mnemonic: encrypted.ciphertext_mnemonic.clone(),
                     key_salt: encrypted.key_salt.clone(),
                     kdf: encrypted.kdf.into(),
@@ -468,7 +473,9 @@ mod tests {
 
         let dir = temp_dir("kdf-current");
         let store = SeedStore::new(&dir);
-        let encrypted = EncryptedMnemonic::encrypt(&mnemonic, "pw", KdfParams::CURRENT).unwrap();
+        let mut rng = rand::rng();
+        let encrypted =
+            EncryptedMnemonic::encrypt(&mut rng, &mnemonic, "pw", KdfParams::CURRENT).unwrap();
         store
             .insert_seed(Seed::Encrypted(&encrypted), None)
             .await

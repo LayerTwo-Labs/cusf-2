@@ -1,5 +1,5 @@
 //! P2QH spends that are wrong in every way but the signature itself, for
-//! each of the four schemes, in blocks a non-enforcing miner hands the node.
+//! each of the six schemes, in blocks a non-enforcing miner hands the node.
 //!
 //! The node accepts every one of them: a witness-v2 output is anyone's to
 //! spend as far as it knows. The enforcer must invalidate each block, and
@@ -67,6 +67,8 @@ impl Spoil {
                 PqScheme::MlDsa65 => "invalid ML-DSA-65 signature",
                 PqScheme::SlhDsaSha2_128s => "invalid SLH-DSA-SHA2-128s signature",
                 PqScheme::SlhDsaSha2_192s => "invalid SLH-DSA-SHA2-192s signature",
+                PqScheme::MlDsa87 => "invalid ML-DSA-87 signature",
+                PqScheme::SlhDsaShake256s => "invalid SLH-DSA-SHAKE-256s signature",
             },
         })
     }
@@ -96,6 +98,8 @@ impl Spoil {
                     PqScheme::MlDsa65 => PqScheme::MlDsa44,
                     PqScheme::SlhDsaSha2_128s => PqScheme::SlhDsaSha2_192s,
                     PqScheme::SlhDsaSha2_192s => PqScheme::SlhDsaSha2_128s,
+                    PqScheme::MlDsa87 => PqScheme::MlDsa65,
+                    PqScheme::SlhDsaShake256s => PqScheme::SlhDsaSha2_192s,
                 };
                 signature.resize(other.sig_len(), 0x42);
             }

@@ -1,11 +1,13 @@
 //! P2QH script-path signing helpers.
 //!
-//! Builds and signs P2QH spends for the four post-quantum schemes
+//! Builds and signs P2QH spends for the six post-quantum schemes
 //! ([`PqScheme`]). Every tree the wallet builds has two leaves, the signing
-//! leaf `PUSH <pk> OP_CHECKSIG` and [`unspendable_sibling`]: BIP 360 treats a
-//! depth-zero (single-leaf) tree as anyone-can-spend. Used by the wallet's
-//! spend path (`build_p2qh_spend_from_prevout`) and by the validation unit
-//! tests.
+//! leaf `PUSH <pk> OP_CHECKSIG` and [`unspendable_sibling`]. BIP 360 (draft
+//! 0.13.0) executes a depth-zero (single-leaf) leaf like any other, but says
+//! wallet policy may still prefer a multi-leaf tree, and the two-leaf shape is
+//! what every address handed out so far commits to, so it stays. Used by the
+//! wallet's spend path (`build_p2qh_spend_from_prevout`) and by the
+//! validation unit tests.
 
 use bitcoin::{
     OutPoint, ScriptBuf, Transaction, TxIn, TxOut, Witness,
@@ -50,9 +52,11 @@ fn leaf_node_hash(leaf_script: &ScriptBuf) -> TapNodeHash {
 
 /// The sibling every wallet-built P2QH tree carries beside its signing leaf:
 /// the TapLeaf hash (version 0xc0) of the script `OP_RETURN`, which can never
-/// be spent. It keeps the tree at depth one, since BIP 360 makes a depth-zero
-/// (single-leaf) tree anyone-can-spend, and it is a constant, so addresses stay
-/// deterministic from the signing leaf alone.
+/// be spent. It keeps the tree at depth one (BIP 360 draft 0.12 made a
+/// depth-zero tree anyone-can-spend; 0.13 executes it, and leaves the choice
+/// to wallet policy), and it is a constant, so addresses stay deterministic
+/// from the signing leaf alone and every address handed out so far keeps its
+/// derivation.
 #[must_use]
 pub fn unspendable_sibling() -> [u8; 32] {
     leaf_node_hash(&Builder::new().push_opcode(OP_RETURN).into_script()).to_byte_array()

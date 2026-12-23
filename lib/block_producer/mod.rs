@@ -13,7 +13,7 @@ use bitcoin_jsonrpsee::{
 use cusf_enforcer_mempool::{
     cusf_block_producer::{
         CoinbaseTxn, CusfBlockProducer, FilledBlockTemplate, InitialBlockTemplate,
-        initial_block_template::SuffixTxsItem,
+        initial_block_template::{SuffixTxsItem, TxsItem},
         typewit::const_marker::{Bool, BoolWit},
     },
     cusf_enforcer::{
@@ -70,8 +70,8 @@ enum Queue {
 const MAX_QUEUED_WEIGHT: Weight = Weight::from_wu(1_000_000);
 
 /// The most sigop cost the queues hold together: one standard transaction's
-/// worth, a fifth of a block's limit. The template server does not count the
-/// mempool's sigops, so this bounds the queues' share, not the block's total.
+/// worth, a fifth of a block's limit. The template server keeps the block's
+/// total within the consensus limit; this bounds the queues' share of it.
 const MAX_QUEUED_SIGOP_COST: usize = 16_000;
 
 /// How many recent blocks' mined spends are kept, to queue them again if their
@@ -158,7 +158,7 @@ impl PendingSpends {
 
     /// The spends a new template carries, or `None` while spends a disconnect
     /// queued again await [`BlockProducer::recheck_queue`].
-    fn template_snapshot(&self) -> Option<Vec<(Transaction, Amount)>> {
+    fn template_snapshot(&self) -> Option<Vec<TxsItem>> {
         (!self.recheck).then(|| self.snapshot())
     }
 
@@ -494,6 +494,7 @@ impl PendingSpends {
         if self.is_empty() {
             return Vec::new();
         }
+        let overflowed = self.overflows();
         let mut dropped = Vec::new();
         let mut mined = Vec::new();
         let mut spent_in_block = HashSet::new();
@@ -520,6 +521,12 @@ impl PendingSpends {
             spent_in_block,
             "an input was spent on-chain or its parent was dropped",
         ));
+        // A recheck asks only about the spends a template carries. This
+        // block may have moved spends past the caps, unchecked since a
+        // disconnect queued them again, into the next template: ask first.
+        if overflowed && !self.is_empty() {
+            self.recheck = true;
+        }
         dropped
     }
 
@@ -556,22 +563,36 @@ impl PendingSpends {
         (requeued_txids, dropped)
     }
 
-    /// The spends the next template carries, P2QH first then tapscript, in
-    /// queue order, while they fit the weight and sigop caps. Only spends
-    /// queued again on a disconnect can push the queues past them; the rest
-    /// wait for a later template.
-    fn snapshot(&self) -> Vec<(Transaction, Amount)> {
+    /// The leading spends of [`Self::ordered`] that fit the weight and sigop
+    /// caps together: what a template carries, and all a recheck proposes.
+    /// Only spends queued again on a disconnect can push the queues past the
+    /// caps; the rest wait for a later template.
+    fn fitting_prefix(&self) -> Vec<(&Txid, &QueuedSpend)> {
         let (mut weight, mut sigops) = (0, 0);
         let mut out = Vec::new();
-        for (_, spend) in self.ordered() {
+        for (txid, spend) in self.ordered() {
             weight += spend.tx.weight().to_wu();
             sigops += spend.sigops;
             if weight > MAX_QUEUED_WEIGHT.to_wu() || sigops > MAX_QUEUED_SIGOP_COST {
                 break;
             }
-            out.push((spend.tx.clone(), spend.fee));
+            out.push((txid, spend));
         }
         out
+    }
+
+    /// Whether a queued spend lies past the caps, out of the next template.
+    fn overflows(&self) -> bool {
+        self.fitting_prefix().len() < self.p2qh.len() + self.tapscript.len()
+    }
+
+    /// The spends the next template carries, with their fees and sigop costs,
+    /// P2QH first then tapscript, in queue order, while they fit the caps.
+    fn snapshot(&self) -> Vec<TxsItem> {
+        self.fitting_prefix()
+            .into_iter()
+            .map(|(_, spend)| (spend.tx.clone(), spend.fee, spend.sigops as u64))
+            .collect()
     }
 }
 
@@ -629,14 +650,11 @@ where
 
 /// `spends` without any that spends an outpoint in `spent` or an output of an
 /// excluded spend. `spends` lists parents before children.
-fn without_conflicts(
-    spends: Vec<(Transaction, Amount)>,
-    spent: &HashSet<OutPoint>,
-) -> Vec<(Transaction, Amount)> {
+fn without_conflicts(spends: Vec<TxsItem>, spent: &HashSet<OutPoint>) -> Vec<TxsItem> {
     let mut left_out = HashSet::new();
     spends
         .into_iter()
-        .filter(|(tx, _)| {
+        .filter(|(tx, _, _)| {
             let conflicts = tx.input.iter().any(|input| {
                 spent.contains(&input.previous_output)
                     || left_out.contains(&input.previous_output.txid)
@@ -687,7 +705,7 @@ struct Inner {
     /// The spends `initial_block_template` reserved weight for, keyed by the
     /// template's parent block, so `finalize_block_template` appends exactly
     /// those and never more than was reserved.
-    template_snapshots: parking_lot::Mutex<HashMap<BlockHash, Vec<(Transaction, Amount)>>>,
+    template_snapshots: parking_lot::Mutex<HashMap<BlockHash, Vec<TxsItem>>>,
     /// Held while [`BlockProducer::recheck_queue`] runs.
     recheck_lock: tokio::sync::Mutex<()>,
     /// [`BlockProducer::node_view`], for the validator tip it was read at.
@@ -811,11 +829,16 @@ impl BlockProducer {
         Ok(block.0)
     }
 
-    /// After a disconnect or a refused block, ask the node about the queue
-    /// again, in template order, and drop the first spend it refuses with its
-    /// descendants until it accepts the rest. Proposals build on the
-    /// validator's tip, so this waits until the node is on the same one:
-    /// mid-reorg it would refuse them all.
+    /// After a disconnect or a refused block, ask the node about the queued
+    /// spends the next template carries, in template order, and drop the
+    /// first spend it refuses with its descendants until it accepts the rest.
+    /// Only those are proposed: the whole queue can exceed the caps after a
+    /// disconnect, and past a block's limits the node refuses a proposal for
+    /// its size, which a bisection would blame on whichever spend sits at
+    /// the boundary. Spends past the caps are asked about once a block moves
+    /// them into a template. Proposals build on the validator's tip, so this
+    /// waits until the node is on the same one: mid-reorg it would refuse
+    /// them all.
     /// On an RPC error or an inconclusive answer the queue stays marked for the
     /// next try. With `wait`, a recheck already running is waited for rather
     /// than left to finish alone.
@@ -835,7 +858,7 @@ impl BlockProducer {
                     return;
                 }
                 let queued: Vec<(Txid, Transaction)> = pending
-                    .ordered()
+                    .fitting_prefix()
                     .into_iter()
                     .map(|(txid, spend)| (*txid, spend.tx.clone()))
                     .collect();
@@ -1216,9 +1239,10 @@ impl CusfBlockProducer for BlockProducer {
             tokio::spawn(async move { producer.recheck_queue(false).await });
             Vec::new()
         });
-        for (tx, _fee) in &snapshot {
+        for (tx, _fee, sigop_cost) in &snapshot {
             template.suffix_txs.push(SuffixTxsItem::Reserved {
                 weight: tx.weight(),
+                sigop_cost: *sigop_cost,
             });
         }
         self.inner
@@ -1267,7 +1291,7 @@ impl BlockProducer {
     /// already carry.
     fn append_queued_spends<const COINBASE_TXN: bool>(
         &self,
-        spends: Vec<(Transaction, Amount)>,
+        spends: Vec<TxsItem>,
         template: &mut FilledBlockTemplate<COINBASE_TXN>,
     ) where
         Bool<COINBASE_TXN>: CoinbaseTxn,
@@ -1281,7 +1305,7 @@ impl BlockProducer {
         let mut carried: HashSet<Txid> = HashSet::new();
         let dropped = {
             let mut pending = self.inner.pending.lock();
-            for (tx, _) in template.prefix_txs() {
+            for (tx, _, _) in template.prefix_txs() {
                 let txid = tx.compute_txid();
                 if pending.get(&txid).is_some() {
                     carried.insert(txid);
@@ -1293,27 +1317,34 @@ impl BlockProducer {
         };
         log_dropped(dropped, None);
         let mut spends = without_conflicts(spends, &spent);
-        spends.retain(|(tx, _)| !carried.contains(&tx.compute_txid()));
+        spends.retain(|(tx, _, _)| !carried.contains(&tx.compute_txid()));
         // A concurrent build on the same parent may have swapped snapshots,
         // so append only what fits beside the template's other transactions,
-        // parents first. The server left at least the snapshot's weight for
-        // this build's own snapshot, so that one always fits.
-        let prefix_weight: u64 = template
-            .prefix_txs()
-            .iter()
-            .map(|(tx, _)| tx.weight().to_wu())
-            .sum();
+        // parents first. The server left at least the snapshot's weight and
+        // sigop cost for this build's own snapshot, so that one always fits.
+        let (prefix_weight, prefix_sigop_cost) = template.prefix_txs().iter().fold(
+            (0u64, 0u64),
+            |(weight, sigop_cost), (tx, _, tx_sigop_cost)| {
+                (weight + tx.weight().to_wu(), sigop_cost + tx_sigop_cost)
+            },
+        );
         let mut room = cusf_enforcer_mempool::mempool::MAX_USABLE_BLOCK_WEIGHT
             .to_wu()
             .saturating_sub(self.coinbase_txouts_weight().to_wu())
             .saturating_sub(prefix_weight);
+        let mut sigop_room = (bitcoin::constants::MAX_BLOCK_SIGOPS_COST as u64)
+            .saturating_sub(cusf_enforcer_mempool::server::BLOCK_RESERVED_SIGOP_COST)
+            .saturating_sub(prefix_sigop_cost);
         let suffix = template.suffix_txs();
-        for (tx, fee) in spends {
-            let Some(left) = room.checked_sub(tx.weight().to_wu()) else {
+        for (tx, fee, sigop_cost) in spends {
+            let (Some(left), Some(sigops_left)) = (
+                room.checked_sub(tx.weight().to_wu()),
+                sigop_room.checked_sub(sigop_cost),
+            ) else {
                 break;
             };
-            room = left;
-            suffix.push((tx, fee));
+            (room, sigop_room) = (left, sigops_left);
+            suffix.push((tx, fee, sigop_cost));
         }
     }
 }
@@ -1804,7 +1835,7 @@ mod tests {
         let order: Vec<Txid> = pending
             .snapshot()
             .iter()
-            .map(|(tx, _)| tx.compute_txid())
+            .map(|(tx, _, _)| tx.compute_txid())
             .collect();
         assert_eq!(order, vec![parent.compute_txid(), child.compute_txid()]);
     }
@@ -1838,6 +1869,77 @@ mod tests {
             vec![mined.compute_txid(), after.compute_txid()]
         );
         assert!(pending.mined.is_empty());
+    }
+
+    /// A disconnect can queue spends again past the caps. A recheck then
+    /// proposes only what a template carries, so the node never refuses a
+    /// proposal for its size (and a bisection never blames a valid spend for
+    /// it), and a block that moves spends past the caps into the template
+    /// has them checked first.
+    #[test]
+    fn rechecks_cover_what_templates_carry_and_follow_promotions() {
+        let mut pending = PendingSpends::default();
+        // Two of these fit the sigop cap together; three do not.
+        let sigops = MAX_QUEUED_SIGOP_COST / 2;
+        let mined: Vec<Transaction> = (20..22)
+            .map(|byte| spend(&[outpoint(byte, 0)], 1))
+            .collect();
+        for tx in &mined {
+            enqueue(&mut pending, Queue::P2qh, queued(tx, 1_000, sigops)).unwrap();
+        }
+        let block = block(mined.clone());
+        pending.reap(&block);
+        assert!(!pending.recheck, "nothing was past the caps");
+        let waiting = spend(&[outpoint(22, 0)], 1);
+        enqueue(&mut pending, Queue::P2qh, queued(&waiting, 1_000, sigops)).unwrap();
+
+        let (requeued, _) = pending.disconnect(&block);
+        assert_eq!(requeued.len(), 2);
+        assert!(pending.overflows());
+        assert_eq!(
+            pending
+                .fitting_prefix()
+                .into_iter()
+                .map(|(txid, _)| *txid)
+                .collect::<Vec<_>>(),
+            mined
+                .iter()
+                .map(Transaction::compute_txid)
+                .collect::<Vec<_>>(),
+            "the proposal is the template's spends, not the whole queue"
+        );
+        let chain_epoch = pending.chain_epoch;
+        assert_eq!(
+            pending
+                .apply_recheck(chain_epoch, None)
+                .map(|dropped| dropped.len()),
+            Some(0)
+        );
+        assert!(!pending.recheck);
+        assert_eq!(pending.template_snapshot().map(|txs| txs.len()), Some(2));
+        assert_eq!(
+            txids(&pending).len(),
+            3,
+            "the spend past the caps stays queued"
+        );
+
+        // Mining one of the two moves the third into the template: unchecked
+        // since the disconnect, so the queue is checked again first.
+        pending.reap(&self::block(vec![mined[0].clone()]));
+        assert!(pending.recheck);
+        assert!(pending.template_snapshot().is_none());
+        let chain_epoch = pending.chain_epoch;
+        pending.apply_recheck(chain_epoch, None).unwrap();
+        assert_eq!(
+            pending.template_snapshot().map(|txs| txs
+                .iter()
+                .map(|(tx, _, _)| tx.compute_txid())
+                .collect::<Vec<_>>()),
+            Some(vec![mined[1].compute_txid(), waiting.compute_txid()])
+        );
+        // Nothing is past the caps now, so a connect asks nothing.
+        pending.reap(&self::block(vec![mined[1].clone()]));
+        assert!(!pending.recheck);
     }
 
     #[test]
@@ -1895,7 +1997,7 @@ mod tests {
         let unrelated = spend(&[outpoint(16, 0)], 1);
         let spends = [&parent, &child, &unrelated]
             .into_iter()
-            .map(|tx| (tx.clone(), Amount::ZERO))
+            .map(|tx| (tx.clone(), Amount::ZERO, 0))
             .collect();
         let kept = without_conflicts(spends, &HashSet::from([outpoint(15, 0)]));
         assert_eq!(kept.len(), 1);

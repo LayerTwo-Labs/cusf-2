@@ -10,9 +10,9 @@ Usage:
 
 The inputs live in https://github.com/usnistgov/ACVP-Server under
 gen-val/json-files/. Only the groups exercised through the public (pure,
-non-prehash) API are kept, for ML-DSA-44, ML-DSA-65, SLH-DSA-SHA2-128s and
-SLH-DSA-SHA2-192s. A sigVer case keeps the public key, message, context,
-signature and the expected verdict. A sigGen case keeps the deterministic
+non-prehash) API are kept, for ML-DSA-44, ML-DSA-65, ML-DSA-87,
+SLH-DSA-SHA2-128s, SLH-DSA-SHA2-192s and SLH-DSA-SHAKE-256s. A sigVer case
+keeps the public key, message, context, signature and the expected verdict. A sigGen case keeps the deterministic
 signatures over an empty context, the mode P2QH signs in: the secret and
 public keys, message and expected signature.
 """
@@ -23,8 +23,10 @@ import sys
 PARAMETER_SETS = {
     "ML-DSA-44",
     "ML-DSA-65",
+    "ML-DSA-87",
     "SLH-DSA-SHA2-128s",
     "SLH-DSA-SHA2-192s",
+    "SLH-DSA-SHAKE-256s",
 }
 
 

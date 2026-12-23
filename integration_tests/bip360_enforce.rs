@@ -8,7 +8,7 @@
 
 use bitcoin::{
     Amount, Block, BlockHash, OutPoint, ScriptBuf, Sequence, Transaction, TxIn, TxMerkleNode,
-    TxOut, Witness,
+    TxOut, Txid, Witness,
     block::Header,
     consensus::encode::{deserialize_hex, serialize_hex},
     hashes::Hash as _,
@@ -221,6 +221,55 @@ struct SignResult {
     complete: bool,
 }
 
+/// A prevout `signrawtransactionwithwallet` is told about, for an input of a
+/// transaction the node does not know (one in no block or mempool): it
+/// needs every prevout to compute a BIP 341 sighash.
+#[derive(serde::Serialize)]
+struct PrevTx {
+    txid: Txid,
+    vout: u32,
+    #[serde(rename = "scriptPubKey")]
+    script_pubkey: String,
+    amount: f64,
+}
+
+/// Sign with the node's wallet the inputs of `tx` it holds the keys to;
+/// `prevouts` tells it the prevouts of the rest. The node leaves an input it
+/// cannot sign (a P2QH one) alone but reports the transaction incomplete for
+/// it, so instead the inputs `signed` are checked for a witness. A P2QH
+/// witness already on an input would be dropped: add those afterwards.
+pub async fn wallet_sign_inputs(
+    post_setup: &PostSetup,
+    tx: Transaction,
+    prevouts: &[(OutPoint, TxOut)],
+    signed: &[usize],
+) -> anyhow::Result<Transaction> {
+    let prevtxs: Vec<PrevTx> = prevouts
+        .iter()
+        .map(|(outpoint, txout)| PrevTx {
+            txid: outpoint.txid,
+            vout: outpoint.vout,
+            script_pubkey: txout.script_pubkey.to_hex_string(),
+            amount: txout.value.to_btc(),
+        })
+        .collect();
+    let json = crate::util::node_rpc(
+        &post_setup.bitcoind_client,
+        "signrawtransactionwithwallet",
+        [serialize_hex(&tx), serde_json::to_string(&prevtxs)?],
+    )
+    .await?;
+    let result: SignResult = serde_json::from_str(&json)?;
+    let signed_tx: Transaction = deserialize_hex(&result.hex)?;
+    for &index in signed {
+        anyhow::ensure!(
+            !signed_tx.input[index].witness.is_empty(),
+            "the node's wallet did not sign input {index}: {json}"
+        );
+    }
+    Ok(signed_tx)
+}
+
 /// Sign a transaction with bitcoind's wallet (`signrawtransactionwithwallet`).
 async fn wallet_sign_transaction(
     post_setup: &PostSetup,
@@ -238,12 +287,12 @@ async fn wallet_sign_transaction(
 }
 
 /// The coinbase outpoint of the block at `height` (mature enough to spend when
-/// `height <= tip - 100`). The trials mine past coinbase maturity to the
-/// bitcoind wallet before funding from it.
-async fn funding_prevout_at_height(
+/// `height <= tip - 100`), with its output. The trials mine past coinbase
+/// maturity to the bitcoind wallet before funding from it.
+pub async fn coinbase_output_at_height(
     post_setup: &PostSetup,
     height: u32,
-) -> anyhow::Result<OutPoint> {
+) -> anyhow::Result<(OutPoint, TxOut)> {
     let block_hash = crate::util::node_rpc(
         &post_setup.bitcoind_client,
         "getblockhash",
@@ -257,10 +306,14 @@ async fn funding_prevout_at_height(
     )
     .await?;
     let block: Block = deserialize_hex(block_hex.trim())?;
-    Ok(OutPoint {
-        txid: block.txdata[0].compute_txid(),
-        vout: 0,
-    })
+    let coinbase = &block.txdata[0];
+    Ok((
+        OutPoint {
+            txid: coinbase.compute_txid(),
+            vout: 0,
+        },
+        coinbase.output[0].clone(),
+    ))
 }
 
 /// A transaction paying `outputs` from the coinbase of the block at `height`
@@ -275,7 +328,7 @@ pub async fn coinbase_funding_tx(
         version: Version::TWO,
         lock_time: bitcoin::locktime::absolute::LockTime::ZERO,
         input: vec![TxIn {
-            previous_output: funding_prevout_at_height(post_setup, height).await?,
+            previous_output: coinbase_output_at_height(post_setup, height).await?.0,
             script_sig: ScriptBuf::new(),
             sequence: Sequence::MAX,
             witness: Witness::new(),

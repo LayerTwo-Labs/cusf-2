@@ -17,8 +17,8 @@ use std::{
 };
 
 use bitcoin::{
-    BlockHash, CompactTarget, Network, Transaction, block::Header, consensus::Decodable as _,
-    hashes::Hash as _,
+    Block, BlockHash, CompactTarget, Network, Transaction, block::Header, consensus::Decodable,
+    hashes::Hash,
 };
 use miette::Diagnostic;
 use thiserror::Error;
@@ -55,6 +55,8 @@ pub enum ParseBlockFileError {
     },
     #[error("Invalid network: {found}, expected {expected}")]
     InvalidNetwork { found: Network, expected: Network },
+    #[error("Block body does not match the commitments in its header and coinbase: {0}")]
+    InvalidCommitments(BlockHash),
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
     #[error("Failed to decode TX data")]
@@ -77,10 +79,51 @@ pub struct ParsedBlock {
 }
 
 impl ParsedBlock {
+    /// Decode the block, rejecting a body that does not match its merkle root
+    /// or witness commitment. Core only writes blocks that pass both checks,
+    /// so a mismatch means the bytes we read are not the bytes Core wrote,
+    /// e.g. corrupted on disk or read while Core was still writing them.
+    pub fn checked_block(&self) -> Result<Block, ParseBlockFileError> {
+        let block = Block {
+            header: self.header,
+            txdata: self.parse_tx_data()?,
+        };
+        if !block.check_merkle_root()
+            || !block.check_witness_commitment()
+            || is_missing_witness_reserved_value(&block)
+        {
+            return Err(ParseBlockFileError::InvalidCommitments(block.block_hash()));
+        }
+        Ok(block)
+    }
+
     pub fn parse_tx_data(&self) -> Result<Vec<Transaction>, ParseBlockFileError> {
         Vec::<Transaction>::consensus_decode(&mut self.raw_tx_data.as_slice())
             .map_err(ParseBlockFileError::TxDataDecode)
     }
+}
+
+/// `check_witness_commitment` accepts a block whose witnesses are all empty,
+/// which is also what a block stripped of its witness data looks like. Core
+/// rejects a commitment without the coinbase's witness reserved value, so
+/// treat that as a mismatch too. Core only enforces this once segwit is
+/// active. File sync also reads older blocks, but a pre-segwit coinbase output
+/// that happens to carry the commitment's prefix would only send that block
+/// to the JSON-RPC sync.
+fn is_missing_witness_reserved_value(block: &Block) -> bool {
+    const MAGIC: [u8; 6] = [0x6a, 0x24, 0xaa, 0x21, 0xa9, 0xed];
+    let Some(coinbase) = block.txdata.first() else {
+        return false;
+    };
+    let has_commitment = coinbase.output.iter().any(|out| {
+        let script = out.script_pubkey.as_bytes();
+        script.len() >= 38 && script.starts_with(&MAGIC)
+    });
+    has_commitment
+        && coinbase
+            .input
+            .first()
+            .is_none_or(|input| input.witness.is_empty())
 }
 
 /// An XOR reader can read bytes from an underlying reader, and
@@ -272,6 +315,8 @@ impl BlockFileParser {
 
 #[derive(Debug, Diagnostic, Error)]
 pub enum BlockDirectoryParserError {
+    #[error("expected an 8-byte XOR key, got {0} bytes")]
+    InvalidXorKeyLength(usize),
     #[error("failed to read XOR key at `{path}`")]
     ReadXorKey {
         path: PathBuf,
@@ -305,7 +350,9 @@ impl BlockDirectoryParser {
             }
         })?;
 
-        let xor_key: [u8; 8] = xor_key.try_into().expect("xor.dat is not 8 bytes");
+        let xor_key: [u8; 8] = xor_key.try_into().map_err(|bytes: Vec<u8>| {
+            BlockDirectoryParserError::InvalidXorKeyLength(bytes.len())
+        })?;
 
         let xor_key = if xor_key.iter().all(|b| *b == 0) {
             None

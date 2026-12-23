@@ -759,6 +759,30 @@ pub async fn best_block_hash(bitcoind: &BitcoindClient) -> anyhow::Result<BlockH
     Ok(bitcoind.request("getbestblockhash", rpc_params![]).await?)
 }
 
+/// Mine one block with no transactions to `output`, bypassing the enforcer.
+pub async fn generate_empty_block(
+    bitcoind: &BitcoindClient,
+    output: &str,
+) -> anyhow::Result<BlockHash> {
+    #[derive(serde::Deserialize)]
+    struct Generated {
+        hash: BlockHash,
+    }
+    let generated: Generated = bitcoind
+        .request("generateblock", rpc_params![output, Vec::<String>::new()])
+        .await?;
+    Ok(generated.hash)
+}
+
+/// [`PostSetup::restart_enforcer`] with the default binaries and no extra
+/// arguments.
+pub async fn restart_enforcer_with_defaults(post_setup: &mut PostSetup) -> anyhow::Result<()> {
+    let (res_tx, _res_rx) = mpsc::unbounded();
+    post_setup
+        .restart_enforcer(&crate::util::BinPaths::new(), Vec::<String>::new(), res_tx)
+        .await
+}
+
 /// Per-run state that bitcoind rewrites on startup, or that would leak one
 /// run's runtime details into the next. Excluded when snapshotting a datadir
 /// for reuse.

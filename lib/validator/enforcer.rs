@@ -52,8 +52,20 @@ pub enum ValidateBlockError {
     Prevouts(#[from] task::error::PrefetchPrevouts),
 }
 
+/// Local chain context is stale. This must never drive invalidateblock.
+/// Kept as a source through wallet, producer and driver error wrappers.
+#[derive(Debug, Error)]
+#[error("chain state requires resynchronization")]
+pub struct ResyncRequired;
+
 #[derive(Debug, Diagnostic, Error)]
 enum ConnectBlockErrorInner {
+    #[error("{reason}")]
+    StaleChainContext {
+        reason: RejectReason,
+        #[source]
+        source: ResyncRequired,
+    },
     #[error(transparent)]
     CommitWriteTxn(#[from] rwtxn::error::Commit),
     #[error(transparent)]
@@ -161,6 +173,43 @@ enum RejectReason {
         block_hash: BlockHash,
         parent: BlockHash,
     },
+    #[error("Block parent `{parent}` does not match tip `{tip}` at height {tip_height}")]
+    ParentNotTip {
+        parent: BlockHash,
+        tip: BlockHash,
+        tip_height: u32,
+    },
+}
+
+impl RejectReason {
+    /// Whether the block could not be judged from the current tip, as opposed
+    /// to being invalid.
+    fn is_stale_chain_context(&self) -> bool {
+        match self {
+            Self::MissingParentHeight { .. } | Self::ParentNotTip { .. } => true,
+            Self::ConnectBlock(_) => false,
+        }
+    }
+}
+
+/// Separate the reasons to reject a block from fatal errors. A parent that is
+/// not the tip is fatal to a sync, but here the mode decides what it means.
+fn split_reject_reason<T>(
+    res: Result<T, task::error::ConnectBlock>,
+) -> Result<Result<T, RejectReason>, ConnectBlockError> {
+    match res {
+        Err(task::error::ConnectBlock::BlockParent {
+            parent,
+            tip,
+            tip_height,
+            source: ResyncRequired,
+        }) => Ok(Err(RejectReason::ParentNotTip {
+            parent,
+            tip,
+            tip_height,
+        })),
+        res => Ok(res.into_nested()?.map_err(RejectReason::ConnectBlock)),
+    }
 }
 
 /// Connect a block, leaving `mode` to commit or abort the result.
@@ -205,17 +254,14 @@ where
     }
     let mut child_rwtxn = validator.dbs.nested_write_txn(&mut parent_rwtxn)?;
     let handler = BlockHandler::new(&validator.dbs, validator.network, validator.network_params);
-    match handler
-        .connect_block(&mut child_rwtxn, block, &extra_prevouts)
-        .into_nested()?
-    {
+    match split_reject_reason(handler.connect_block(&mut child_rwtxn, block, &extra_prevouts))? {
         Ok(event) => {
             let accepted = mode.finish_child(child_rwtxn, event, HashSet::new())?;
             Mode::finish_parent(validator, parent_rwtxn, accepted)
         }
-        Err(jfyi) => {
+        Err(reject_reason) => {
             child_rwtxn.abort();
-            Mode::reject(parent_rwtxn, RejectReason::ConnectBlock(jfyi))
+            Mode::reject(parent_rwtxn, reject_reason)
         }
     }
 }
@@ -300,6 +346,13 @@ impl<'validator> ConnectBlockMode<'validator> for ConnectBlockCommit {
         header_rwtxn: RwTxn<'_>,
         reason: RejectReason,
     ) -> Result<Self::Output, ConnectBlockError> {
+        if reason.is_stale_chain_context() {
+            return Err(ConnectBlockErrorInner::StaleChainContext {
+                reason,
+                source: ResyncRequired,
+            }
+            .into());
+        }
         tracing::info!("rejecting block: {:#}", ErrorChain::new(&reason));
         header_rwtxn.commit()?;
         Ok(ConnectBlockAction::Reject)

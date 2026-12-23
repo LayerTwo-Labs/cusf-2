@@ -367,7 +367,7 @@ impl Wallet {
         }
 
         let sigops_prevout = prevout.clone();
-        // SLH-DSA signing takes about a second; keep it off the async workers.
+        // SLH-DSA signing takes seconds; keep it off the async workers.
         let tx = tokio::task::block_in_place(|| {
             record.build_spend(
                 &root,

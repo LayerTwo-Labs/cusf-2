@@ -56,10 +56,9 @@ pub enum SpendError {
 /// Validate a P2QH script-path spend for a single input, per BIP 360's script
 /// validation rules: witness `[stack..., leaf_script, control_block, annex?]`,
 /// merkle check of the leaf under the control block's leaf version, then
-/// execution of a tapscript (0xc0) leaf at depth one or more. A single-leaf
-/// tree (m = 0) and a leaf of any other version succeed on the merkle check
-/// alone: BIP 360 makes the first anyone-can-spend and reserves the second
-/// for future soft forks.
+/// execution of a tapscript (0xc0) leaf at any depth, a single-leaf tree
+/// (m = 0) included. A leaf of any other version succeeds on the merkle check
+/// alone: BIP 360 reserves those for future soft forks.
 ///
 /// `sighash` is the transaction's sighash cache, shared by all its inputs.
 fn validate_input_spend<T: Borrow<TxOut>>(
@@ -96,7 +95,7 @@ fn validate_input_spend<T: Borrow<TxOut>>(
     let leaf_script = Script::from_bytes(elements.pop().expect("two elements remain"));
     let (control, leaf_hash) =
         merkle::verify_merkle_path(leaf_script, merkle_root, control_block_bytes)?;
-    if control.node_count() == 0 || control.leaf_version != P2QH_LEAF_VERSION {
+    if control.leaf_version != P2QH_LEAF_VERSION {
         return Ok(());
     }
 
@@ -455,25 +454,64 @@ mod tests {
         }
     }
 
-    /// BIP 360: a single-leaf (depth-zero) tree is anyone-can-spend. The
-    /// merkle check still applies; nothing else does.
+    /// BIP 360 (draft 0.13.0): a single-leaf (depth-zero) tree executes its
+    /// leaf like any other. The root is the bare TapLeaf hash and the control
+    /// block is the one byte `0xc1`; the leaf must still match the grammar and
+    /// its signatures must verify.
     #[test]
-    fn depth_zero_tree_is_anyone_can_spend() {
-        // A leaf the P2QH grammar would reject outright, and no signature at all.
-        let leaf_script = ScriptBuf::from_bytes(vec![0x6a]); // OP_RETURN
+    fn depth_zero_tree_executes_its_leaf() {
+        let keypair = test_keypair(0x11);
+        let leaf_script = single_sig_leaf(&keypair.public_key, OP_CHECKSIG);
         let root = tap_leaf_hash(0xc0, leaf_script.as_script()).to_byte_array();
         let prevout = p2qh_prevout(root);
+        let prevouts = prevouts_of(&prevout);
+
+        // Signed: valid.
+        let mut tx = spend_tx(1);
+        let sighash = SighashCache::new(&tx)
+            .taproot_script_spend_signature_hash(
+                0,
+                &prevouts,
+                leaf_hash_of(&leaf_script),
+                TapSighashType::Default,
+            )
+            .expect("sighash");
         let mut witness = Witness::new();
+        witness.push(test_sign(&keypair, sighash.as_byte_array()));
         witness.push(leaf_script.as_bytes());
         witness.push([0xc1]);
-        let tx = tx_spending_with(witness);
-        validate_p2qh_input_spend(&tx, 0, &prevout, &prevouts_of(&prevout))
-            .expect("a depth-zero spend passes on the merkle check alone");
+        tx.input[0].witness = witness;
+        validate_p2qh_input_spend(&tx, 0, &prevout, &prevouts)
+            .expect("a signed depth-zero spend is valid");
 
+        // The merkle check still applies.
         let other = p2qh_prevout([0x77; 32]);
         assert!(matches!(
             validate_p2qh_input_spend(&tx, 0, &other, &prevouts_of(&other)),
             Err(SpendError::Merkle(MerkleError::MerkleRootMismatch))
+        ));
+
+        // Unsigned: the leaf is executed, so the spend is not anyone's.
+        let mut witness = Witness::new();
+        witness.push(leaf_script.as_bytes());
+        witness.push([0xc1]);
+        let tx = tx_spending_with(witness);
+        assert!(matches!(
+            validate_p2qh_input_spend(&tx, 0, &prevout, &prevouts),
+            Err(SpendError::EmptyWitness)
+        ));
+
+        // A leaf outside the grammar is unspendable at depth zero too.
+        let op_return = ScriptBuf::from_bytes(vec![0x6a]);
+        let prevout = p2qh_prevout(tap_leaf_hash(0xc0, op_return.as_script()).to_byte_array());
+        let mut witness = Witness::new();
+        witness.push([0u8; 64]);
+        witness.push(op_return.as_bytes());
+        witness.push([0xc1]);
+        let tx = tx_spending_with(witness);
+        assert!(matches!(
+            validate_p2qh_input_spend(&tx, 0, &prevout, &prevouts_of(&prevout)),
+            Err(SpendError::LeafScript(_))
         ));
     }
 
@@ -571,16 +609,23 @@ mod tests {
     }
 
     /// The signature weight cap guards the executed path only: the stack
-    /// elements of a depth-zero spend are not signatures.
+    /// elements of a spend under a future leaf version are not signatures.
     #[test]
     fn signature_weight_cap_applies_only_to_executed_leaves() {
         let leaf_script = ScriptBuf::from_bytes(vec![0x6a]);
-        let root = tap_leaf_hash(0xc0, leaf_script.as_script()).to_byte_array();
+        let sibling = [0xab; 32];
+        let root = TapNodeHash::from_node_hashes(
+            tap_leaf_hash(0xc2, leaf_script.as_script()).into(),
+            TapNodeHash::from_byte_array(sibling),
+        )
+        .to_byte_array();
         let prevout = p2qh_prevout(root);
+        let mut control = vec![0xc3];
+        control.extend_from_slice(&sibling);
         let mut witness = Witness::new();
         witness.push(vec![0u8; 2 * MAX_PQC_SIG_WU_PER_INPUT]);
         witness.push(leaf_script.as_bytes());
-        witness.push([0xc1]);
+        witness.push(&control);
         let tx = tx_spending_with(witness);
         validate_p2qh_input_spend(&tx, 0, &prevout, &prevouts_of(&prevout))
             .expect("not an executed leaf");
