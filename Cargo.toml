@@ -19,9 +19,8 @@ publish = false
 version = "1.0.0"
 
 [workspace.dependencies]
-aes-gcm = "0.10.3"
 anyhow = "1.0.102"
-argon2 = "0.5.3"
+argon2 = "0.6.0"
 async-lock = "3.4.0"
 axum = { version = "0.8", default-features = false, features = ["tracing"] }
 bdk_chain = "0.23.3"
@@ -36,9 +35,9 @@ buffa = { version = "0.9", features = ["json"] }
 buffa-descriptor = { version = "0.9", features = ["reflect"] }
 buffa-types = { version = "0.9", features = ["json"] }
 clap = { version = "4.5.60", default-features = false }
-connectrpc = "0.9"
-connectrpc-health = "0.9"
-connectrpc-reflection = "0.9"
+connectrpc = "0.10"
+connectrpc-health = "0.10"
+connectrpc-reflection = "0.10"
 dotenvy = "0.15.7"
 either = "1.16.0"
 error-fatality = "0.1.2"
@@ -48,7 +47,7 @@ heed = "0.22.0"
 heed-types = "0.21.0"
 hex = "0.4.3"
 http = "1.4.2"
-jiff = { version = "0.2.28", default-features = false }
+jiff = { version = "1.0.2", default-features = false }
 jsonrpsee = "0.26.0"
 libc = "0.2.186"
 libtest-mimic = "0.8.2"
@@ -56,7 +55,7 @@ miette = { version = "7.1.0", default-features = false }
 nonempty = "0.12.0"
 ordermap = "1.2.0"
 parking_lot = "0.13.0"
-rand = "0.10.1"
+rand = { version = "0.10.1", default-features = false, features = ["std"] }
 reqwest = { version = "0.13.4", default-features = false }
 reserve-port = "2.4.0"
 # needs to line up with BDK version
@@ -92,13 +91,18 @@ version = "=0.0.11"
 [workspace.dependencies.slh-dsa]
 version = "=0.2.0-rc.5"
 
+[workspace.dependencies.aes-gcm]
+default-features = false
+features = ["alloc"]
+version = "0.11.1"
+
 [workspace.dependencies.bitcoin-jsonrpsee]
 git = "https://github.com/LayerTwo-Labs/bitcoin-jsonrpsee.git"
-rev = "2ec731f3edcbc8fe290060bb9bac760256e03306"
+rev = "a032b78340eb423131381793d74c38b2eba608f0"
 
 [workspace.dependencies.cusf-enforcer-mempool]
 git = "https://github.com/LayerTwo-Labs/cusf-enforcer-mempool.git"
-rev = "698c6e3899b931fc55d724f8def49f4b5102307a"
+rev = "6adcf46eb4db1b3c35dad7806c326f033f478810"
 
 [workspace.lints.clippy]
 all = { level = "deny", priority = -1 }

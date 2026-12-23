@@ -139,7 +139,7 @@ impl BlockProducer {
         let snapshot = self.inner.pending.lock().snapshot();
         let mut txs: Vec<Transaction> = super::without_conflicts(snapshot, &spends)
             .into_iter()
-            .map(|(queued, _)| queued)
+            .map(|(queued, _, _)| queued)
             .collect();
         txs.push(tx.clone());
         self.propose(txs).await

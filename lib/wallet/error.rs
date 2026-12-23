@@ -104,6 +104,12 @@ impl ToStatus for DataMismatch {
 /// Errors related to creating/unlocking wallets.
 #[derive(Debug, Diagnostic, Error)]
 pub enum WalletInitialization {
+    #[error("another CreateWallet or UnlockWallet call is in progress, retry later")]
+    #[diagnostic(code(wallet_initialization_busy))]
+    Busy,
+    #[error("wallet password worker failed")]
+    #[diagnostic(code(wallet_password_worker_failed))]
+    Worker(#[source] tokio::task::JoinError),
     #[error("enforcer wallet already exists (but might not be initialized)")]
     #[diagnostic(code(wallet_already_exists))]
     AlreadyExists,
@@ -136,6 +142,8 @@ impl ToStatus for WalletInitialization {
             Self::DataMismatch(_) => connectrpc::ErrorCode::Internal,
             Self::NotFound => connectrpc::ErrorCode::NotFound,
             Self::AlreadyExists => connectrpc::ErrorCode::AlreadyExists,
+            Self::Busy => connectrpc::ErrorCode::Aborted,
+            Self::Worker(_) => connectrpc::ErrorCode::Internal,
             Self::AlreadyUnlocked => connectrpc::ErrorCode::AlreadyExists,
         })
     }
@@ -216,6 +224,8 @@ pub enum InsertSeed {
 pub(crate) enum ReadSeedInner {
     #[error("failed to read the seed file")]
     Io(#[source] std::io::Error),
+    #[error("unexpected seed IV length ({length})")]
+    Iv { length: usize },
     #[error("failed to parse the seed file")]
     Json(#[source] serde_json::Error),
     #[error(transparent)]
@@ -226,7 +236,7 @@ impl ToStatus for ReadSeedInner {
     fn builder(&self) -> StatusBuilder<'_> {
         match self {
             Self::ParseMnemonic(err) => err.builder(),
-            Self::Io(_) | Self::Json(_) => StatusBuilder::new(self),
+            Self::Io(_) | Self::Iv { .. } | Self::Json(_) => StatusBuilder::new(self),
         }
     }
 }
@@ -268,14 +278,12 @@ pub enum EncryptMnemonic {
     Encrypt(#[from] aes_gcm::Error),
     #[error(transparent)]
     StretchPassword(#[from] StretchPassword),
-    #[error("failed to read from OS RNG")]
-    SysRng(#[from] rand::rngs::SysError),
 }
 
 impl ToStatus for EncryptMnemonic {
     fn builder(&self) -> StatusBuilder<'_> {
         match self {
-            Self::Encrypt(_) | Self::SysRng(_) => StatusBuilder::new(self),
+            Self::Encrypt(_) => StatusBuilder::new(self),
             Self::StretchPassword(err) => err.builder(),
         }
     }
@@ -406,14 +414,12 @@ pub enum InitWalletFromMnemonic {
     #[diagnostic(transparent)]
     #[error("wallet data mismatch (wipe your data directory and try again)")]
     DataMismatch(#[source] DataMismatch),
-    #[error("unable to derive xpriv from extended key")]
-    DeriveXpriv,
+    #[error("failed to derive wallet keys")]
+    DeriveKeys(#[from] bitcoin::bip32::Error),
     #[error("invalid wallet descriptor")]
     Descriptor(#[from] bdk_wallet::descriptor::DescriptorError),
     #[error("failed to load wallet")]
     LoadWallet(#[source] Box<bdk_wallet::LoadWithPersistError<Persistence>>),
-    #[error("mnemonic key error")]
-    MnemonicKey(#[from] bdk_wallet::keys::KeyError),
 }
 
 impl From<bdk_wallet::CreateWithPersistError<Persistence>> for InitWalletFromMnemonic {
@@ -441,16 +447,18 @@ impl ToStatus for InitWalletFromMnemonic {
         match self {
             Self::DataMismatch(source) => StatusBuilder::with_code(self, source.builder()),
             Self::CreateWallet(_)
-            | Self::DeriveXpriv
+            | Self::DeriveKeys(_)
             | Self::Descriptor(_)
-            | Self::LoadWallet(_)
-            | Self::MnemonicKey(_) => StatusBuilder::new(self),
+            | Self::LoadWallet(_) => StatusBuilder::new(self),
         }
     }
 }
 
 #[derive(Debug, Diagnostic, Error)]
-pub enum CreateNewWallet {
+pub enum CreateNewWallet<RngError>
+where
+    RngError: std::error::Error + 'static,
+{
     #[error(transparent)]
     EncryptMnemonic(#[from] EncryptMnemonic),
     #[error("failed to fetch the node tip for the wallet birthday")]
@@ -465,13 +473,18 @@ pub enum CreateNewWallet {
     P2qhRoot(#[source] P2qhStore),
     #[error(transparent)]
     ReadSeed(#[from] ReadSeed),
+    #[error("RNG error")]
+    Rng(#[source] RngError),
     #[error("rusqlite error")]
     Rusqlite(#[from] rusqlite::Error),
     #[error(transparent)]
     WalletInitialization(#[from] WalletInitialization),
 }
 
-impl From<InsertSeed> for CreateNewWallet {
+impl<RngError> From<InsertSeed> for CreateNewWallet<RngError>
+where
+    RngError: std::error::Error + 'static,
+{
     fn from(err: InsertSeed) -> Self {
         // Preserve the `AlreadyExists` gRPC status: a second CreateWallet call
         // must still report that a wallet is already there, not an opaque
@@ -485,13 +498,19 @@ impl From<InsertSeed> for CreateNewWallet {
     }
 }
 
-impl From<InitWalletFromMnemonic> for CreateNewWallet {
+impl<RngError> From<InitWalletFromMnemonic> for CreateNewWallet<RngError>
+where
+    RngError: std::error::Error + 'static,
+{
     fn from(err: InitWalletFromMnemonic) -> Self {
         Self::InitFromMnemonic(Box::new(err))
     }
 }
 
-impl ToStatus for CreateNewWallet {
+impl<RngError> ToStatus for CreateNewWallet<RngError>
+where
+    RngError: std::error::Error + 'static,
+{
     fn builder(&self) -> StatusBuilder<'_> {
         match self {
             Self::EncryptMnemonic(err) => err.builder(),
@@ -503,6 +522,7 @@ impl ToStatus for CreateNewWallet {
             Self::InsertSeed(_) => StatusBuilder::new(self),
             Self::P2qhRoot(err) => StatusBuilder::with_code(self, err.builder()),
             Self::ReadSeed(err) => err.builder(),
+            Self::Rng(_) => StatusBuilder::new(self),
             Self::Rusqlite(_) => StatusBuilder::new(self),
             Self::WalletInitialization(err) => err.builder(),
         }

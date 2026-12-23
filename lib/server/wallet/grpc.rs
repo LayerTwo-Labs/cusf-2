@@ -458,7 +458,7 @@ impl WalletService for crate::wallet::Wallet {
             Some(password.as_str())
         };
 
-        self.create_wallet(parsed, password)
+        self.create_wallet(&mut rand::rngs::SysRng, parsed, password)
             .await
             .map_err(|err| err.builder().to_connect_error())?;
 

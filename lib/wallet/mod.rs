@@ -17,10 +17,12 @@ use bdk_electrum::{
     electrum_client::{self, ElectrumApi},
 };
 use bdk_esplora::esplora_client;
+// `descriptor!` expands to paths under a bare `miniscript`.
+use bdk_wallet::miniscript::{self, descriptor::KeyMap};
 use bdk_wallet::{
     self, KeychainKind,
-    descriptor::IntoWalletDescriptor as _,
-    keys::{DerivableKey as _, ExtendedKey, bip39::Mnemonic},
+    descriptor::{ExtendedDescriptor, IntoWalletDescriptor as _},
+    keys::bip39::Mnemonic,
     signer::SignersContainer,
 };
 use bitcoin::{
@@ -36,6 +38,7 @@ use bitcoin_jsonrpsee::{
 };
 use either::Either;
 use futures::TryFutureExt;
+use rand::{SeedableRng as _, TryCryptoRng};
 use sneed::RwTxn;
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
@@ -84,6 +87,13 @@ pub use self::bip360::{
 
 pub(crate) type Persistence = thread_safe_connection::ThreadSafeConnection;
 type PersistenceError = <Persistence as bdk_wallet::AsyncWalletPersister>::Error;
+
+/// A BIP 84 keychain: the public descriptor BDK tracks, and the keys that
+/// sign for it, which stay out of BDK.
+struct Bip84Keychain {
+    descriptor: ExtendedDescriptor,
+    keymap: KeyMap,
+}
 
 struct BdkWallet {
     wallet: bdk_wallet::PersistedWallet<Persistence>,
@@ -283,7 +293,23 @@ fn retain_live_reservations(
     reserved.retain(|_, (txid, queued)| !*queued || needed(txid));
 }
 
+/// Serialize creation and unlocking, including the interval between
+/// successful decryption and installing the wallet. The worker owns the
+/// guard during Argon2 even when the RPC future is dropped.
+#[derive(Default)]
+struct WalletInitializationGate(Arc<tokio::sync::Mutex<()>>);
+
+impl WalletInitializationGate {
+    fn enter(&self) -> Result<tokio::sync::OwnedMutexGuard<()>, WalletInitialization> {
+        self.0
+            .clone()
+            .try_lock_owned()
+            .map_err(|_| WalletInitialization::Busy)
+    }
+}
+
 struct WalletInner {
+    initialization: WalletInitializationGate,
     main_client: HttpClient,
     /// The node client for `scantxoutset`, which can run for minutes on
     /// mainnet, past the main client's timeout.
@@ -792,29 +818,31 @@ impl WalletInner {
         self.sync_state.record_result(result)
     }
 
-    fn bip84_descriptors(
+    /// The external and internal keychains, built from the seed without
+    /// rendering the xpriv as text.
+    fn bip84_keychains(
         mnemonic: &Mnemonic,
         network: bdk_wallet::bitcoin::Network,
         coin_type: u32,
-    ) -> Result<(Zeroizing<String>, Zeroizing<String>), error::InitWalletFromMnemonic> {
-        let extended_key: ExtendedKey = mnemonic.clone().into_extended_key()?;
-
-        let xpriv = extended_key
-            .into_xprv(network.into())
-            .ok_or(error::InitWalletFromMnemonic::DeriveXpriv)?;
-
-        // The descriptors embed the xpriv, so they are wiped on drop.
-        Ok((
-            Zeroizing::new(format!("wpkh({xpriv}/84'/{coin_type}'/0'/0/*)")),
-            Zeroizing::new(format!("wpkh({xpriv}/84'/{coin_type}'/0'/1/*)")),
-        ))
+    ) -> Result<(Bip84Keychain, Bip84Keychain), error::InitWalletFromMnemonic> {
+        let seed = Zeroizing::new(mnemonic.to_seed(""));
+        let xpriv = bitcoin::bip32::Xpriv::new_master(network, seed.as_slice())?;
+        let secp = bitcoin::secp256k1::Secp256k1::new();
+        let keychain = |change: u32| -> Result<_, error::InitWalletFromMnemonic> {
+            let path: bitcoin::bip32::DerivationPath =
+                format!("m/84'/{coin_type}'/0'/{change}").parse()?;
+            let (descriptor, keymap) = bdk_wallet::descriptor!(wpkh((xpriv, path)))?
+                .into_wallet_descriptor(&secp, network.into())?;
+            Ok(Bip84Keychain { descriptor, keymap })
+        };
+        Ok((keychain(0)?, keychain(1)?))
     }
 
     /// Insists on exactly these descriptors. `Ok(None)` if the database holds
     /// no wallet yet.
     async fn load_bdk_wallet(
-        external_desc: &str,
-        internal_desc: &str,
+        external_desc: &ExtendedDescriptor,
+        internal_desc: &ExtendedDescriptor,
         network: bdk_wallet::bitcoin::Network,
         wallet_database: &mut Persistence,
     ) -> Result<
@@ -822,8 +850,8 @@ impl WalletInner {
         bdk_wallet::LoadWithPersistError<PersistenceError>,
     > {
         bdk_wallet::Wallet::load()
-            .descriptor(KeychainKind::External, Some(external_desc.to_owned()))
-            .descriptor(KeychainKind::Internal, Some(internal_desc.to_owned()))
+            .descriptor(KeychainKind::External, Some(external_desc.clone()))
+            .descriptor(KeychainKind::Internal, Some(internal_desc.clone()))
             .check_network(network)
             .load_wallet_async(wallet_database)
             .await
@@ -835,44 +863,38 @@ impl WalletInner {
         wallet_database: &mut Persistence,
     ) -> Result<BdkWallet, error::InitWalletFromMnemonic> {
         let coin_type = slip44_coin_type(network);
-        let (external_desc, internal_desc) = Self::bip84_descriptors(mnemonic, network, coin_type)?;
+        let (external, internal) = Self::bip84_keychains(mnemonic, network, coin_type)?;
 
         tracing::debug!(%coin_type, "Attempting load of existing BDK wallet");
-        let loaded =
-            Self::load_bdk_wallet(&external_desc, &internal_desc, network, wallet_database).await;
+        let loaded = Self::load_bdk_wallet(
+            &external.descriptor,
+            &internal.descriptor,
+            network,
+            wallet_database,
+        )
+        .await;
 
-        let (bitcoin_wallet, external_desc, internal_desc) = match loaded {
+        let (bitcoin_wallet, external_keymap, internal_keymap) = match loaded {
             Ok(Some(wallet)) => {
                 tracing::info!("Loaded existing BDK wallet");
-                (wallet, external_desc, internal_desc)
+                (wallet, external.keymap, internal.keymap)
             }
 
             Ok(None) => {
                 tracing::info!(%coin_type, "Creating new BDK wallet");
 
-                let wallet = bdk_wallet::Wallet::create(
-                    external_desc.as_str().to_owned(),
-                    internal_desc.as_str().to_owned(),
-                )
-                .network(network)
-                .create_wallet_async(wallet_database)
-                .await?;
-                (wallet, external_desc, internal_desc)
+                let wallet = bdk_wallet::Wallet::create(external.descriptor, internal.descriptor)
+                    .network(network)
+                    .create_wallet_async(wallet_database)
+                    .await?;
+                (wallet, external.keymap, internal.keymap)
             }
 
             Err(err) => return Err(err.into()),
         };
 
         // The wallet holds public descriptors only. Signing keys come from
-        // the descriptors it was opened with.
-        let secp = bitcoin::secp256k1::Secp256k1::new();
-        let (_, external_keymap) = external_desc
-            .as_str()
-            .into_wallet_descriptor(&secp, network.into())?;
-        let (_, internal_keymap) = internal_desc
-            .as_str()
-            .into_wallet_descriptor(&secp, network.into())?;
-
+        // the keychains it was opened with.
         let external_signers = SignersContainer::build(
             external_keymap,
             bitcoin_wallet.public_descriptor(KeychainKind::External),
@@ -971,6 +993,7 @@ impl WalletInner {
         );
 
         let inner = Self {
+            initialization: WalletInitializationGate::default(),
             config: config.clone(),
             main_client,
             scan_client,
@@ -1043,16 +1066,34 @@ impl WalletInner {
         Ok(changed)
     }
 
-    pub async fn create_new_wallet(
+    pub async fn create_new_wallet<R>(
         &self,
+        rng: &mut R,
         mnemonic: Option<Mnemonic>,
         password: Option<&str>,
-    ) -> Result<(), error::CreateNewWallet> {
-        let (mnemonic, generated) = match mnemonic {
+    ) -> Result<(), error::CreateNewWallet<R::Error>>
+    where
+        R: TryCryptoRng,
+        R::Error: 'static,
+    {
+        let mut guard = self.initialization.enter()?;
+        if self.locks.read_slot().await.is_some()
+            || self.seed_store.read_mnemonic().await?.is_some()
+        {
+            return Err(WalletInitialization::AlreadyExists.into());
+        }
+        // use provided RNG iff necessary
+        let mut lazy_rng = None;
+
+        let (mut mnemonic, generated) = match mnemonic {
             Some(mnemonic) => (mnemonic, false),
             None => {
                 tracing::info!("create new wallet: no mnemonic provided, generating fresh");
-                (new_mnemonic()?, true)
+                let rng = lazy_rng.insert(
+                    rand::rngs::ChaCha20Rng::try_from_rng(rng)
+                        .map_err(error::CreateNewWallet::Rng)?,
+                );
+                (new_mnemonic(rng)?, true)
             }
         };
 
@@ -1075,8 +1116,26 @@ impl WalletInner {
         match password {
             Some(password) => {
                 tracing::info!("create new wallet: persisting encrypted mnemonic");
-                let encrypted =
-                    EncryptedMnemonic::encrypt(&mnemonic, password, KdfParams::CURRENT)?;
+                let mut rng = match lazy_rng {
+                    Some(rng) => rng,
+                    None => rand::rngs::ChaCha20Rng::try_from_rng(rng)
+                        .map_err(error::CreateNewWallet::Rng)?,
+                };
+                let password = Zeroizing::new(password.to_owned());
+                let (held, words, encrypted) = tokio::task::spawn_blocking(move || {
+                    let result = EncryptedMnemonic::encrypt(
+                        &mut rng,
+                        &mnemonic,
+                        &password,
+                        KdfParams::CURRENT,
+                    );
+                    (guard, mnemonic, result)
+                })
+                .await
+                .map_err(WalletInitialization::Worker)?;
+                guard = held;
+                mnemonic = words;
+                let encrypted = encrypted?;
                 self.seed_store
                     .insert_seed(Seed::Encrypted(&encrypted), birthday_height)
                     .await?;
@@ -1093,6 +1152,7 @@ impl WalletInner {
 
         // Same lock order as other places
         let mut write_guard = self.locks.write_slot().await;
+        drop(guard);
         let mut database = self.locks.db(&write_guard).await;
         let network = self.validator().network();
         let wallet =
@@ -1112,6 +1172,7 @@ impl WalletInner {
         &self,
         password: &str,
     ) -> Result<(), error::UnlockExistingWallet> {
+        let guard = self.initialization.enter()?;
         if self.locks.read_slot().await.is_some() {
             return Err(WalletInitialization::AlreadyUnlocked.into());
         }
@@ -1135,7 +1196,14 @@ impl WalletInner {
 
         tracing::debug!("unlock wallet: decrypting mnemonic");
 
-        let mnemonic = encrypted.decrypt(password).map_err(|err| {
+        let password = Zeroizing::new(password.to_owned());
+        let (_held, result) = tokio::task::spawn_blocking(move || {
+            let result = encrypted.decrypt(&password);
+            (guard, result)
+        })
+        .await
+        .map_err(WalletInitialization::Worker)?;
+        let mnemonic = result.map_err(|err| {
             tracing::error!("failed to decrypt mnemonic: {:#}", ErrorChain::new(&err));
             WalletInitialization::InvalidPassword
         })?;
@@ -1782,12 +1850,17 @@ impl Wallet {
     /// Creates a new wallet with a given mnemonic and encryption password.
     /// Note that the password is NOT a BIP39 passphrase, but is only used to
     /// encrypt the mnemonic in storage.
-    pub async fn create_wallet(
+    pub async fn create_wallet<R>(
         &self,
+        rng: &mut R,
         mnemonic: Option<Mnemonic>,
         password: Option<&str>,
-    ) -> Result<(), error::CreateNewWallet> {
-        self.inner.create_new_wallet(mnemonic, password).await
+    ) -> Result<(), error::CreateNewWallet<R::Error>>
+    where
+        R: TryCryptoRng,
+        R::Error: 'static,
+    {
+        self.inner.create_new_wallet(rng, mnemonic, password).await
     }
 }
 
@@ -1835,17 +1908,23 @@ mod tests {
 
     fn descriptors(network: Network) -> (String, String) {
         let (external, internal) =
-            WalletInner::bip84_descriptors(&test_mnemonic(), network, slip44_coin_type(network))
+            WalletInner::bip84_keychains(&test_mnemonic(), network, slip44_coin_type(network))
                 .unwrap();
-        (external.as_str().to_owned(), internal.as_str().to_owned())
+        (
+            external.descriptor.to_string(),
+            internal.descriptor.to_string(),
+        )
     }
 
     #[test]
     fn descriptors_carry_the_network_coin_type() {
+        // Public descriptors: the hardened part of the path is in the key
+        // origin, the keys themselves stay out of BDK.
         let (external, internal) = descriptors(Network::Bitcoin);
-        assert!(external.starts_with("wpkh(xprv"), "{external}");
-        assert!(external.ends_with("/84'/0'/0'/0/*)"), "{external}");
-        assert!(internal.ends_with("/84'/0'/0'/1/*)"), "{internal}");
+        assert!(external.contains("/84'/0'/0']xpub"), "{external}");
+        assert!(external.contains("/0/*)#"), "{external}");
+        assert!(internal.contains("/84'/0'/0']xpub"), "{internal}");
+        assert!(internal.contains("/1/*)#"), "{internal}");
 
         for network in [
             Network::Testnet,
@@ -1854,15 +1933,16 @@ mod tests {
             Network::Regtest,
         ] {
             let (external, internal) = descriptors(network);
-            assert!(external.starts_with("wpkh(tprv"), "{network}: {external}");
             assert!(
-                external.ends_with("/84'/1'/0'/0/*)"),
+                external.contains("/84'/1'/0']tpub"),
                 "{network}: {external}"
             );
+            assert!(external.contains("/0/*)#"), "{network}: {external}");
             assert!(
-                internal.ends_with("/84'/1'/0'/1/*)"),
+                internal.contains("/84'/1'/0']tpub"),
                 "{network}: {internal}"
             );
+            assert!(internal.contains("/1/*)#"), "{network}: {internal}");
         }
     }
 
@@ -1932,6 +2012,38 @@ mod tests {
         );
     }
 
+    /// Wallets created before the typed keychains were created from xpriv
+    /// descriptor strings. They must still load, and sign, with the keychains.
+    #[tokio::test]
+    async fn a_wallet_created_from_xpriv_strings_still_loads() {
+        use bdk_wallet::keys::{DerivableKey as _, ExtendedKey};
+
+        let dir = temp_dir::TempDir::new().unwrap();
+        let mut database = empty_database(&dir).await;
+        let extended_key: ExtendedKey = test_mnemonic().into_extended_key().unwrap();
+        let xpriv = extended_key.into_xprv(Network::Bitcoin.into()).unwrap();
+        bdk_wallet::Wallet::create(
+            format!("wpkh({xpriv}/84'/0'/0'/0/*)"),
+            format!("wpkh({xpriv}/84'/0'/0'/1/*)"),
+        )
+        .network(Network::Bitcoin)
+        .create_wallet_async(&mut database)
+        .await
+        .expect("must persist a wallet from xpriv descriptors");
+
+        let wallet = open_wallet(&mut database, Network::Bitcoin)
+            .await
+            .expect("a wallet created from xpriv descriptors must load");
+        assert_eq!(
+            wallet.peek_address(KeychainKind::External, 0).to_string(),
+            "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu",
+        );
+        assert!(
+            !wallet.external_signers.signers().is_empty(),
+            "the loaded wallet must be able to sign"
+        );
+    }
+
     /// A database holding a wallet under some other derivation is refused as
     /// a data mismatch that names what differs, not as an opaque load
     /// failure.
@@ -1940,8 +2052,8 @@ mod tests {
         let dir = temp_dir::TempDir::new().unwrap();
         let mut database = empty_database(&dir).await;
         let (external, internal) =
-            WalletInner::bip84_descriptors(&test_mnemonic(), Network::Bitcoin, 7).unwrap();
-        bdk_wallet::Wallet::create(external.as_str().to_owned(), internal.as_str().to_owned())
+            WalletInner::bip84_keychains(&test_mnemonic(), Network::Bitcoin, 7).unwrap();
+        bdk_wallet::Wallet::create(external.descriptor, internal.descriptor)
             .network(Network::Bitcoin)
             .create_wallet_async(&mut database)
             .await

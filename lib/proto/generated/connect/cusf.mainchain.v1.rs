@@ -173,7 +173,7 @@ pub const MINING_SERVICE_SUBMIT_TAPSCRIPT_SPEND_SPEC: ::connectrpc::Spec = ::con
 /// [`PreEncoded`](::connectrpc::PreEncoded) — see its `# Streaming
 /// example` doc.
 #[allow(clippy::type_complexity)]
-pub trait MiningService: Send + Sync + 'static {
+pub trait MiningService: ::std::marker::Send + ::std::marker::Sync + 'static {
     /// Mine blocks immediately to a specified address, returning the hashes of
     /// the mined blocks. Analogous to Bitcoin Core's `generatetoaddress` RPC.
     ///
@@ -200,9 +200,9 @@ pub trait MiningService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::GenerateToAddressResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Validate a BIP360+ tapscript spend as block-connect does, under policy
     /// rules, have the node check a block carrying it, and queue it for the block
     /// templates this enforcer serves. Requires `--enable-block-template-server`.
@@ -244,9 +244,9 @@ pub trait MiningService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::SubmitTapscriptSpendResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
 }
 /// Extension trait for registering a service implementation with a Router.
 ///
@@ -376,7 +376,7 @@ impl<T: MiningService> MiningServiceServer<T> {
         Self { inner }
     }
 }
-impl<T> Clone for MiningServiceServer<T> {
+impl<T> ::std::clone::Clone for MiningServiceServer<T> {
     fn clone(&self) -> Self {
         Self {
             inner: ::std::sync::Arc::clone(&self.inner),
@@ -388,22 +388,22 @@ impl<T: MiningService> ::connectrpc::Dispatcher for MiningServiceServer<T> {
     fn lookup(
         &self,
         path: &str,
-    ) -> Option<::connectrpc::dispatcher::codegen::MethodDescriptor> {
+    ) -> ::std::option::Option<::connectrpc::dispatcher::codegen::MethodDescriptor> {
         let method = path.strip_prefix("cusf.mainchain.v1.MiningService/")?;
         match method {
             "GenerateToAddress" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(MINING_SERVICE_GENERATE_TO_ADDRESS_SPEC),
                 )
             }
             "SubmitTapscriptSpend" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(MINING_SERVICE_SUBMIT_TAPSCRIPT_SPEND_SPEC),
                 )
             }
-            _ => None,
+            _ => ::std::option::Option::None,
         }
     }
     fn call_unary(
@@ -413,14 +413,15 @@ impl<T: MiningService> ::connectrpc::Dispatcher for MiningServiceServer<T> {
         request: ::connectrpc::Payload,
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::UnaryResult {
-        let Some(method) = path.strip_prefix("cusf.mainchain.v1.MiningService/") else {
+        let ::std::option::Option::Some(method) = path
+            .strip_prefix("cusf.mainchain.v1.MiningService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_unary(path);
         };
         let _ = (&ctx, &request, &format);
         match method {
             "GenerateToAddress" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::GenerateToAddressRequest,
                     >(request.encoded()?, format)?;
@@ -442,7 +443,7 @@ impl<T: MiningService> ::connectrpc::Dispatcher for MiningServiceServer<T> {
             }
             "SubmitTapscriptSpend" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::SubmitTapscriptSpendRequest,
                     >(request.encoded()?, format)?;
@@ -472,7 +473,8 @@ impl<T: MiningService> ::connectrpc::Dispatcher for MiningServiceServer<T> {
         request: ::buffa::bytes::Bytes,
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::StreamingResult {
-        let Some(method) = path.strip_prefix("cusf.mainchain.v1.MiningService/") else {
+        let ::std::option::Option::Some(method) = path
+            .strip_prefix("cusf.mainchain.v1.MiningService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_streaming(path);
         };
         let _ = (&ctx, &request, &format);
@@ -487,7 +489,8 @@ impl<T: MiningService> ::connectrpc::Dispatcher for MiningServiceServer<T> {
         requests: ::connectrpc::dispatcher::codegen::RequestStream,
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::UnaryResult {
-        let Some(method) = path.strip_prefix("cusf.mainchain.v1.MiningService/") else {
+        let ::std::option::Option::Some(method) = path
+            .strip_prefix("cusf.mainchain.v1.MiningService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_unary(path);
         };
         let _ = (&ctx, &requests, &format);
@@ -502,7 +505,8 @@ impl<T: MiningService> ::connectrpc::Dispatcher for MiningServiceServer<T> {
         requests: ::connectrpc::dispatcher::codegen::RequestStream,
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::StreamingResult {
-        let Some(method) = path.strip_prefix("cusf.mainchain.v1.MiningService/") else {
+        let ::std::option::Option::Some(method) = path
+            .strip_prefix("cusf.mainchain.v1.MiningService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_streaming(path);
         };
         let _ = (&ctx, &requests, &format);
@@ -513,10 +517,14 @@ impl<T: MiningService> ::connectrpc::Dispatcher for MiningServiceServer<T> {
 }
 /// Client for this service.
 ///
-/// Generic over `T: ClientTransport`. For **gRPC** (HTTP/2), use
-/// `Http2Connection` — it has honest `poll_ready` and composes with
-/// `tower::balance` for multi-connection load balancing. For **Connect
-/// over HTTP/1.1** (or unknown protocol), use `HttpClient`.
+/// Generic over `T: ClientTransport` whose response body error type
+/// converts into `Box<dyn std::error::Error + Send + Sync>` (both built-in
+/// transports qualify; a function generic over this client must repeat that
+/// bound as `<T::ResponseBody as connectrpc::http_body::Body>::Error:
+/// Into<Box<dyn std::error::Error + Send + Sync>>`). For
+/// **gRPC** (HTTP/2), use `Http2Connection` — it has honest `poll_ready`
+/// and composes with `tower::balance` for multi-connection load balancing.
+/// For **Connect over HTTP/1.1** (or unknown protocol), use `HttpClient`.
 ///
 /// # Example (gRPC / HTTP/2)
 ///
@@ -576,7 +584,11 @@ pub struct MiningServiceClient<T> {
 impl<T> MiningServiceClient<T>
 where
     T: ::connectrpc::client::ClientTransport,
-    <T::ResponseBody as ::connectrpc::http_body::Body>::Error: ::std::fmt::Display,
+    <T::ResponseBody as ::connectrpc::http_body::Body>::Error: ::std::convert::Into<
+        ::std::boxed::Box<
+            dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync,
+        >,
+    >,
 {
     /// Create a new client with the given transport and configuration.
     pub fn new(transport: T, config: ::connectrpc::client::ClientConfig) -> Self {
@@ -594,7 +606,7 @@ where
     pub async fn generate_to_address(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::GenerateToAddressRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GenerateToAddressResponseView<
@@ -615,7 +627,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::GenerateToAddressRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GenerateToAddressResponseView<
@@ -639,7 +651,7 @@ where
     pub async fn submit_tapscript_spend(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::SubmitTapscriptSpendRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SubmitTapscriptSpendResponseView<
@@ -660,7 +672,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::SubmitTapscriptSpendRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SubmitTapscriptSpendResponseView<
@@ -1154,7 +1166,7 @@ pub const VALIDATOR_SERVICE_GET_CTV_TEMPLATE_HASH_SPEC: ::connectrpc::Spec = ::c
 /// [`PreEncoded`](::connectrpc::PreEncoded) — see its `# Streaming
 /// example` doc.
 #[allow(clippy::type_complexity)]
-pub trait ValidatorService: Send + Sync + 'static {
+pub trait ValidatorService: ::std::marker::Send + ::std::marker::Sync + 'static {
     /// Fetches information about a specific mainchain block header,
     /// and optionally, its ancestors
     ///
@@ -1176,9 +1188,9 @@ pub trait ValidatorService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::GetBlockHeaderInfoResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Handle the GetChainInfo RPC.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
@@ -1199,9 +1211,9 @@ pub trait ValidatorService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::GetChainInfoResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Handle the GetChainTip RPC.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
@@ -1222,9 +1234,9 @@ pub trait ValidatorService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::GetChainTipResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Handle the SubscribeEvents RPC.
     ///
     /// `request` is borrowed from the request body and is valid for the
@@ -1244,10 +1256,10 @@ pub trait ValidatorService: Send + Sync + 'static {
             ::connectrpc::ServiceStream<
                 impl ::connectrpc::Encodable<
                     crate::proto::generated::buffa::cusf::mainchain::v1::SubscribeEventsResponse,
-                > + Send + use<Self>,
+                > + ::std::marker::Send + use<Self>,
             >,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Stream header sync progress updates
     ///
     /// `request` is borrowed from the request body and is valid for the
@@ -1267,10 +1279,10 @@ pub trait ValidatorService: Send + Sync + 'static {
             ::connectrpc::ServiceStream<
                 impl ::connectrpc::Encodable<
                     crate::proto::generated::buffa::cusf::mainchain::v1::SubscribeHeaderSyncProgressResponse,
-                > + Send + use<Self>,
+                > + ::std::marker::Send + use<Self>,
             >,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Safely shutdown the validator. This is equivalent to sending a SIGINT
     /// to the validator process, and can be used to trigger a graceful shutdown
     /// in cases where you don't have access to the validator process.
@@ -1293,9 +1305,9 @@ pub trait ValidatorService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::StopResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// The BIP119 DefaultCheckTemplateVerifyHash of `transaction` at
     /// `input_index`: what a `<hash> OP_CHECKTEMPLATEVERIFY` leaf must commit to
     /// for that transaction to spend it. The hash covers the version, locktime,
@@ -1321,9 +1333,9 @@ pub trait ValidatorService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::GetCtvTemplateHashResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
 }
 /// Extension trait for registering a service implementation with a Router.
 ///
@@ -1596,7 +1608,7 @@ impl<T: ValidatorService> ValidatorServiceServer<T> {
         Self { inner }
     }
 }
-impl<T> Clone for ValidatorServiceServer<T> {
+impl<T> ::std::clone::Clone for ValidatorServiceServer<T> {
     fn clone(&self) -> Self {
         Self {
             inner: ::std::sync::Arc::clone(&self.inner),
@@ -1608,52 +1620,52 @@ impl<T: ValidatorService> ::connectrpc::Dispatcher for ValidatorServiceServer<T>
     fn lookup(
         &self,
         path: &str,
-    ) -> Option<::connectrpc::dispatcher::codegen::MethodDescriptor> {
+    ) -> ::std::option::Option<::connectrpc::dispatcher::codegen::MethodDescriptor> {
         let method = path.strip_prefix("cusf.mainchain.v1.ValidatorService/")?;
         match method {
             "GetBlockHeaderInfo" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
                         .with_spec(VALIDATOR_SERVICE_GET_BLOCK_HEADER_INFO_SPEC),
                 )
             }
             "GetChainInfo" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
                         .with_spec(VALIDATOR_SERVICE_GET_CHAIN_INFO_SPEC),
                 )
             }
             "GetChainTip" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
                         .with_spec(VALIDATOR_SERVICE_GET_CHAIN_TIP_SPEC),
                 )
             }
             "SubscribeEvents" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::server_streaming()
                         .with_spec(VALIDATOR_SERVICE_SUBSCRIBE_EVENTS_SPEC),
                 )
             }
             "SubscribeHeaderSyncProgress" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::server_streaming()
                         .with_spec(VALIDATOR_SERVICE_SUBSCRIBE_HEADER_SYNC_PROGRESS_SPEC),
                 )
             }
             "Stop" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(VALIDATOR_SERVICE_STOP_SPEC),
                 )
             }
             "GetCtvTemplateHash" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
                         .with_spec(VALIDATOR_SERVICE_GET_CTV_TEMPLATE_HASH_SPEC),
                 )
             }
-            _ => None,
+            _ => ::std::option::Option::None,
         }
     }
     fn call_unary(
@@ -1663,14 +1675,15 @@ impl<T: ValidatorService> ::connectrpc::Dispatcher for ValidatorServiceServer<T>
         request: ::connectrpc::Payload,
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::UnaryResult {
-        let Some(method) = path.strip_prefix("cusf.mainchain.v1.ValidatorService/") else {
+        let ::std::option::Option::Some(method) = path
+            .strip_prefix("cusf.mainchain.v1.ValidatorService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_unary(path);
         };
         let _ = (&ctx, &request, &format);
         match method {
             "GetBlockHeaderInfo" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::GetBlockHeaderInfoRequest,
                     >(request.encoded()?, format)?;
@@ -1692,7 +1705,7 @@ impl<T: ValidatorService> ::connectrpc::Dispatcher for ValidatorServiceServer<T>
             }
             "GetChainInfo" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::GetChainInfoRequest,
                     >(request.encoded()?, format)?;
@@ -1714,7 +1727,7 @@ impl<T: ValidatorService> ::connectrpc::Dispatcher for ValidatorServiceServer<T>
             }
             "GetChainTip" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::GetChainTipRequest,
                     >(request.encoded()?, format)?;
@@ -1736,7 +1749,7 @@ impl<T: ValidatorService> ::connectrpc::Dispatcher for ValidatorServiceServer<T>
             }
             "Stop" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::StopRequest,
                     >(request.encoded()?, format)?;
@@ -1758,7 +1771,7 @@ impl<T: ValidatorService> ::connectrpc::Dispatcher for ValidatorServiceServer<T>
             }
             "GetCtvTemplateHash" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::GetCtvTemplateHashRequest,
                     >(request.encoded()?, format)?;
@@ -1788,14 +1801,15 @@ impl<T: ValidatorService> ::connectrpc::Dispatcher for ValidatorServiceServer<T>
         request: ::buffa::bytes::Bytes,
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::StreamingResult {
-        let Some(method) = path.strip_prefix("cusf.mainchain.v1.ValidatorService/") else {
+        let ::std::option::Option::Some(method) = path
+            .strip_prefix("cusf.mainchain.v1.ValidatorService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_streaming(path);
         };
         let _ = (&ctx, &request, &format);
         match method {
             "SubscribeEvents" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::SubscribeEventsRequest,
                     >(request, format)?;
@@ -1809,7 +1823,7 @@ impl<T: ValidatorService> ::connectrpc::Dispatcher for ValidatorServiceServer<T>
                         crate::proto::generated::buffa::cusf::mainchain::v1::SubscribeEventsRequest,
                     >::from_parts(&req, &body);
                     let resp = svc.subscribe_events(ctx, req).await?;
-                    Ok(
+                    ::std::result::Result::Ok(
                         resp
                             .map_body(|s| ::connectrpc::dispatcher::codegen::encode_response_stream::<
                                 crate::proto::generated::buffa::cusf::mainchain::v1::SubscribeEventsResponse,
@@ -1821,7 +1835,7 @@ impl<T: ValidatorService> ::connectrpc::Dispatcher for ValidatorServiceServer<T>
             }
             "SubscribeHeaderSyncProgress" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::SubscribeHeaderSyncProgressRequest,
                     >(request, format)?;
@@ -1835,7 +1849,7 @@ impl<T: ValidatorService> ::connectrpc::Dispatcher for ValidatorServiceServer<T>
                         crate::proto::generated::buffa::cusf::mainchain::v1::SubscribeHeaderSyncProgressRequest,
                     >::from_parts(&req, &body);
                     let resp = svc.subscribe_header_sync_progress(ctx, req).await?;
-                    Ok(
+                    ::std::result::Result::Ok(
                         resp
                             .map_body(|s| ::connectrpc::dispatcher::codegen::encode_response_stream::<
                                 crate::proto::generated::buffa::cusf::mainchain::v1::SubscribeHeaderSyncProgressResponse,
@@ -1855,7 +1869,8 @@ impl<T: ValidatorService> ::connectrpc::Dispatcher for ValidatorServiceServer<T>
         requests: ::connectrpc::dispatcher::codegen::RequestStream,
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::UnaryResult {
-        let Some(method) = path.strip_prefix("cusf.mainchain.v1.ValidatorService/") else {
+        let ::std::option::Option::Some(method) = path
+            .strip_prefix("cusf.mainchain.v1.ValidatorService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_unary(path);
         };
         let _ = (&ctx, &requests, &format);
@@ -1870,7 +1885,8 @@ impl<T: ValidatorService> ::connectrpc::Dispatcher for ValidatorServiceServer<T>
         requests: ::connectrpc::dispatcher::codegen::RequestStream,
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::StreamingResult {
-        let Some(method) = path.strip_prefix("cusf.mainchain.v1.ValidatorService/") else {
+        let ::std::option::Option::Some(method) = path
+            .strip_prefix("cusf.mainchain.v1.ValidatorService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_streaming(path);
         };
         let _ = (&ctx, &requests, &format);
@@ -1881,10 +1897,14 @@ impl<T: ValidatorService> ::connectrpc::Dispatcher for ValidatorServiceServer<T>
 }
 /// Client for this service.
 ///
-/// Generic over `T: ClientTransport`. For **gRPC** (HTTP/2), use
-/// `Http2Connection` — it has honest `poll_ready` and composes with
-/// `tower::balance` for multi-connection load balancing. For **Connect
-/// over HTTP/1.1** (or unknown protocol), use `HttpClient`.
+/// Generic over `T: ClientTransport` whose response body error type
+/// converts into `Box<dyn std::error::Error + Send + Sync>` (both built-in
+/// transports qualify; a function generic over this client must repeat that
+/// bound as `<T::ResponseBody as connectrpc::http_body::Body>::Error:
+/// Into<Box<dyn std::error::Error + Send + Sync>>`). For
+/// **gRPC** (HTTP/2), use `Http2Connection` — it has honest `poll_ready`
+/// and composes with `tower::balance` for multi-connection load balancing.
+/// For **Connect over HTTP/1.1** (or unknown protocol), use `HttpClient`.
 ///
 /// # Example (gRPC / HTTP/2)
 ///
@@ -1944,7 +1964,11 @@ pub struct ValidatorServiceClient<T> {
 impl<T> ValidatorServiceClient<T>
 where
     T: ::connectrpc::client::ClientTransport,
-    <T::ResponseBody as ::connectrpc::http_body::Body>::Error: ::std::fmt::Display,
+    <T::ResponseBody as ::connectrpc::http_body::Body>::Error: ::std::convert::Into<
+        ::std::boxed::Box<
+            dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync,
+        >,
+    >,
 {
     /// Create a new client with the given transport and configuration.
     pub fn new(transport: T, config: ::connectrpc::client::ClientConfig) -> Self {
@@ -1962,7 +1986,7 @@ where
     pub async fn get_block_header_info(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::GetBlockHeaderInfoRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetBlockHeaderInfoResponseView<
@@ -1983,7 +2007,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::GetBlockHeaderInfoRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetBlockHeaderInfoResponseView<
@@ -2007,7 +2031,7 @@ where
     pub async fn get_chain_info(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::GetChainInfoRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetChainInfoResponseView<
@@ -2028,7 +2052,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::GetChainInfoRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetChainInfoResponseView<
@@ -2052,7 +2076,7 @@ where
     pub async fn get_chain_tip(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::GetChainTipRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetChainTipResponseView<
@@ -2073,7 +2097,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::GetChainTipRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetChainTipResponseView<
@@ -2097,7 +2121,7 @@ where
     pub async fn subscribe_events(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::SubscribeEventsRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::ServerStream<
             T::ResponseBody,
             crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SubscribeEventsResponseView<
@@ -2117,7 +2141,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::SubscribeEventsRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::ServerStream<
             T::ResponseBody,
             crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SubscribeEventsResponseView<
@@ -2140,7 +2164,7 @@ where
     pub async fn subscribe_header_sync_progress(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::SubscribeHeaderSyncProgressRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::ServerStream<
             T::ResponseBody,
             crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SubscribeHeaderSyncProgressResponseView<
@@ -2160,7 +2184,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::SubscribeHeaderSyncProgressRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::ServerStream<
             T::ResponseBody,
             crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SubscribeHeaderSyncProgressResponseView<
@@ -2183,7 +2207,7 @@ where
     pub async fn stop(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::StopRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::StopResponseView<
@@ -2201,7 +2225,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::StopRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::StopResponseView<
@@ -2225,7 +2249,7 @@ where
     pub async fn get_ctv_template_hash(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::GetCtvTemplateHashRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetCtvTemplateHashResponseView<
@@ -2246,7 +2270,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::GetCtvTemplateHashRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetCtvTemplateHashResponseView<
@@ -3580,7 +3604,7 @@ pub const WALLET_SERVICE_SPEND_TAPSCRIPT_SPEC: ::connectrpc::Spec = ::connectrpc
 /// [`PreEncoded`](::connectrpc::PreEncoded) — see its `# Streaming
 /// example` doc.
 #[allow(clippy::type_complexity)]
-pub trait WalletService: Send + Sync + 'static {
+pub trait WalletService: ::std::marker::Send + ::std::marker::Sync + 'static {
     /// Handle the CreateNewAddress RPC.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
@@ -3601,10 +3625,11 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::CreateNewAddressResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
-    /// Handle the CreateWallet RPC.
+    > + ::std::marker::Send;
+    /// Only one CreateWallet or UnlockWallet call runs at a time: calling either
+    /// while one is in progress fails with ABORTED rather than queueing.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -3624,9 +3649,9 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::CreateWalletResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Rescan the whole chain for wallet transactions, from index 0 of every
     /// keychain. Blocks until the scan completes, which can take a long time.
     ///
@@ -3652,9 +3677,9 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::FullScanResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Handle the GetBalance RPC.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
@@ -3675,9 +3700,9 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::GetBalanceResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Handle the ListTransactions RPC.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
@@ -3698,9 +3723,9 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::ListTransactionsResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Handle the ListUnspentOutputs RPC.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
@@ -3721,9 +3746,9 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::ListUnspentOutputsResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Handle the GetInfo RPC.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
@@ -3744,9 +3769,9 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::GetInfoResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Handle the SendTransaction RPC.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
@@ -3767,10 +3792,11 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::SendTransactionResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
-    /// Handle the UnlockWallet RPC.
+    > + ::std::marker::Send;
+    /// Fails with ABORTED while another CreateWallet or UnlockWallet call is in
+    /// progress, as CreateWallet does.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -3790,9 +3816,9 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::UnlockWalletResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Create a new P2QH address for one of the supported spend schemes. The key
     /// is the next derived index for that scheme; funds paid to the returned
     /// address can later be spent via `SpendP2qh`.
@@ -3815,9 +3841,9 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::CreateP2qhAddressResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// List the confirmed P2QH outputs this wallet holds the key to spend.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
@@ -3838,9 +3864,9 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::ListP2qhOutputsResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Spend a confirmed P2QH output this wallet controls. Stock Core will not
     /// relay the nonstandard spend, so once the node accepts a block with it
     /// (getblocktemplate proposal mode) it is queued into the block templates
@@ -3866,9 +3892,9 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::SpendP2qhResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// BIP 345 (OP_VAULT) lifecycle. One vault: coins paid to the vault address
     /// leave only through a delayed, cancellable withdrawal (Key #1, derived from
     /// this wallet's seed) or an immediate sweep to the recovery key (Key #2).
@@ -3891,9 +3917,9 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::GetVaultInfoResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Set the recovery key and spend delay. New parameters mint a new vault
     /// address (coins already vaulted keep their old parameters); the same
     /// parameters reuse the existing vault. Either way the node's UTXO set is
@@ -3919,9 +3945,9 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::ConfigureVaultResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Start a withdrawal: moves a vaulted output into a trigger output that can
     /// be completed after the spend delay, or cancelled with the recovery key.
     ///
@@ -3943,9 +3969,9 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::TriggerUnvaultResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Finish a matured withdrawal to the destination fixed at trigger time.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
@@ -3966,9 +3992,9 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::CompleteUnvaultResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Sweep a vaulted or unvaulting output to the recovery address immediately.
     /// The fee comes from a confirmed coin of this wallet, or from a caller's
     /// `funding_psbt` when the wallet has none left.
@@ -3991,9 +4017,9 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::RecoverVaultResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Generic tapscript trees, the construction side of OP_CAT and
     /// OP_CHECKTEMPLATEVERIFY leaves.
     ///
@@ -4019,9 +4045,9 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::NewTapscriptKeyResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Commit caller-supplied raw tapscript leaves (leaf version 0xc0) to a
     /// Taproot tree under a NUMS internal key, persist it, and scan the node's
     /// UTXO set for outputs already paying it. A leaf holding an OP_SUCCESSx other
@@ -4050,9 +4076,9 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::CreateTapscriptAddressResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Every confirmed output paying one of the wallet's tapscript trees, spent
     /// or not. An output whose block was disconnected drops out until it
     /// confirms again.
@@ -4075,9 +4101,9 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::ListTapscriptOutputsResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
     /// Spend a tracked tapscript output by revealing one leaf of its tree. The
     /// caller supplies the initial witness stack (literal items, or placeholders
     /// the wallet fills with BIP341 script-path signatures of its keys) and the
@@ -4107,9 +4133,9 @@ pub trait WalletService: Send + Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::proto::generated::buffa::cusf::mainchain::v1::SpendTapscriptResponse,
-            > + Send + use<'a, Self>,
+            > + ::std::marker::Send + use<'a, Self>,
         >,
-    > + Send;
+    > + ::std::marker::Send;
 }
 /// Extension trait for registering a service implementation with a Router.
 ///
@@ -4790,7 +4816,7 @@ impl<T: WalletService> WalletServiceServer<T> {
         Self { inner }
     }
 }
-impl<T> Clone for WalletServiceServer<T> {
+impl<T> ::std::clone::Clone for WalletServiceServer<T> {
     fn clone(&self) -> Self {
         Self {
             inner: ::std::sync::Arc::clone(&self.inner),
@@ -4802,136 +4828,136 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
     fn lookup(
         &self,
         path: &str,
-    ) -> Option<::connectrpc::dispatcher::codegen::MethodDescriptor> {
+    ) -> ::std::option::Option<::connectrpc::dispatcher::codegen::MethodDescriptor> {
         let method = path.strip_prefix("cusf.mainchain.v1.WalletService/")?;
         match method {
             "CreateNewAddress" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(WALLET_SERVICE_CREATE_NEW_ADDRESS_SPEC),
                 )
             }
             "CreateWallet" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(WALLET_SERVICE_CREATE_WALLET_SPEC),
                 )
             }
             "FullScan" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(WALLET_SERVICE_FULL_SCAN_SPEC),
                 )
             }
             "GetBalance" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
                         .with_spec(WALLET_SERVICE_GET_BALANCE_SPEC),
                 )
             }
             "ListTransactions" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
                         .with_spec(WALLET_SERVICE_LIST_TRANSACTIONS_SPEC),
                 )
             }
             "ListUnspentOutputs" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
                         .with_spec(WALLET_SERVICE_LIST_UNSPENT_OUTPUTS_SPEC),
                 )
             }
             "GetInfo" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
                         .with_spec(WALLET_SERVICE_GET_INFO_SPEC),
                 )
             }
             "SendTransaction" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(WALLET_SERVICE_SEND_TRANSACTION_SPEC),
                 )
             }
             "UnlockWallet" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(WALLET_SERVICE_UNLOCK_WALLET_SPEC),
                 )
             }
             "CreateP2qhAddress" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(WALLET_SERVICE_CREATE_P2QH_ADDRESS_SPEC),
                 )
             }
             "ListP2qhOutputs" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
                         .with_spec(WALLET_SERVICE_LIST_P2QH_OUTPUTS_SPEC),
                 )
             }
             "SpendP2qh" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(WALLET_SERVICE_SPEND_P2QH_SPEC),
                 )
             }
             "GetVaultInfo" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
                         .with_spec(WALLET_SERVICE_GET_VAULT_INFO_SPEC),
                 )
             }
             "ConfigureVault" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(WALLET_SERVICE_CONFIGURE_VAULT_SPEC),
                 )
             }
             "TriggerUnvault" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(WALLET_SERVICE_TRIGGER_UNVAULT_SPEC),
                 )
             }
             "CompleteUnvault" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(WALLET_SERVICE_COMPLETE_UNVAULT_SPEC),
                 )
             }
             "RecoverVault" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(WALLET_SERVICE_RECOVER_VAULT_SPEC),
                 )
             }
             "NewTapscriptKey" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(WALLET_SERVICE_NEW_TAPSCRIPT_KEY_SPEC),
                 )
             }
             "CreateTapscriptAddress" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(WALLET_SERVICE_CREATE_TAPSCRIPT_ADDRESS_SPEC),
                 )
             }
             "ListTapscriptOutputs" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
                         .with_spec(WALLET_SERVICE_LIST_TAPSCRIPT_OUTPUTS_SPEC),
                 )
             }
             "SpendTapscript" => {
-                Some(
+                ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(WALLET_SERVICE_SPEND_TAPSCRIPT_SPEC),
                 )
             }
-            _ => None,
+            _ => ::std::option::Option::None,
         }
     }
     fn call_unary(
@@ -4941,14 +4967,15 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
         request: ::connectrpc::Payload,
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::UnaryResult {
-        let Some(method) = path.strip_prefix("cusf.mainchain.v1.WalletService/") else {
+        let ::std::option::Option::Some(method) = path
+            .strip_prefix("cusf.mainchain.v1.WalletService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_unary(path);
         };
         let _ = (&ctx, &request, &format);
         match method {
             "CreateNewAddress" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::CreateNewAddressRequest,
                     >(request.encoded()?, format)?;
@@ -4970,7 +4997,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "CreateWallet" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::CreateWalletRequest,
                     >(request.encoded()?, format)?;
@@ -4992,7 +5019,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "FullScan" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::FullScanRequest,
                     >(request.encoded()?, format)?;
@@ -5014,7 +5041,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "GetBalance" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::GetBalanceRequest,
                     >(request.encoded()?, format)?;
@@ -5036,7 +5063,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "ListTransactions" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::ListTransactionsRequest,
                     >(request.encoded()?, format)?;
@@ -5058,7 +5085,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "ListUnspentOutputs" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::ListUnspentOutputsRequest,
                     >(request.encoded()?, format)?;
@@ -5080,7 +5107,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "GetInfo" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::GetInfoRequest,
                     >(request.encoded()?, format)?;
@@ -5102,7 +5129,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "SendTransaction" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::SendTransactionRequest,
                     >(request.encoded()?, format)?;
@@ -5124,7 +5151,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "UnlockWallet" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::UnlockWalletRequest,
                     >(request.encoded()?, format)?;
@@ -5146,7 +5173,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "CreateP2qhAddress" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::CreateP2qhAddressRequest,
                     >(request.encoded()?, format)?;
@@ -5168,7 +5195,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "ListP2qhOutputs" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::ListP2qhOutputsRequest,
                     >(request.encoded()?, format)?;
@@ -5190,7 +5217,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "SpendP2qh" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::SpendP2qhRequest,
                     >(request.encoded()?, format)?;
@@ -5212,7 +5239,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "GetVaultInfo" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::GetVaultInfoRequest,
                     >(request.encoded()?, format)?;
@@ -5234,7 +5261,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "ConfigureVault" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::ConfigureVaultRequest,
                     >(request.encoded()?, format)?;
@@ -5256,7 +5283,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "TriggerUnvault" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::TriggerUnvaultRequest,
                     >(request.encoded()?, format)?;
@@ -5278,7 +5305,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "CompleteUnvault" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::CompleteUnvaultRequest,
                     >(request.encoded()?, format)?;
@@ -5300,7 +5327,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "RecoverVault" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::RecoverVaultRequest,
                     >(request.encoded()?, format)?;
@@ -5322,7 +5349,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "NewTapscriptKey" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::NewTapscriptKeyRequest,
                     >(request.encoded()?, format)?;
@@ -5344,7 +5371,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "CreateTapscriptAddress" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::CreateTapscriptAddressRequest,
                     >(request.encoded()?, format)?;
@@ -5366,7 +5393,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "ListTapscriptOutputs" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::ListTapscriptOutputsRequest,
                     >(request.encoded()?, format)?;
@@ -5388,7 +5415,7 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
             }
             "SpendTapscript" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
-                Box::pin(async move {
+                ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
                         crate::proto::generated::buffa::cusf::mainchain::v1::SpendTapscriptRequest,
                     >(request.encoded()?, format)?;
@@ -5418,7 +5445,8 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
         request: ::buffa::bytes::Bytes,
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::StreamingResult {
-        let Some(method) = path.strip_prefix("cusf.mainchain.v1.WalletService/") else {
+        let ::std::option::Option::Some(method) = path
+            .strip_prefix("cusf.mainchain.v1.WalletService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_streaming(path);
         };
         let _ = (&ctx, &request, &format);
@@ -5433,7 +5461,8 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
         requests: ::connectrpc::dispatcher::codegen::RequestStream,
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::UnaryResult {
-        let Some(method) = path.strip_prefix("cusf.mainchain.v1.WalletService/") else {
+        let ::std::option::Option::Some(method) = path
+            .strip_prefix("cusf.mainchain.v1.WalletService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_unary(path);
         };
         let _ = (&ctx, &requests, &format);
@@ -5448,7 +5477,8 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
         requests: ::connectrpc::dispatcher::codegen::RequestStream,
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::StreamingResult {
-        let Some(method) = path.strip_prefix("cusf.mainchain.v1.WalletService/") else {
+        let ::std::option::Option::Some(method) = path
+            .strip_prefix("cusf.mainchain.v1.WalletService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_streaming(path);
         };
         let _ = (&ctx, &requests, &format);
@@ -5459,10 +5489,14 @@ impl<T: WalletService> ::connectrpc::Dispatcher for WalletServiceServer<T> {
 }
 /// Client for this service.
 ///
-/// Generic over `T: ClientTransport`. For **gRPC** (HTTP/2), use
-/// `Http2Connection` — it has honest `poll_ready` and composes with
-/// `tower::balance` for multi-connection load balancing. For **Connect
-/// over HTTP/1.1** (or unknown protocol), use `HttpClient`.
+/// Generic over `T: ClientTransport` whose response body error type
+/// converts into `Box<dyn std::error::Error + Send + Sync>` (both built-in
+/// transports qualify; a function generic over this client must repeat that
+/// bound as `<T::ResponseBody as connectrpc::http_body::Body>::Error:
+/// Into<Box<dyn std::error::Error + Send + Sync>>`). For
+/// **gRPC** (HTTP/2), use `Http2Connection` — it has honest `poll_ready`
+/// and composes with `tower::balance` for multi-connection load balancing.
+/// For **Connect over HTTP/1.1** (or unknown protocol), use `HttpClient`.
 ///
 /// # Example (gRPC / HTTP/2)
 ///
@@ -5522,7 +5556,11 @@ pub struct WalletServiceClient<T> {
 impl<T> WalletServiceClient<T>
 where
     T: ::connectrpc::client::ClientTransport,
-    <T::ResponseBody as ::connectrpc::http_body::Body>::Error: ::std::fmt::Display,
+    <T::ResponseBody as ::connectrpc::http_body::Body>::Error: ::std::convert::Into<
+        ::std::boxed::Box<
+            dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync,
+        >,
+    >,
 {
     /// Create a new client with the given transport and configuration.
     pub fn new(transport: T, config: ::connectrpc::client::ClientConfig) -> Self {
@@ -5540,7 +5578,7 @@ where
     pub async fn create_new_address(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::CreateNewAddressRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::CreateNewAddressResponseView<
@@ -5561,7 +5599,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::CreateNewAddressRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::CreateNewAddressResponseView<
@@ -5585,7 +5623,7 @@ where
     pub async fn create_wallet(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::CreateWalletRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::CreateWalletResponseView<
@@ -5606,7 +5644,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::CreateWalletRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::CreateWalletResponseView<
@@ -5630,7 +5668,7 @@ where
     pub async fn full_scan(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::FullScanRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::FullScanResponseView<
@@ -5651,7 +5689,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::FullScanRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::FullScanResponseView<
@@ -5675,7 +5713,7 @@ where
     pub async fn get_balance(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::GetBalanceRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetBalanceResponseView<
@@ -5696,7 +5734,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::GetBalanceRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetBalanceResponseView<
@@ -5720,7 +5758,7 @@ where
     pub async fn list_transactions(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::ListTransactionsRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::ListTransactionsResponseView<
@@ -5741,7 +5779,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::ListTransactionsRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::ListTransactionsResponseView<
@@ -5765,7 +5803,7 @@ where
     pub async fn list_unspent_outputs(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::ListUnspentOutputsRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::ListUnspentOutputsResponseView<
@@ -5786,7 +5824,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::ListUnspentOutputsRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::ListUnspentOutputsResponseView<
@@ -5810,7 +5848,7 @@ where
     pub async fn get_info(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::GetInfoRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetInfoResponseView<
@@ -5828,7 +5866,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::GetInfoRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetInfoResponseView<
@@ -5852,7 +5890,7 @@ where
     pub async fn send_transaction(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::SendTransactionRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SendTransactionResponseView<
@@ -5873,7 +5911,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::SendTransactionRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SendTransactionResponseView<
@@ -5897,7 +5935,7 @@ where
     pub async fn unlock_wallet(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::UnlockWalletRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::UnlockWalletResponseView<
@@ -5918,7 +5956,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::UnlockWalletRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::UnlockWalletResponseView<
@@ -5942,7 +5980,7 @@ where
     pub async fn create_p2qh_address(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::CreateP2qhAddressRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::CreateP2qhAddressResponseView<
@@ -5963,7 +6001,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::CreateP2qhAddressRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::CreateP2qhAddressResponseView<
@@ -5987,7 +6025,7 @@ where
     pub async fn list_p2qh_outputs(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::ListP2qhOutputsRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::ListP2qhOutputsResponseView<
@@ -6008,7 +6046,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::ListP2qhOutputsRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::ListP2qhOutputsResponseView<
@@ -6032,7 +6070,7 @@ where
     pub async fn spend_p2qh(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::SpendP2qhRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SpendP2qhResponseView<
@@ -6053,7 +6091,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::SpendP2qhRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SpendP2qhResponseView<
@@ -6077,7 +6115,7 @@ where
     pub async fn get_vault_info(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::GetVaultInfoRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetVaultInfoResponseView<
@@ -6098,7 +6136,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::GetVaultInfoRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::GetVaultInfoResponseView<
@@ -6122,7 +6160,7 @@ where
     pub async fn configure_vault(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::ConfigureVaultRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::ConfigureVaultResponseView<
@@ -6143,7 +6181,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::ConfigureVaultRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::ConfigureVaultResponseView<
@@ -6167,7 +6205,7 @@ where
     pub async fn trigger_unvault(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::TriggerUnvaultRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::TriggerUnvaultResponseView<
@@ -6188,7 +6226,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::TriggerUnvaultRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::TriggerUnvaultResponseView<
@@ -6212,7 +6250,7 @@ where
     pub async fn complete_unvault(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::CompleteUnvaultRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::CompleteUnvaultResponseView<
@@ -6233,7 +6271,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::CompleteUnvaultRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::CompleteUnvaultResponseView<
@@ -6257,7 +6295,7 @@ where
     pub async fn recover_vault(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::RecoverVaultRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::RecoverVaultResponseView<
@@ -6278,7 +6316,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::RecoverVaultRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::RecoverVaultResponseView<
@@ -6302,7 +6340,7 @@ where
     pub async fn new_tapscript_key(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::NewTapscriptKeyRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::NewTapscriptKeyResponseView<
@@ -6323,7 +6361,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::NewTapscriptKeyRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::NewTapscriptKeyResponseView<
@@ -6347,7 +6385,7 @@ where
     pub async fn create_tapscript_address(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::CreateTapscriptAddressRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::CreateTapscriptAddressResponseView<
@@ -6368,7 +6406,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::CreateTapscriptAddressRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::CreateTapscriptAddressResponseView<
@@ -6392,7 +6430,7 @@ where
     pub async fn list_tapscript_outputs(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::ListTapscriptOutputsRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::ListTapscriptOutputsResponseView<
@@ -6413,7 +6451,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::ListTapscriptOutputsRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::ListTapscriptOutputsResponseView<
@@ -6437,7 +6475,7 @@ where
     pub async fn spend_tapscript(
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::SpendTapscriptRequest,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SpendTapscriptResponseView<
@@ -6458,7 +6496,7 @@ where
         &self,
         request: crate::proto::generated::buffa::cusf::mainchain::v1::SpendTapscriptRequest,
         options: ::connectrpc::client::CallOptions,
-    ) -> Result<
+    ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
                 crate::proto::generated::buffa::cusf::mainchain::v1::__buffa::view::SpendTapscriptResponseView<

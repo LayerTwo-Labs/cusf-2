@@ -36,6 +36,7 @@ mod test_mempool_dat_sync;
 mod test_no_secrets_in_logs;
 mod test_node_requirements;
 mod test_replay_protection;
+mod test_replayed_block_connect;
 mod test_rest_disabled_header_sync;
 mod test_testmempoolaccept_no_insert;
 mod test_unconfirmed_transactions;

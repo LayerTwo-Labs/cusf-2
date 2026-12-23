@@ -370,12 +370,42 @@ pub fn tests(
             &failure_collector,
             crate::test_file_based_block_parser::test_file_based_block_parser,
         ),
+        new_trial(
+            "file_based_block_parser_corrupt_block",
+            Network::Regtest,
+            bin_paths,
+            &file_registry,
+            &failure_collector,
+            crate::test_file_based_block_parser::test_file_based_block_parser_corrupt_block,
+        ),
+        new_trial(
+            "file_based_block_parser_malformed_xor_key",
+            Network::Regtest,
+            bin_paths,
+            &file_registry,
+            &failure_collector,
+            crate::test_file_based_block_parser::test_file_based_block_parser_malformed_xor_key,
+        ),
+        new_trial(
+            "file_based_block_parser_shutdown",
+            Network::Regtest,
+            bin_paths,
+            &file_registry,
+            &failure_collector,
+            crate::test_file_based_block_parser::test_file_based_block_parser_shutdown,
+        ),
         new_bespoke_trial(
             "gbt_during_initial_sync",
             bin_paths,
             &file_registry,
             &failure_collector,
             crate::test_gbt_during_initial_sync::test_gbt_during_initial_sync,
+        ),
+        new_trial_with_setup(
+            crate::test_replayed_block_connect::TEST_NAME.to_owned(),
+            // The mempool sync task ignores a replay of its current tip.
+            components(Network::Regtest, Mode::NoMempool),
+            crate::test_replayed_block_connect::test_replayed_block_connect,
         ),
         new_trial_with_setup_opts(
             "gbt_rule_ack".to_owned(),

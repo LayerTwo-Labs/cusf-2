@@ -189,6 +189,7 @@ impl BlockHandler<'_> {
                     "chain tip is not the parent of the incoming block"
                 );
                 Err(error::ConnectBlock::BlockParent {
+                    source: crate::validator::enforcer::ResyncRequired,
                     parent,
                     tip,
                     tip_height,
@@ -251,6 +252,7 @@ impl BlockHandler<'_> {
             && tip_hash != block_hash
         {
             return Err(error::DisconnectBlock::TipHash {
+                source: crate::validator::enforcer::ResyncRequired,
                 block_hash,
                 tip_hash,
             });
@@ -936,8 +938,12 @@ impl BlockHandler<'_> {
         cancel: CancellationToken,
     ) -> Result<Option<InvalidBlock>, error::Sync>
     where
-        MainRpcClient:
-            bitcoin_jsonrpsee::client::MainClient + jsonrpsee::core::client::ClientT + Sync,
+        MainRpcClient: bitcoin_jsonrpsee::client::MainClient
+            + jsonrpsee::core::client::ClientT
+            + Clone
+            + Send
+            + Sync
+            + 'static,
     {
         // Batch size for concurrent block fetching
         // It's hard to know what a good size here is, without
@@ -1011,14 +1017,32 @@ impl BlockHandler<'_> {
                 main_blocks_dir.display()
             );
 
-            match block_files::sync_from_directory(
-                self,
-                main_rpc_client,
-                event_tx,
-                &mut missing_blocks,
-                main_blocks_dir,
-                cancel.clone(),
-            ) {
+            // Off the async task, so that the caller can observe shutdown and
+            // cancel the sync.
+            let (network, params) = (self.network, self.params);
+            let dbs = dbs.clone();
+            let main_rpc_client = main_rpc_client.clone();
+            let event_tx = event_tx.clone();
+            let cancel = cancel.clone();
+            let (result, remaining_blocks) = tokio::task::spawn_blocking(move || {
+                let handler = BlockHandler {
+                    dbs: &dbs,
+                    network,
+                    params,
+                };
+                let result = block_files::sync_from_directory(
+                    &handler,
+                    &main_rpc_client,
+                    &event_tx,
+                    &mut missing_blocks,
+                    main_blocks_dir,
+                    cancel,
+                );
+                (result, missing_blocks)
+            })
+            .await?;
+            missing_blocks = remaining_blocks;
+            match result {
                 Ok(total_handled_blocks) => {
                     total_blocks_synced += total_handled_blocks as usize;
                     tracing::info!(
@@ -1157,7 +1181,12 @@ impl BlockHandler<'_> {
         signals: SyncSignals,
     ) -> Result<Option<InvalidBlock>, error::Sync>
     where
-        MainClient: bitcoin_jsonrpsee::client::MainClient + jsonrpsee::core::client::ClientT + Sync,
+        MainClient: bitcoin_jsonrpsee::client::MainClient
+            + jsonrpsee::core::client::ClientT
+            + Clone
+            + Send
+            + Sync
+            + 'static,
     {
         let () = sync_headers(
             self.dbs,

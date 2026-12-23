@@ -24,13 +24,14 @@ jsonrpsee = { workspace = true }
 libc = { workspace = true }
 libtest-mimic = { workspace = true }
 parking_lot = { workspace = true }
+rand = { workspace = true, features = ["thread_rng"] }
 reqwest = { workspace = true, features = ["json"] }
 reserve-port = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 temp-dir = { workspace = true }
 thiserror = { workspace = true }
-tokio = { workspace = true, features = ["signal"] }
+tokio = { workspace = true, features = ["io-util", "net", "process", "signal"] }
 tracing = { workspace = true }
 
 [dev-dependencies]

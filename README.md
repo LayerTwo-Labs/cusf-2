@@ -327,3 +327,18 @@ $ cargo flamegraph --  --data-dir ./datadir \
 # macOS only
 $ just trace-macos
 ```
+
+# Syncing with upstream
+
+This is a fork of
+[bip300301_enforcer](https://github.com/LayerTwo-Labs/bip300301_enforcer).
+Upstream changes are brought in with a merge commit:
+
+```bash
+$ git remote add upstream https://github.com/LayerTwo-Labs/bip300301_enforcer.git
+$ git fetch upstream --no-tags
+$ git merge <upstream tag>
+```
+
+Merge the sync PR with a merge commit (not squash or rebase), so the next sync
+only brings in new changes.

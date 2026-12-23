@@ -56,11 +56,13 @@ where
 )]
 pub(in crate::validator) enum ConnectBlock {
     #[error("Block parent `{parent}` does not match tip `{tip}` at height {tip_height}")]
-    #[fatal(false)]
+    #[fatal(true)]
     BlockParent {
         parent: bitcoin::BlockHash,
         tip: bitcoin::BlockHash,
         tip_height: u32,
+        #[source]
+        source: crate::validator::enforcer::ResyncRequired,
     },
     #[error(transparent)]
     #[fatal(true)]
@@ -159,6 +161,8 @@ pub(in crate::validator) enum DisconnectBlock {
     GetHeaderInfo(#[from] dbs::block_hash_dbs_error::GetHeaderInfo),
     #[error("Block hash `{block_hash}` does not match tip `{tip_hash}`")]
     TipHash {
+        #[source]
+        source: crate::validator::enforcer::ResyncRequired,
         block_hash: bitcoin::BlockHash,
         tip_hash: bitcoin::BlockHash,
     },
@@ -186,6 +190,9 @@ pub(in crate::validator) enum Sync {
     #[error("Batch JSON RPC error: {}", .errors.join(", "))]
     #[fatal(true)]
     BatchJsonRpc { errors: Vec<String> },
+    #[error(transparent)]
+    #[fatal(true)]
+    BlockDirectorySyncTask(#[from] tokio::task::JoinError),
     #[error(transparent)]
     #[fatal(true)]
     BlockDirectoryParser(#[from] parse_block_files::BlockDirectoryParserError),

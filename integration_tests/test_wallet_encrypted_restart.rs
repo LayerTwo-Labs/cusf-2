@@ -56,8 +56,9 @@ fn encrypt_persisted_seed(enforcer_dir: &Path) -> anyhow::Result<()> {
         Mnemonic::parse_in(Language::English, plaintext)
             .map_err(|err| anyhow::anyhow!("parsing the persisted mnemonic: {err}"))?
     };
-    let encrypted = EncryptedMnemonic::encrypt(&mnemonic, PASSWORD, KdfParams::CURRENT)
-        .map_err(|err| anyhow::anyhow!("encrypting the persisted mnemonic: {err}"))?;
+    let encrypted =
+        EncryptedMnemonic::encrypt(&mut rand::rng(), &mnemonic, PASSWORD, KdfParams::CURRENT)
+            .map_err(|err| anyhow::anyhow!("encrypting the persisted mnemonic: {err}"))?;
     let kdf = encrypted.kdf;
     seed_file["seed"] = serde_json::json!({
         "type": "encrypted",
@@ -102,6 +103,37 @@ fn ensure_rejected_as_locked<T>(
     anyhow::ensure!(
         status.to_string().contains("enforcer wallet not unlocked"),
         "expected {rpc} on a locked wallet to be rejected as not unlocked, got: {status}"
+    );
+    Ok(())
+}
+
+/// UnlockWallet calls sent at once. Each would run its own Argon2 derivation
+/// if the enforcer let them.
+const CONCURRENT_UNLOCKS: usize = 4;
+
+/// Of concurrent UnlockWallet calls, exactly one may unlock. Those that
+/// arrive while it derives the key are turned away with ABORTED, and any that
+/// arrive after it finishes find the wallet already unlocked.
+fn ensure_one_unlock_runs<T>(
+    results: Vec<Result<T, connectrpc::ConnectError>>,
+) -> anyhow::Result<()> {
+    let mut unlocked = 0;
+    let mut aborted = 0;
+    for result in results {
+        match result {
+            Ok(_) => unlocked += 1,
+            Err(status) if status.code == connectrpc::ErrorCode::Aborted => aborted += 1,
+            Err(status) if status.code == connectrpc::ErrorCode::AlreadyExists => (),
+            Err(status) => anyhow::bail!("unexpected UnlockWallet failure: {status}"),
+        }
+    }
+    anyhow::ensure!(
+        unlocked == 1,
+        "exactly one concurrent UnlockWallet must unlock, {unlocked} did"
+    );
+    anyhow::ensure!(
+        aborted > 0,
+        "UnlockWallet calls made while another derives the key must fail with ABORTED, none did"
     );
     Ok(())
 }
@@ -168,14 +200,18 @@ pub async fn test_wallet_encrypted_restart(bin_paths: BinPaths) -> anyhow::Resul
             .await,
     )?;
 
-    tracing::info!("unlocking the wallet");
-    let _unlocked = post_setup
-        .wallet_service_client
-        .unlock_wallet(UnlockWalletRequest {
-            password: PASSWORD.to_owned(),
-        })
-        .await
-        .context("UnlockWallet must be reachable on a restarted encrypted wallet")?;
+    tracing::info!("unlocking the wallet with {CONCURRENT_UNLOCKS} concurrent calls");
+    let () = ensure_one_unlock_runs(
+        futures::future::join_all((0..CONCURRENT_UNLOCKS).map(|_| {
+            post_setup
+                .wallet_service_client
+                .unlock_wallet(UnlockWalletRequest {
+                    password: PASSWORD.to_owned(),
+                })
+        }))
+        .await,
+    )
+    .context("UnlockWallet must be reachable on a restarted encrypted wallet")?;
 
     // The periodic wallet sync is disabled in this harness, so the wallet
     // closes the gap it slept through on the next connected block.
